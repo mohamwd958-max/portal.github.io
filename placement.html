@@ -749,8 +749,32 @@ html[data-theme=light] .seal{background:rgba(255,255,255,.88);box-shadow:0 8px 2
 html[data-theme=light] .wr-list li.ok .wr-c{background:#0b0b0d;color:#fff;border-color:#0b0b0d}
 .wr-msg{margin:0 0 clamp(22px,4vh,34px);max-width:420px;text-align:center;font-weight:800;line-height:1.8;opacity:0;transform:translateY(8px);transition:opacity .8s ease,transform .8s ease}
 .wa-btn{display:inline-flex;align-items:center;gap:10px;padding:14px 22px;border:0;border-radius:999px;background:#25d366;color:#fff;font:800 1rem var(--font-ar);cursor:pointer;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .8s ease,transform .8s ease,box-shadow .5s ease}
-#wrapup.fin .wr-msg,#wrapup.fin .wa-btn{opacity:1;transform:none}
-#wrapup.fin .wa-btn{pointer-events:auto}
+#wrapup.fin .wr-msg,#wrapup.fin #wr-ok{opacity:1;transform:none}
+#wrapup.fin #wr-ok{pointer-events:auto}
+#wr-ok{margin:0;padding:13px 34px;border-radius:999px;border:1.5px solid var(--text);background:transparent;color:var(--text);font:800 1rem var(--font-ar);cursor:pointer;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .8s ease,transform .8s ease,background .25s,color .25s}
+#wr-ok:hover{background:var(--text);color:var(--bg)}
+#wr-done{display:none;flex-direction:column;align-items:center;gap:20px;margin-bottom:clamp(22px,4vh,34px);text-align:center}
+#wr-done svg{width:140px;height:140px;overflow:visible}
+#wr-done circle{fill:rgba(142,217,182,.12);stroke:#8ed9b6;stroke-width:3.5;stroke-dasharray:328;stroke-dashoffset:328}
+#wr-done path{fill:none;stroke:#8ed9b6;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:84;stroke-dashoffset:84}
+.wr-thx{font-weight:900;font-size:1.35rem;line-height:1.7;opacity:0}
+#wrapup.thx .wr-list,#wrapup.thx .wr-msg,#wrapup.thx #wr-ok{display:none}
+#wrapup.thx #wr-done{display:flex}
+#wrapup.thx #wr-done circle{animation:wrDraw .6s ease .1s forwards}
+#wrapup.thx #wr-done path{animation:wrDraw .5s ease .65s forwards}
+#wrapup.thx #wr-done svg{animation:wrPop .7s ease 1.1s both}
+#wrapup.thx .wr-thx{animation:wrFade .8s ease 1.3s forwards}
+#wrapup.thx .wa-btn{pointer-events:auto;animation:wrFade .8s ease 2.1s forwards}
+@keyframes wrFade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes wrPop{0%,100%{transform:scale(1)}45%{transform:scale(1.14)}}
+.pay-opt{display:block;width:100%;box-sizing:border-box;margin:0 0 10px;padding:14px 16px;border-radius:16px;border:1.5px solid color-mix(in srgb,var(--text) 28%,transparent);background:color-mix(in srgb,var(--text) 5%,transparent);color:inherit;font:800 1rem var(--font-ar);text-align:start;cursor:pointer}
+.pay-opt small{display:block;margin-top:4px;font-weight:600;opacity:.75}
+.pay-opt:hover{border-color:var(--text)}
+.pay-num{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0 14px;font:900 1.25rem var(--font-ar);direction:ltr}
+.pay-num button{padding:6px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--text) 30%,transparent);background:none;color:inherit;font:700 .8rem var(--font-ar);cursor:pointer}
+.pay-prev{max-width:100%;max-height:150px;border-radius:12px;margin-top:8px;display:none}
+.wa-f input[type=file]{padding:10px}
+.wa-primary:disabled{opacity:.6;cursor:default}
 .wa-btn.glow{animation:waGlow 1.4s ease-in-out 3}
 @keyframes waGlow{0%,100%{box-shadow:0 0 0 0 rgba(37,211,102,.0)}50%{box-shadow:0 0 0 10px rgba(37,211,102,.35),0 0 34px 6px rgba(37,211,102,.55)}}
 #wa-pop{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
@@ -1102,7 +1126,9 @@ html[data-theme=light] .wr-list li.ok .wr-c{background:#0b0b0d;color:#fff;border
 <!-- الخاتمة: قايمة اللي خلّصه + زرار واتساب -->
 <div class="scr"><section class="xs" id="wrapup">
   <ul class="wr-list" id="wr-list"><li data-k="plans"><span class="wr-c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="wr-p" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="wr-t">الأنظمة والخطط</span></li><li data-k="about"><span class="wr-c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="wr-p" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="wr-t">ما يجب أن تعرفه عنا</span></li><li data-k="duration"><span class="wr-c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="wr-p" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="wr-t">المدة المتوقعة للوصول للمرحلة المطلوبة</span></li><li data-k="money"><span class="wr-c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="wr-p" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="wr-t">الفلوس</span></li><li data-k="discounts"><span class="wr-c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="wr-p" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="wr-t">الخصومات</span></li><li data-k="sessions"><span class="wr-c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="wr-p" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="wr-t">الجلسات</span></li><li data-k="fromme"><span class="wr-c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="wr-p" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="wr-t">المتوقع مني</span></li><li data-k="fromyou"><span class="wr-c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="wr-p" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="wr-t">المتوقع منك</span></li><li data-k="policies"><span class="wr-c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="wr-p" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="wr-t">السياسات والشروط</span></li></ul>
-  <p class="wr-msg" id="wr-msg">من الواضح إنك قرأت كل حاجة وفهمت إحنا بنتعامل إزاي.</p>
+  <p class="wr-msg" id="wr-msg">إنت هنا دلوقتي، يعني إنك فهمت ووافقت على كل اللي قرأته، صح؟ ولازم تعرف كمان إن فيه رسوم <b>500 جنيه مصري</b> بتتدفع قبل ما نكمّل، وجزء منها بيتردّ لو ما وقّعناش عقدك معانا، ونسبة الاسترداد من 25% لـ50% وبيحددها المدرب بتاعك.</p>
+  <button type="button" id="wr-ok">فهمت</button>
+  <div id="wr-done"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><path d="M36 62l16 16 32-36"/></svg><div class="wr-thx">شكرًا لك على إتمام الخطوات</div></div>
   <button type="button" id="wa-btn" class="wa-btn"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 14.9L2 22l5.2-1.5A9.9 9.9 0 1 0 12.04 2zm0 1.8a8.1 8.1 0 1 1-4.3 15l-.3-.2-3 .9.9-2.9-.2-.3A8.1 8.1 0 0 1 12.04 3.8zM8.6 7.5c-.2 0-.5.1-.7.3-.3.3-1 1-1 2.3s1 2.7 1.1 2.9c.1.2 2 3.1 4.9 4.2 2.4.9 2.9.7 3.4.7.5-.1 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.4l-1.8-.9c-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.6.1-.3-.1-1.1-.4-2.1-1.3-.8-.7-1.3-1.5-1.4-1.8-.2-.3 0-.4.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.8-2c-.2-.5-.4-.4-.6-.4z"/></svg><span>يالّا نكمّل على واتساب</span></button>
 </section></div>
 
@@ -1296,17 +1322,34 @@ html[data-theme=light] .wr-list li.ok .wr-c{background:#0b0b0d;color:#fff;border
   <div class="wa-card">
     <div class="wa-form" id="wa-form">
       <h4 id="wa-h">كمّل على واتساب</h4>
-      <p class="wa-sub">اكتب اسمك ورقمك، وبعدها هنفتح لك واتساب برسالة جاهزة فيها كل اللي قرأته وفهمته، وإنت بس تدوس إرسال.</p>
+      <p class="wa-sub">اكتب اسمك ورقمك الأول.</p>
       <label class="wa-f"><span>الاسم</span><input id="wa-name" type="text" autocomplete="name" maxlength="80"></label>
       <label class="wa-f"><span>رقم التليفون</span><input id="wa-phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" maxlength="20"></label>
       <div class="wa-err" id="wa-err" aria-live="polite"></div>
       <div class="wa-actions"><button type="button" id="wa-go" class="wa-primary">متابعة</button><button type="button" id="wa-x" class="wa-ghost">إلغاء</button></div>
     </div>
+    <div id="wa-pay" hidden>
+      <h4>الدفع</h4>
+      <p class="wa-sub">رسوم جلسة تحديد المستوى <b>500 جنيه مصري</b>، بتتدفع قبل ما نكمّل. اختار طريقة الدفع:</p>
+      <button type="button" class="pay-opt" data-m="vodafone">Vodafone Cash<small>كاش على الرقم 01095376587</small></button>
+      <button type="button" class="pay-opt" data-m="instapay">InstaPay<small>حساب (مش محفظة) على نفس الرقم 01095376587</small></button>
+      <div class="wa-actions"><button type="button" id="wa-pay-x" class="wa-ghost">رجوع</button></div>
+    </div>
+    <div id="wa-proof" hidden>
+      <h4 id="wa-pm"></h4>
+      <p class="wa-sub" id="wa-pd"></p>
+      <div class="pay-num"><span id="wa-pn">01095376587</span><button type="button" id="wa-copy">نسخ</button></div>
+      <p class="wa-sub">بعد التحويل ارفع صورة الإيصال، أو اكتب رقم التأكيد، أو الاتنين.</p>
+      <label class="wa-f"><span>صورة الإيصال</span><input id="wa-file" type="file" accept="image/*"></label>
+      <img class="pay-prev" id="wa-prev" alt="">
+      <label class="wa-f"><span>رقم التأكيد</span><input id="wa-conf" type="text" dir="ltr" maxlength="60" autocomplete="off"></label>
+      <div class="wa-err" id="wa-perr" aria-live="polite"></div>
+      <div class="wa-actions"><button type="button" id="wa-paid" class="wa-primary">تأكيد الدفع</button><button type="button" id="wa-proof-x" class="wa-ghost">رجوع</button></div>
+    </div>
     <div class="wa-thanks" id="wa-thanks" hidden>
       <h4>شكرًا ليك على وقتك</h4>
-      <p>وشكرًا على قراءتك للحاجات دي كلها.</p>
-      <p>الخطوة الجاية إننا نشوف أقرب وقت يكون فيه مدرب متاح يعمل معاك اختبار تحديد المستوى (Placement Test).</p>
-      <p>وفيه تكلفة بتتدفع <b>مرة واحدة</b>: <b>500 جنيه</b>، وبتتبعت <b>قبل أي إجراء تاني</b>. مفيش أي خطوة هتتاخد إلا بعد ما الـ500 جنيه دي تتدفع، وبعدها هتعرف باقي التفاصيل على واتساب.</p>
+      <p>استلمنا بيانات الدفع وهي دلوقتي <b>قيد التحقق</b>.</p>
+      <p>دوس تحت لتفتح واتساب برسالة جاهزة فيها الخطوات اللي عملتها والدفع، وإنت بس تدوس إرسال. بعد ما نتأكد هنتواصل معاك لاستكمال جلسة تحديد المستوى (Placement Session).</p>
       <button type="button" id="wa-open" class="wa-primary"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 14.9L2 22l5.2-1.5A9.9 9.9 0 1 0 12.04 2zm0 1.8a8.1 8.1 0 1 1-4.3 15l-.3-.2-3 .9.9-2.9-.2-.3A8.1 8.1 0 0 1 12.04 3.8zM8.6 7.5c-.2 0-.5.1-.7.3-.3.3-1 1-1 2.3s1 2.7 1.1 2.9c.1.2 2 3.1 4.9 4.2 2.4.9 2.9.7 3.4.7.5-.1 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.4l-1.8-.9c-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.6.1-.3-.1-1.1-.4-2.1-1.3-.8-.7-1.3-1.5-1.4-1.8-.2-.3 0-.4.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.8-2c-.2-.5-.4-.4-.6-.4z"/></svg><span>افتح واتساب وابعت الرسالة</span></button>
     </div>
   </div>
@@ -1558,7 +1601,7 @@ html[data-theme=light] .wr-list li.ok .wr-c{background:#0b0b0d;color:#fff;border
   document.getElementById('back-policies').onclick = closePolicies;
 
   // ---- اللغة والـtheme (موروثين من الصفحة اللي قبلها، وفيه زرار لكل واحد) ----
-  var EN = {"الأنظمة والخطط": "Systems & Plans", "لو انت طالب": "If you are a student", "لو انت معلم أو مدرب": "If you are a teacher or trainer", "هذا الاشتراك سيكون متاحًا في أقرب وقت ممكن": "This plan will be available as soon as possible.", "هذه الاشتراكات ستكون متاحة في أقرب وقت ممكن": "These plans will be available as soon as possible.", "اشتراك المنصة": "Platform subscription", "الأنظمة": "Systems", "خارجي": "External", "اشتراك شهري مستقل في المنصة بس.": "A separate monthly subscription to the platform only.", "بتدخل بحسابك وتستخدم أدوات المنصة بنفسك.": "You log in with your account and use the platform tools yourself.", "من غير جلسات ولا متابعة مني.": "No sessions and no follow-up from me.", "من غير أي مدفوعات ليّا، الاشتراك للمنصة بس.": "No payments to me, the subscription is for the platform only.", "ما يجب أن تعرفه عنا": "What You Should Know About Us", "اشتراكات المنصة": "Platform Subscriptions", "أنظمة المتابعة": "Follow-up Systems", "اختبار اللغة": "Language test", "اختبار تحديد الهوية النفسية": "Psychological identity test", "← رجوع": "← Back", "الخطط وأسعار الخطط": "Plans & Pricing", "في الحالتين التدريب يكون على الإنترنت، ليس لنا مكان فعلي على أرض الواقع.": "In both cases the training is online; we have no physical location.", "اضغط على البطاقة لمعرفة التفاصيل": "Tap the card to see the details", "برنامج ثابت": "THABIT Program", "للتدريب اللغوي": "Language Training", "التعريف بالبرنامج": "Program Introduction", "نظام التدريب": "Training System", "عندنا نظامين، اختار اللي يناسبك:": "We have two systems, choose the one that suits you:", "Onliner": "Onliner", "5 أيام في الأسبوع.": "5 days a week.", "متابعة يومية مني.": "Daily follow-up from me.", "لازم تحضر في ميعاد الجلسة.": "You must attend at the session time.", "مراجعة ومتابعة مستمرة.": "Continuous review and follow-up.", "Semi-automatic Offliner": "Semi-automatic Offliner", "بتاخد الـtasks بتاعتك أسبوعيًا.": "You get your tasks weekly.", "الـmaterial بتاعتك عندك، والسيستم بيبنيها معاك يوم بيوم، وتقدر ترجع لها في أي وقت.": "Your material is with you; the system builds it with you day by day, and you can return to it any time.", "السيستم بيساعدك في النطق.": "The system helps you with pronunciation.", "بادّيك tasks وبراجع معاك آخر الأسبوع.": "I give you tasks and review them with you at the end of the week.", "التوقعات": "Expectations", "المدة المتوقعة للوصول للمرحلة المطلوبة": "Expected time to reach the required level", "ليست هناك مدة معينة أستطيع أن أعدك بأنك ستصل فيها إلى ما تريد، ولكن ما أستطيع أن أؤكده أنني سأبذل قصارى جهدي معك.": "There is no fixed duration I can promise you will reach what you want in, but I can assure you I will do my best with you.", "الفلوس": "Money", "تختلف حسب الاشتراك، وستعرف تفاصيل أكثر في صفحة تفاصيل الباقات في الصفحة التالية.": "It varies by subscription, and you'll find more details on the packages details page next.", "الدفع مقدمًا خلال الأسبوع الأول من كل شهر.": "Payment is upfront during the first week of each month.", "الخصومات": "Discounts", "التكلفة الإجمالية": "Total cost", "قبل": "Before", "بعد": "After", "الخصومات ليست شيئًا ثابتًا ولا نعد بها، ولا تُطبَّق طوال الوقت.": "Discounts are not fixed, are not promised, and are not applied all the time.", "الجلسات": "Sessions", "تتراوح مدة الجلسة من 15 دقيقة فما أكثر، اعتمادًا على مدى استيعابك وكفاءة المراجعة لما سبق.": "A session lasts 15 minutes or more, depending on how well you absorb the material and how effective the review of what came before is.", "جلسة موحدة": "Single session", "جلسة واحدة في موعد معين.": "One session at a set time.", "جلسات متفرقة": "Split sessions", "نفس مدة الجلسة موزعة على أكثر من موعد خلال اليوم، قد تكون مرتين أو ثلاث.": "The same session time spread over more than one slot during the day, maybe two or three.", "ساعة": "Hours", "دقيقة": "Minutes", "أهلاً بيك، إن شاء الله تكون بخير. اكتب لي توقعاتك من البرنامج، وإيه اللي عايزه منه بالظبط.": "Hi, hope you are well. Write me what you expect from the program, and exactly what you want from it.", "لديك رسالة جديدة، اضغط هنا لتعرفها": "You have a new message, tap here to see it", "تم إرسال رسالتك": "Your message was sent", "الالتزام بالموعد الذي تم الاتفاق عليه.": "Keeping to the agreed time.", "القدرة على تحمل التكليفات المالية وسدادها في وقتها.": "Being able to bear the financial commitments and pay them on time.", "المرونة الكافية للتعامل مع الفترات الجيدة والفترات السيئة التي ستمر بها في مرحلة التعلم.": "Enough flexibility to handle the good periods and the bad ones you will go through during learning.", "لقد فهمت، وأتعهد بأنني سأكون قادرًا على الإيفاء بتلك المتطلبات.": "I understand, and I pledge that I will be able to meet these requirements.", "شكرًا لك على إتمام هذه الخطوة": "Thank you for completing this step", "موافق على السياسات والشروط": "I agree to the policies and terms", "وهناك نوعان من الجلسات:": "There are two types of sessions:", "المتوقع مني": "What to expect from me", "المتوقع منك": "What I expect from you", "السياسات والشروط": "Policies and Terms", "الموضوع حساس، فلازم تدخل عليها وتشوفها كاملة قبل ما تكمّل.": "This is sensitive, so you must open and read it in full before continuing.", "اعرض السياسات والشروط": "View policies and terms", "أنا مهتم، كمّل": "I'm interested, continue", "السياسات والشروط": "Policies and Terms", "اتفرج على الفيديو الأول، وبعدين اقرأ البنود.": "Watch the video first, then read the terms.", "الاسترجاع": "Refunds", "[نص السياسة]": "[Policy text]", "ضياع الجلسة": "Lost session", "التأخير": "Lateness", "الغياب": "Absence", "غياب متفق عليه: [..]": "Agreed absence: [..]", "غياب تعسفي: [..]": "Arbitrary absence: [..]", "عدم الدفع": "Non-payment", "[نص السياسة، مثلًا: ضياع شهر]": "[Policy text, e.g.: losing a month]", "(كل البنود دي هتتعدل من الـadmin panel وتظهر هنا على طول.)": "(All these items will be edited from the admin panel and appear here immediately.)", "خلصت، ارجع": "Done, go back", "الاختبار وتحديد المستوى": "Test and Level Placement", "سجّل حساب مبدئي": "Create a preliminary account", "عشان السيستم يفتكر إنت وصلت لفين.": "So the system remembers where you got to.", "سجّل وكمّل": "Register and continue", "الاختبارين": "The two tests", "خلّص الاختبارين دول، وبعدين ارجع هنا:": "Finish these two tests, then come back here:", "اختبار تحديد مستوى اللغة": "Language level placement test", "اختبار الشخصية (16 Personalities)": "Personality test (16 Personalities)", "نتيجة اختبار المستوى:": "Level test result:", "نتيجة اختبار الشخصية:": "Personality test result:", "خلّصت الاختبارين": "I finished both tests", "الدفع قبل إرسال النتايج": "Payment before sending the results", "ابعت": "Send", "500 جنيه": "EGP 500", "على:": "to:", "من غير الدفع مش هنكمل.": "Without payment we won't continue.", "الـ500 جنيه بتروح فين؟": "Where does the EGP 500 go?", "لو كمّلنا في البرنامج مع بعض: مبتخسرش حاجة، والمبلغ بيتحسب أتعاب جلسة تحديد المستوى.": "If we continue in the program together: you lose nothing, and the amount counts as the level placement session fee.", "لو ما كمّلتش: ممكن يرجعلك خصم 25% كحد أقصى (150 جنيه من 500)، أو ما يرجعش حاجة، وده أتعابي.": "If you don't continue: you may get a refund of at most 25% (EGP 150 of 500), or nothing, and that is my fee.", "رسالة بعد الضغط: Thank you so much, within 24 hours your progress will be continued.": "Message after clicking: Thank you so much, within 24 hours your progress will be continued.", "حالة الدفع": "Payment status", "قيد المراجعة...": "Under review...", "لو الدفع اتأكد: بتكمل لحجز الميعاد.": "If payment is confirmed: you continue to book your appointment.", "لو الدفع ما وصلش: \"المدفوعات ما وصلتناش، حاول تاني أو كلّم الـtrainer بتاعك.\"": "If payment didn't arrive: \"We didn't receive the payment, try again or talk to your trainer.\"", "تم تأكيد الدفع، كمّل": "Payment confirmed, continue", "الميعاد وبعد الجلسة": "Appointment and After the Session", "احجز ميعاد جلسة التعريف": "Book your introduction session", "اختار ميعاد من المواعيد المتاحة (هتتربط بالـcalendar والـdatabase بعدين).": "Pick a time from the available slots (will be linked to the calendar and database later).", "التاريخ:": "Date:", "الوقت:": "Time:", "[مكان الـcalendar]": "[Calendar placeholder]", "احجز": "Book", "الجلسة مفيهاش مدة ثابتة، ممكن تبقى ربع ساعة أو ساعة ونص. بنتكلم عن ليه عايز اللغة، هتستخدمها في إيه، وبعدها بنقرر مع بعض النظام الأنسب ليك: Onliner أو Offliner.": "The session has no fixed length, it may be a quarter of an hour or an hour and a half. We talk about why you want the language and what you'll use it for, then we decide together on the system that suits you best: Onliner or Offliner.", "بعد الجلسة": "After the session", "بنتفق على النظام المناسب (Onliner أو Offliner).": "We agree on the suitable system (Onliner or Offliner).", "بنعمل ملفك: ممكن ياخد يوم أو يومين.": "We build your file: it may take a day or two.", "بنجهز نظام الفواتير (Billing) والمتابعة.": "We set up the billing and follow-up system.", "بنبعتلك رسالة ترحيب.": "We send you a welcome message.", "بتاخد credentials خاصة بيك، وتدخل على التطبيق.": "You get your own credentials and enter the app."};
+  var EN = {"الأنظمة والخطط": "Systems & Plans", "لو انت طالب": "If you are a student", "لو انت معلم أو مدرب": "If you are a teacher or trainer", "هذا الاشتراك سيكون متاحًا في أقرب وقت ممكن": "This plan will be available as soon as possible.", "هذه الاشتراكات ستكون متاحة في أقرب وقت ممكن": "These plans will be available as soon as possible.", "اشتراك المنصة": "Platform subscription", "الأنظمة": "Systems", "خارجي": "External", "اشتراك شهري مستقل في المنصة بس.": "A separate monthly subscription to the platform only.", "بتدخل بحسابك وتستخدم أدوات المنصة بنفسك.": "You log in with your account and use the platform tools yourself.", "من غير جلسات ولا متابعة مني.": "No sessions and no follow-up from me.", "من غير أي مدفوعات ليّا، الاشتراك للمنصة بس.": "No payments to me, the subscription is for the platform only.", "ما يجب أن تعرفه عنا": "What You Should Know About Us", "اشتراكات المنصة": "Platform Subscriptions", "أنظمة المتابعة": "Follow-up Systems", "اختبار اللغة": "Language test", "اختبار تحديد الهوية النفسية": "Psychological identity test", "← رجوع": "← Back", "الخطط وأسعار الخطط": "Plans & Pricing", "في الحالتين التدريب يكون على الإنترنت، ليس لنا مكان فعلي على أرض الواقع.": "In both cases the training is online; we have no physical location.", "اضغط على البطاقة لمعرفة التفاصيل": "Tap the card to see the details", "برنامج ثابت": "THABIT Program", "للتدريب اللغوي": "Language Training", "التعريف بالبرنامج": "Program Introduction", "نظام التدريب": "Training System", "عندنا نظامين، اختار اللي يناسبك:": "We have two systems, choose the one that suits you:", "Onliner": "Onliner", "5 أيام في الأسبوع.": "5 days a week.", "متابعة يومية مني.": "Daily follow-up from me.", "لازم تحضر في ميعاد الجلسة.": "You must attend at the session time.", "مراجعة ومتابعة مستمرة.": "Continuous review and follow-up.", "Semi-automatic Offliner": "Semi-automatic Offliner", "بتاخد الـtasks بتاعتك أسبوعيًا.": "You get your tasks weekly.", "الـmaterial بتاعتك عندك، والسيستم بيبنيها معاك يوم بيوم، وتقدر ترجع لها في أي وقت.": "Your material is with you; the system builds it with you day by day, and you can return to it any time.", "السيستم بيساعدك في النطق.": "The system helps you with pronunciation.", "بادّيك tasks وبراجع معاك آخر الأسبوع.": "I give you tasks and review them with you at the end of the week.", "التوقعات": "Expectations", "المدة المتوقعة للوصول للمرحلة المطلوبة": "Expected time to reach the required level", "ليست هناك مدة معينة أستطيع أن أعدك بأنك ستصل فيها إلى ما تريد، ولكن ما أستطيع أن أؤكده أنني سأبذل قصارى جهدي معك.": "There is no fixed duration I can promise you will reach what you want in, but I can assure you I will do my best with you.", "الفلوس": "Money", "تختلف حسب الاشتراك، وستعرف تفاصيل أكثر في صفحة تفاصيل الباقات في الصفحة التالية.": "It varies by subscription, and you'll find more details on the packages details page next.", "الدفع مقدمًا خلال الأسبوع الأول من كل شهر.": "Payment is upfront during the first week of each month.", "الخصومات": "Discounts", "التكلفة الإجمالية": "Total cost", "قبل": "Before", "بعد": "After", "الخصومات ليست شيئًا ثابتًا ولا نعد بها، ولا تُطبَّق طوال الوقت.": "Discounts are not fixed, are not promised, and are not applied all the time.", "الجلسات": "Sessions", "تتراوح مدة الجلسة من 15 دقيقة فما أكثر، اعتمادًا على مدى استيعابك وكفاءة المراجعة لما سبق.": "A session lasts 15 minutes or more, depending on how well you absorb the material and how effective the review of what came before is.", "جلسة موحدة": "Single session", "جلسة واحدة في موعد معين.": "One session at a set time.", "جلسات متفرقة": "Split sessions", "نفس مدة الجلسة موزعة على أكثر من موعد خلال اليوم، قد تكون مرتين أو ثلاث.": "The same session time spread over more than one slot during the day, maybe two or three.", "ساعة": "Hours", "دقيقة": "Minutes", "أهلاً بيك، إن شاء الله تكون بخير. اكتب لي توقعاتك من البرنامج، وإيه اللي عايزه منه بالظبط.": "Hi, hope you are well. Write me what you expect from the program, and exactly what you want from it.", "لديك رسالة جديدة، اضغط هنا لتعرفها": "You have a new message, tap here to see it", "تم إرسال رسالتك": "Your message was sent", "الالتزام بالموعد الذي تم الاتفاق عليه.": "Keeping to the agreed time.", "القدرة على تحمل التكليفات المالية وسدادها في وقتها.": "Being able to bear the financial commitments and pay them on time.", "المرونة الكافية للتعامل مع الفترات الجيدة والفترات السيئة التي ستمر بها في مرحلة التعلم.": "Enough flexibility to handle the good periods and the bad ones you will go through during learning.", "لقد فهمت، وأتعهد بأنني سأكون قادرًا على الإيفاء بتلك المتطلبات.": "I understand, and I pledge that I will be able to meet these requirements.", "شكرًا لك على إتمام هذه الخطوة": "Thank you for completing this step", "موافق على السياسات والشروط": "I agree to the policies and terms", "وهناك نوعان من الجلسات:": "There are two types of sessions:", "المتوقع مني": "What to expect from me", "المتوقع منك": "What I expect from you", "السياسات والشروط": "Policies and Terms", "الموضوع حساس، فلازم تدخل عليها وتشوفها كاملة قبل ما تكمّل.": "This is sensitive, so you must open and read it in full before continuing.", "اعرض السياسات والشروط": "View policies and terms", "أنا مهتم، كمّل": "I'm interested, continue", "السياسات والشروط": "Policies and Terms", "اتفرج على الفيديو الأول، وبعدين اقرأ البنود.": "Watch the video first, then read the terms.", "الاسترجاع": "Refunds", "[نص السياسة]": "[Policy text]", "ضياع الجلسة": "Lost session", "التأخير": "Lateness", "الغياب": "Absence", "غياب متفق عليه: [..]": "Agreed absence: [..]", "غياب تعسفي: [..]": "Arbitrary absence: [..]", "عدم الدفع": "Non-payment", "[نص السياسة، مثلًا: ضياع شهر]": "[Policy text, e.g.: losing a month]", "(كل البنود دي هتتعدل من الـadmin panel وتظهر هنا على طول.)": "(All these items will be edited from the admin panel and appear here immediately.)", "خلصت، ارجع": "Done, go back", "الاختبار وتحديد المستوى": "Test and Level Placement", "سجّل حساب مبدئي": "Create a preliminary account", "عشان السيستم يفتكر إنت وصلت لفين.": "So the system remembers where you got to.", "سجّل وكمّل": "Register and continue", "الاختبارين": "The two tests", "خلّص الاختبارين دول، وبعدين ارجع هنا:": "Finish these two tests, then come back here:", "اختبار تحديد مستوى اللغة": "Language level placement test", "اختبار الشخصية (16 Personalities)": "Personality test (16 Personalities)", "نتيجة اختبار المستوى:": "Level test result:", "نتيجة اختبار الشخصية:": "Personality test result:", "خلّصت الاختبارين": "I finished both tests", "الدفع قبل إرسال النتايج": "Payment before sending the results", "ابعت": "Send", "500 جنيه": "EGP 500", "على:": "to:", "من غير الدفع مش هنكمل.": "Without payment we won't continue.", "الـ500 جنيه بتروح فين؟": "Where does the EGP 500 go?", "لو كمّلنا في البرنامج مع بعض: مبتخسرش حاجة، والمبلغ بيتحسب أتعاب جلسة تحديد المستوى.": "If we continue in the program together: you lose nothing, and the amount counts as the level placement session fee.", "لو ما كمّلتش: ممكن يرجعلك خصم 25% كحد أقصى (150 جنيه من 500)، أو ما يرجعش حاجة، وده أتعابي.": "If you don't continue: you may get a refund of at most 25% (EGP 150 of 500), or nothing, and that is my fee.", "رسالة بعد الضغط: Thank you so much, within 24 hours your progress will be continued.": "Message after clicking: Thank you so much, within 24 hours your progress will be continued.", "حالة الدفع": "Payment status", "قيد المراجعة...": "Under review...", "لو الدفع اتأكد: بتكمل لحجز الميعاد.": "If payment is confirmed: you continue to book your appointment.", "لو الدفع ما وصلش: \"المدفوعات ما وصلتناش، حاول تاني أو كلّم الـtrainer بتاعك.\"": "If payment didn't arrive: \"We didn't receive the payment, try again or talk to your trainer.\"", "تم تأكيد الدفع، كمّل": "Payment confirmed, continue", "الميعاد وبعد الجلسة": "Appointment and After the Session", "احجز ميعاد جلسة التعريف": "Book your introduction session", "اختار ميعاد من المواعيد المتاحة (هتتربط بالـcalendar والـdatabase بعدين).": "Pick a time from the available slots (will be linked to the calendar and database later).", "التاريخ:": "Date:", "الوقت:": "Time:", "[مكان الـcalendar]": "[Calendar placeholder]", "احجز": "Book", "الجلسة مفيهاش مدة ثابتة، ممكن تبقى ربع ساعة أو ساعة ونص. بنتكلم عن ليه عايز اللغة، هتستخدمها في إيه، وبعدها بنقرر مع بعض النظام الأنسب ليك: Onliner أو Offliner.": "The session has no fixed length, it may be a quarter of an hour or an hour and a half. We talk about why you want the language and what you'll use it for, then we decide together on the system that suits you best: Onliner or Offliner.", "بعد الجلسة": "After the session", "بنتفق على النظام المناسب (Onliner أو Offliner).": "We agree on the suitable system (Onliner or Offliner).", "بنعمل ملفك: ممكن ياخد يوم أو يومين.": "We build your file: it may take a day or two.", "بنجهز نظام الفواتير (Billing) والمتابعة.": "We set up the billing and follow-up system.", "بنبعتلك رسالة ترحيب.": "We send you a welcome message.", "بتاخد credentials خاصة بيك، وتدخل على التطبيق.": "You get your own credentials and enter the app.","فهمت": "Understood","شكرًا لك على إتمام الخطوات": "Thank you for completing the steps","كمّل على واتساب": "Continue on WhatsApp","اكتب اسمك ورقمك الأول.": "Write your name and number first.","الاسم": "Name","رقم التليفون": "Phone number","متابعة": "Continue","إلغاء": "Cancel","الدفع": "Payment","اختار طريقة الدفع:": "Choose a payment method:","رجوع": "Back","نسخ": "Copy","صورة الإيصال": "Receipt image","رقم التأكيد": "Confirmation number","تأكيد الدفع": "Confirm payment","شكرًا ليك على وقتك": "Thank you for your time","افتح واتساب وابعت الرسالة": "Open WhatsApp and send the message","يالّا نكمّل على واتساب": "Let's continue on WhatsApp","بعد التحويل ارفع صورة الإيصال، أو اكتب رقم التأكيد، أو الاتنين.": "After transferring, upload the receipt image, write the confirmation number, or both."};
   var orig = new WeakMap(), root = document.getElementById('app');
   var btnLang = document.getElementById('btn-lang'), btnTheme = document.getElementById('btn-theme');
   function save(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -2461,7 +2504,7 @@ html[data-theme=light] .wr-list li.ok .wr-c{background:#0b0b0d;color:#fff;border
 (function () {
   var W = document.getElementById('wrapup'); if (!W) return;
   var WA_NUMBER = '201117443331';   /* رقم واتساب بتاعكم بصيغة دولية من غير + (مثال: 2010XXXXXXXX). لو فاضي: واتساب هيسيب الشخص يختار جهة الاتصال */
-  var seen = {}, ran = false, lis = [].slice.call(W.querySelectorAll('.wr-list li'));
+  var seen = {}, confirmed = false, snap = [], ran = false, lis = [].slice.call(W.querySelectorAll('.wr-list li'));
   function watch(key, sel, last) {
     var els = document.querySelectorAll(sel); if (!els.length || !('IntersectionObserver' in window)) { seen[key] = true; return; }
     var el = last ? els[els.length - 1] : els[0];
@@ -2475,7 +2518,7 @@ html[data-theme=light] .wr-list li.ok .wr-c{background:#0b0b0d;color:#fff;border
     return !!seen[k];
   }
   function run() {
-    ran = true; var i = 0;
+    if (confirmed) return; ran = true; var i = 0;
     (function nx() {
       if (i >= lis.length) { setTimeout(function () { W.classList.add('fin'); }, 500); return; }
       var li = lis[i++]; if (done(li.getAttribute('data-k'))) li.classList.add('ok');
@@ -2488,10 +2531,22 @@ html[data-theme=light] .wr-list li.ok .wr-c{background:#0b0b0d;color:#fff;border
   }, { threshold: [0, .05, .6] }).observe(W);
   else run();
 
-  /* ---- واتساب ---- */
+  /* ---- فهمت ---- */
+  document.getElementById('wr-ok').addEventListener('click', function () {
+    snap = lis.filter(function (l) { return l.classList.contains('ok'); }).map(function (l) { return '✓ ' + l.querySelector('.wr-t').textContent; });
+    confirmed = true; W.classList.add('thx');
+  });
+
+  /* ---- واتساب + الدفع ---- */
+  var SB_URL = 'https://vkfexceitwjmxncwceqb.supabase.co', SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZrZmV4Y2VpdHdqbXhuY3djZXFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzMzY5MTEsImV4cCI6MjEwNTkxMjkxMX0.6ArXtykrZhdNInphpg_LQTIvULkpwnnlzHA3dKhrNoI', PAY_NO = '01095376587';
   var btn = document.getElementById('wa-btn'), pop = document.getElementById('wa-pop'), form = document.getElementById('wa-form'), thanks = document.getElementById('wa-thanks');
-  var nm = document.getElementById('wa-name'), ph = document.getElementById('wa-phone'), err = document.getElementById('wa-err'), saved = null;
-  function show() { pop.hidden = false; form.hidden = false; thanks.hidden = true; err.textContent = ''; setTimeout(function () { nm.focus(); }, 50); }
+  var payBox = document.getElementById('wa-pay'), proofBox = document.getElementById('wa-proof');
+  var nm = document.getElementById('wa-name'), ph = document.getElementById('wa-phone'), err = document.getElementById('wa-err'), perr = document.getElementById('wa-perr');
+  var fileIn = document.getElementById('wa-file'), prev = document.getElementById('wa-prev'), conf = document.getElementById('wa-conf'), paidBtn = document.getElementById('wa-paid');
+  var saved = null, method = '', reqId = null;
+  var MN = { vodafone: 'Vodafone Cash', instapay: 'InstaPay' };
+  function steps(k) { form.hidden = k !== 'form'; payBox.hidden = k !== 'pay'; proofBox.hidden = k !== 'proof'; thanks.hidden = k !== 'thanks'; }
+  function show() { pop.hidden = false; steps(reqId ? 'thanks' : 'form'); err.textContent = ''; if (!reqId) setTimeout(function () { nm.focus(); }, 50); }
   function hide() { pop.hidden = true; }
   btn.addEventListener('click', show);
   document.getElementById('wa-x').addEventListener('click', hide);
@@ -2500,18 +2555,77 @@ html[data-theme=light] .wr-list li.ok .wr-c{background:#0b0b0d;color:#fff;border
     var n = nm.value.trim(), p = ph.value.replace(/[^\d+]/g, '');
     if (n.length < 2) { err.textContent = 'اكتب اسمك من فضلك.'; nm.focus(); return; }
     if (p.replace(/\D/g, '').length < 8) { err.textContent = 'اكتب رقم تليفون صحيح.'; ph.focus(); return; }
-    saved = { name: n, phone: p };
-    form.hidden = true; thanks.hidden = false;
-    btn.classList.remove('glow'); void btn.offsetWidth; btn.classList.add('glow');
+    saved = { name: n, phone: p }; steps('pay');
+  });
+  document.getElementById('wa-pay-x').addEventListener('click', function () { steps('form'); });
+  [].forEach.call(payBox.querySelectorAll('.pay-opt'), function (b) {
+    b.addEventListener('click', function () {
+      method = b.getAttribute('data-m'); perr.textContent = '';
+      document.getElementById('wa-pm').textContent = MN[method];
+      document.getElementById('wa-pd').textContent = method === 'vodafone' ? 'حوّل 500 جنيه كاش على الرقم ده:' : 'حوّل 500 جنيه على حساب InstaPay (مش محفظة) المربوط بالرقم ده:';
+      steps('proof');
+    });
+  });
+  document.getElementById('wa-proof-x').addEventListener('click', function () { steps('pay'); });
+  document.getElementById('wa-copy').addEventListener('click', function () {
+    var b = this;
+    function ok() { b.textContent = 'اتنسخ ✓'; setTimeout(function () { b.textContent = 'نسخ'; }, 1500); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(PAY_NO).then(ok, function () {});
+    else { var t = document.createElement('textarea'); t.value = PAY_NO; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); ok(); } catch (x) {} t.remove(); }
+  });
+  fileIn.addEventListener('change', function () {
+    var f = fileIn.files && fileIn.files[0];
+    if (!f) { prev.style.display = 'none'; return; }
+    prev.src = URL.createObjectURL(f); prev.style.display = 'block';
+  });
+  function prep(file) {
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        var s = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+        c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        c.toBlob(function (bl) { bl ? res(bl) : rej(new Error('img')); }, 'image/jpeg', 0.82);
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); /^image\/(jpeg|png|webp)$/.test(file.type) && file.size <= 5e6 ? res(file) : rej(new Error('img')); };
+      im.src = url;
+    });
+  }
+  function upload(bl) {
+    var ext = bl.type === 'image/png' ? 'png' : bl.type === 'image/webp' ? 'webp' : 'jpg';
+    var path = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)) + '.' + ext;
+    return fetch(SB_URL + '/storage/v1/object/placement-proofs/' + path, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': bl.type }, body: bl })
+      .then(function (r) { if (!r.ok) throw new Error('upload'); return path; });
+  }
+  function submit(path, c) {
+    return fetch(SB_URL + '/rest/v1/rpc/submit_placement', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_name: saved.name, p_phone: saved.phone, p_method: method, p_confirmation: c || null, p_proof_path: path || null }) })
+      .then(function (r) { if (!r.ok) throw new Error('save'); return r.json(); });
+  }
+  paidBtn.addEventListener('click', function () {
+    var f = fileIn.files && fileIn.files[0], c = conf.value.trim();
+    if (!f && c.length < 3) { perr.textContent = 'ارفع صورة الإيصال أو اكتب رقم التأكيد.'; return; }
+    if (!saved || !method) { steps('form'); return; }
+    perr.textContent = ''; paidBtn.disabled = true; paidBtn.textContent = 'جاري الإرسال…';
+    (f ? prep(f).then(upload) : Promise.resolve(null))
+      .then(function (path) { return submit(path, c); })
+      .then(function (id) {
+        reqId = id; saved.conf = c; saved.img = !!f; steps('thanks');
+        btn.classList.remove('glow'); void btn.offsetWidth; btn.classList.add('glow');
+      })
+      .catch(function () { perr.textContent = 'حصلت مشكلة في الإرسال، جرّب تاني.'; })
+      .then(function () { paidBtn.disabled = false; paidBtn.textContent = 'تأكيد الدفع'; });
   });
   function message() {
-    var L = lis.filter(function (l) { return l.classList.contains('ok'); }).map(function (l) { return '✓ ' + l.querySelector('.wr-t').textContent; });
-    return 'السلام عليكم، أنا ' + saved.name + '\nرقمي: ' + saved.phone + '\n\nقرأت كل الصفحة وفهمتها:\n' + L.join('\n') +
-      '\n\nوأقر بأنني:\n• فهمت أن الدفع مقدمًا خلال الأسبوع الأول من كل شهر.\n• فهمت أن الخصومات ليست ثابتة ولا مضمونة.\n• فهمت أن مدة الجلسة من 15 دقيقة فأكثر.\n• اطلعت على المتوقع مني والمتوقع مني، وعلى السياسات والشروط ووافقت عليها.' +
-      '\n\nوأعلم أن الخطوة التالية هي تحديد أقرب موعد مع مدرب لاختبار تحديد المستوى، وأن تكلفته 500 جنيه تُدفع مرة واحدة قبل أي إجراء آخر.';
+    return 'السلام عليكم، أنا ' + saved.name + '\nرقمي: ' + saved.phone + '\n\nقرأت كل الصفحة وفهمتها:\n' + snap.join('\n') +
+      '\n\nوأقر بأنني:\n• فهمت أن الدفع مقدمًا خلال الأسبوع الأول من كل شهر.\n• فهمت أن الخصومات ليست ثابتة ولا مضمونة.\n• فهمت أن مدة الجلسة من 15 دقيقة فأكثر.\n• اطلعت على المتوقع مني والمتوقع منك، وعلى السياسات والشروط ووافقت عليها.' +
+      '\n• فهمت أن رسوم 500 جنيه مصري تُدفع قبل أي خطوة، وأن جزءًا منها يُرد (25% إلى 50% يحددها المدرب) لو لم يتم توقيع عقدي معكم.' +
+      '\n\nالدفع: 500 جنيه عن طريق ' + MN[method] + (saved.conf ? '\nرقم التأكيد: ' + saved.conf : '') + (saved.img ? '\nصورة الإيصال: مرفوعة على الموقع' : '') +
+      '\nحالة الدفع: قيد التحقق ⏳\nرقم الطلب: #' + reqId +
+      '\n\nفي انتظار تأكيدكم للتواصل معي واستكمال جلسة تحديد المستوى.';
   }
   document.getElementById('wa-open').addEventListener('click', function () {
-    if (!saved) return;
+    if (!saved || !reqId) return;
     window.open('https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(message()), '_blank');
   });
 })();
