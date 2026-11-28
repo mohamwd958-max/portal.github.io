@@ -2460,7 +2460,7 @@ html[data-theme=light] .wr-list li.ok .wr-c{background:#0b0b0d;color:#fff;border
 /* ===== الخاتمة: القايمة تنوّر واحدة واحدة بعلامة صح، وبعدها الرسالة وزرار واتساب ===== */
 (function () {
   var W = document.getElementById('wrapup'); if (!W) return;
-  var WA_NUMBER = '';   /* رقم واتساب بتاعكم بصيغة دولية من غير + (مثال: 2010XXXXXXXX). لو فاضي: واتساب هيسيب الشخص يختار جهة الاتصال */
+  var WA_NUMBER = '201117443331';   /* رقم واتساب بتاعكم بصيغة دولية من غير + (مثال: 2010XXXXXXXX). لو فاضي: واتساب هيسيب الشخص يختار جهة الاتصال */
   var seen = {}, ran = false, lis = [].slice.call(W.querySelectorAll('.wr-list li'));
   function watch(key, sel, last) {
     var els = document.querySelectorAll(sel); if (!els.length || !('IntersectionObserver' in window)) { seen[key] = true; return; }
