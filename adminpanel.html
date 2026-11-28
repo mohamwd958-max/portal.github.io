@@ -713,7 +713,8 @@ function plCard(r){
   const act=r.status==='pending'?'<textarea class="in" data-ibr="'+k+'" dir="auto" maxlength="1500" placeholder="رد للطالب (اختياري)" style="min-height:44px;margin:8px 0">'+esc(IB.draft[k]||'')+'</textarea><div class="row"><button class="btn ac" data-plc="1" data-id="'+r.id+'"'+(IB.busy?' disabled':'')+'>Accept</button><button class="btn ghost" data-plc="0" data-id="'+r.id+'"'+(IB.busy?' disabled':'')+'>Reject</button></div>'
     :'<small>'+(r.decided_at?'القرار: '+ibWhen(r.decided_at):'')+(r.admin_reply?' · '+esc(r.admin_reply):'')+'</small>';
   return '<div class="card ibc"><h4><span dir="auto">'+esc(r.name)+'</span><small>Placement · '+(PLM[r.method]||esc(r.method))+'</small></h4><small>اتبعت: '+ibWhen(r.created_at)+' · '+(PLS[r.status]||esc(r.status))+'</small>'
-    +'<div class="ibtx" dir="ltr"><b>'+esc(r.phone)+'</b> · <a href="https://wa.me/'+ph+'" target="_blank" rel="noopener">WhatsApp</a>'+(r.confirmation_no?'<br>Confirmation: <b>'+esc(r.confirmation_no)+'</b>':'')+'</div>'+img+act+'</div>'}
+    +'<div class="ibtx" dir="ltr"><b>'+esc(r.phone)+'</b> · <a href="https://wa.me/'+ph+'" target="_blank" rel="noopener">WhatsApp</a>'+(r.confirmation_no?'<br>Confirmation: <b>'+esc(r.confirmation_no)+'</b>':'')+'</div>'+img
+    +'<details style="margin:8px 0"><summary><b>ملف المتقدم · Applicant file</b></summary><div class="ibtx" dir="auto" style="white-space:pre-wrap;margin-top:6px"><small>Expectations · المتوقع منه من البرنامج</small><br>'+(r.expectations?esc(r.expectations):'<small>لم يكتب شيئًا</small>')+'</div></details>'+act+'</div>'}
 function ibPaint(){
   const e=$('ib_ui');if(!e)return;
   if(IB.err){e.innerHTML='<div class="pcard">'+esc(IB.err)+'<br><button class="btn ghost" data-ibretry>حاول تاني</button></div>';return}
