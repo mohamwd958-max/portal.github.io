@@ -21,21 +21,35 @@
     var r = root(); if (!r || r.getElementById('thPathCss')) return;
     var s = el('style'); s.id = 'thPathCss';
     s.textContent = [
-      '.tp{position:relative;min-height:100%;background:#000;color:#ece8df;padding:56px 16px 40px;box-sizing:border-box;direction:ltr}',
+      '.tp{position:relative;min-height:100%;background:#000;color:#ece8df;padding:26px 14px 48px;box-sizing:border-box;direction:ltr;font-family:Cairo,Inter,sans-serif}',
       '.tp-i{position:absolute;top:14px;right:14px;width:28px;height:28px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.07);color:#ece8df;font:800 15px Inter,sans-serif;cursor:pointer}',
-      '.tp-l{max-width:560px;margin:0 auto}',
-      '.tp-row{display:grid;grid-template-columns:84px 28px 1fr;column-gap:8px}',
-      '.tp-date{font:600 .72rem/1.5 Cairo,Inter,sans-serif;opacity:.65;text-align:right;padding-top:1px}',
-      '.tp-line{position:relative;display:flex;justify-content:center}',
-      '.tp-line:before{content:"";position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.14)}',
-      '.tp-row:first-child .tp-line:before{top:8px}.tp-row:last-child .tp-line:before{bottom:auto;height:8px}',
-      '.tp-dot{position:relative;width:14px;height:14px;margin-top:3px;border-radius:50%;background:var(--c)}',
-      '.tp-now .tp-dot{width:20px;height:20px;margin-top:0;box-shadow:0 0 0 5px rgba(255,255,255,.08),0 0 18px var(--c)}',
-      '.tp-body{padding-bottom:34px;font-family:Cairo,Inter,sans-serif;text-align:start}',
-      '.tp-body b{display:block;font-size:.95rem}.tp-sub{display:block;font-size:.78rem;opacity:.65;margin-top:2px}',
-      '.tp-bar{height:7px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden;margin:12px 0 4px}.tp-bar i{display:block;height:100%;background:var(--c)}',
-      '.tp-ms{display:flex;justify-content:space-between;gap:10px;font-size:.8rem;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.08)}',
-      '.tp-fut{filter:blur(4px);opacity:.4;user-select:none}.tp-fut .tp-dot{background:#8a8a8a}',
+      '.tp-hero{text-align:center;margin:6px 0 30px}.tp-hero h2{margin:14px 0 2px;font-size:1.25rem}.tp-hero p{margin:0;font-size:.82rem;opacity:.65}',
+      '.tp-ring{width:128px;height:128px;margin:0 auto;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(var(--c) calc(var(--p)*1%),rgba(255,255,255,.1) 0);box-shadow:0 0 44px -8px var(--c)}',
+      '.tp-ring:before{content:"";position:absolute;inset:9px;border-radius:50%;background:#000}.tp-ring b{position:relative;font:800 1.7rem Inter,sans-serif}',
+      '.tp-l{max-width:520px;margin:0 auto}',
+      '.tp-row{display:grid;grid-template-columns:78px 30px 1fr;column-gap:10px}',
+      '.tp-date{font-size:.68rem;line-height:1.5;opacity:.55;text-align:right;padding-top:3px}',
+      '.tp-line{position:relative;display:flex;justify-content:center;align-items:flex-start}',
+      '.tp-line:before{content:"";position:absolute;top:0;bottom:0;width:3px;border-radius:3px;background:var(--c);opacity:.55}',
+      '.tp-row:first-child .tp-line:before{top:10px}',
+      '.tp-dot{position:relative;width:22px;height:22px;margin-top:2px;border-radius:50%;background:var(--c);display:grid;place-items:center;color:#000;font:900 12px Inter,sans-serif;box-sizing:border-box}',
+      '.tp-now .tp-line:before{background:linear-gradient(var(--c) 0 50%,rgba(255,255,255,.14) 50%);opacity:1}',
+      '.tp-now.has-st .tp-line:before{background:var(--c);opacity:.55}',
+      '.tp-now .tp-dot{width:26px;height:26px;margin-top:0;border:5px solid #000;outline:2px solid var(--c);animation:tpPulse 2s ease-out infinite}',
+      '@keyframes tpPulse{0%{box-shadow:0 0 0 0 var(--c)}100%{box-shadow:0 0 0 14px transparent}}',
+      '@media(prefers-reduced-motion:reduce){.tp-now .tp-dot{animation:none}}',
+      '.tp-st .tp-dot{width:14px;height:14px;margin-top:5px;font-size:9px}.tp-st.is-doing .tp-dot{background:#000;border:3px solid var(--c)}.tp-st.is-gone .tp-dot{background:#000;border:2px dashed #e8c88a}',
+      '.tp-st .tp-body{padding-bottom:16px}.tp-st b{font-size:.84rem!important;font-weight:700}',
+      '.tp-body{padding-bottom:24px;text-align:start;min-width:0}.tp-body b{display:block;font-size:.95rem}.tp-sub{display:block;font-size:.75rem;opacity:.6;margin-top:1px}.tp-past b{opacity:.75}',
+      '.tp-here{display:block;width:fit-content;font-style:normal;font-size:.68rem;font-weight:800;padding:1px 10px;margin:3px 0 2px;border-radius:99px;background:var(--c);color:#000}',
+      '.tp-here[dir]:dir(rtl){margin-left:auto}',
+      '.tp-bar{height:6px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:10px}.tp-bar i{display:block;height:100%;border-radius:9px;background:var(--c)}',
+      '.tp-note{display:block;font-size:.73rem;color:#e8c88a;margin-top:2px}',
+      '.tp-gone{padding:8px 10px;border:1px dashed rgba(232,200,138,.6);border-radius:12px;font-size:.76rem;color:#e8c88a}.tp-gone span{display:block;line-height:1.7}',
+      '.tp-fut .tp-line:before{background:repeating-linear-gradient(rgba(255,255,255,.22) 0 5px,transparent 5px 11px);opacity:1;-webkit-mask:linear-gradient(#000,transparent);mask:linear-gradient(#000,transparent)}',
+      '.tp-fut .tp-dot{background:#8a8a8a;filter:blur(4px);opacity:.55}.tp-fog{filter:blur(5px);opacity:.3}.tp-fog i{display:block;height:11px;width:62%;margin:4px 0 9px;border-radius:6px;background:#aaa}.tp-fog i+i{width:40%}',
+      '.tp-box{margin-top:14px;padding:14px 16px;border-radius:18px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);text-align:start}.tp-box small{display:block;font-size:.7rem;opacity:.55}.tp-box b{font-size:.9rem}.tp-box p{margin:2px 0 0;font-size:.85rem;line-height:1.8;white-space:pre-wrap}',
+      '.tp-seg{display:flex;gap:6px;margin-top:8px}.tp-seg i{flex:1;height:5px;border-radius:5px;background:rgba(255,255,255,.12)}.tp-seg i.on{background:var(--c)}',
       '.tp-ov{position:fixed;inset:0;z-index:600;display:flex;align-items:safe center;justify-content:center;gap:14px;flex-wrap:wrap;padding:20px;overflow:auto;background:rgba(6,8,14,.82)}',
       '.tp-card{width:min(360px,100%);max-height:calc(100dvh - 40px);overflow:auto;box-sizing:border-box;padding:22px 18px;border-radius:24px;background:#14161d;color:#ece8df;border:1px solid rgba(255,255,255,.14);font-family:Cairo,Inter,sans-serif}',
       '.tp-card h3{margin:0 0 12px;text-align:center}',
@@ -66,33 +80,61 @@
       ov.onclick = function (e) { if (e.target === ov) close(); }; document.addEventListener('keydown', esc); W.appendChild(ov);
     });
   }
-  function row(cls, date, color) {
+  function row(cls, date, color, mark) {
     var w = el('div', 'tp-row ' + cls); w.style.setProperty('--c', color); w.appendChild(el('div', 'tp-date', date));
-    var ln = el('div', 'tp-line'); ln.appendChild(el('span', 'tp-dot')); w.appendChild(ln);
+    var ln = el('div', 'tp-line'); ln.appendChild(el('span', 'tp-dot', mark || '')); w.appendChild(ln);
     var body = el('div', 'tp-body'); w.appendChild(body); return { w: w, body: body };
   }
+  function ring(pc) {
+    var r = el('div', 'tp-ring'); r.style.setProperty('--p', pc == null ? 0 : pc);
+    r.appendChild(el('b', '', pc == null ? '•' : pc + '%')); return r;
+  }
+  var PACE = { slow: ['محتاجين نزوّد الخطوة شوية', 'Let’s pick up the pace', 1], steady: ['ماشي بمعدل كويس', 'You are on a good pace', 2], fast: ['ماشي بسرعة حلوة', 'You are moving fast', 3] };
   function draw(box) {
-    var lang = isAr() ? 'ar' : 'en', all = levels(), at = Math.max(0, all.map(function (l) { return l.key; }).indexOf(data.level));
-    box.textContent = '';
+    var lang = isAr() ? 'ar' : 'en', all = levels(), at = Math.max(0, all.map(function (l) { return l.key; }).indexOf(data.level)), cur = all[at], color = COL[cur.key];
+    var pc = data.percent == null ? null : Math.max(0, Math.min(100, Math.round(data.percent)));
+    box.textContent = ''; box.style.setProperty('--c', color);
     var q = el('button', 'tp-i', '!'); q.type = 'button'; q.title = T('المستويات', 'Levels'); q.onclick = openInfo; box.appendChild(q);
+    /* where you are, at a glance */
+    var hero = el('div', 'tp-hero'); hero.appendChild(ring(pc)); hero.appendChild(el('h2', '', cur.name[lang]));
+    if (pc != null) hero.appendChild(el('p', '', pc >= 100 ? T('خلّصت المستوى ده 🎉', 'Level complete 🎉') : T('فاضلك ' + (100 - pc) + '% وتخلّص المستوى ده', (100 - pc) + '% left to finish this level')));
+    box.appendChild(hero);
     var list = el('div', 'tp-l'); box.appendChild(list);
     /* past: dates and duration appear only if the admin tool recorded them */
     all.slice(0, at).forEach(function (l) {
       var h = (data.history || []).filter(function (x) { return x.level === l.key; }).pop() || {};
-      var r = row('', h.to ? day(h.to) : '', COL[l.key]); r.body.appendChild(el('b', '', l.name[lang])); r.body.appendChild(el('span', 'tp-sub', T('خلصته ✓', 'Completed ✓')));
-      if (h.from && h.to) { var n = Math.max(1, Math.round((new Date(h.to) - new Date(h.from)) / 864e5)); r.body.appendChild(el('span', 'tp-sub', T('المدة: ' + n + ' يوم', 'Time: ' + n + ' days'))); }
-      list.appendChild(r.w);
+      var r = row('tp-past', h.to ? day(h.to) : '', COL[l.key], '✓'), t = T('خلّصته', 'Completed');
+      if (h.from && h.to) { var n = Math.max(1, Math.round((new Date(h.to) - new Date(h.from)) / 864e5)); t += T(' في ' + n + ' يوم', ' in ' + n + ' days'); }
+      r.body.appendChild(el('b', '', l.name[lang])); r.body.appendChild(el('span', 'tp-sub', t)); list.appendChild(r.w);
     });
-    var cur = all[at], now = row('tp-now', day(), COL[cur.key]); now.body.appendChild(el('b', '', cur.name[lang]));
+    var now = row('tp-now' + ((data.current || []).length ? ' has-st' : ''), day(), color);
+    now.body.appendChild(el('b', '', cur.name[lang])); now.body.appendChild(el('em', 'tp-here', T('إنت هنا', 'You are here')));
     if (data.since) now.body.appendChild(el('span', 'tp-sub', T('بدأته ', 'Started ') + day(data.since)));
-    if (data.percent != null) {
-      var pc = Math.max(0, Math.min(100, Math.round(data.percent))), bar = el('div', 'tp-bar'), fill = el('i'); fill.style.width = pc + '%'; bar.appendChild(fill); now.body.appendChild(bar);
-      now.body.appendChild(el('span', 'tp-sub', T('خلصت ' + pc + '% من المستوى', pc + '% of this level done')));
-    }
-    (data.current || []).forEach(function (m) { var d = el('div', 'tp-ms'); d.appendChild(el('span', '', m.name)); d.appendChild(el('span', '', m.state === 'done' ? '✓' : T('شغالين عليه', 'in progress'))); now.body.appendChild(d); });
+    if (pc != null) { var bar = el('div', 'tp-bar'), fill = el('i'); fill.style.width = pc + '%'; bar.appendChild(fill); now.body.appendChild(bar); }
     list.appendChild(now.w);
-    /* the future is never shown: one blurred dot */
-    if (at < all.length - 1 || data.percent !== 100) { var f = row('tp-fut', '', '#888'); f.body.appendChild(el('b', '', '▒▒▒▒▒▒▒')); f.body.setAttribute('aria-hidden', 'true'); list.appendChild(f.w); }
+    /* stations inside the current level: only what was started or finished */
+    (data.current || []).forEach(function (m) {
+      var st = row('tp-st ' + (m.removed ? 'is-gone' : m.state === 'done' ? 'is-done' : 'is-doing'), '', color, !m.removed && m.state === 'done' ? '✓' : '');
+      if (m.removed) {
+        var g = el('div', 'tp-gone'); g.appendChild(el('span', '', m.name));
+        g.appendChild(el('span', '', T('الحاجة اللي كنت فيها دي للأسف اتشالت أو اتجددت. ', 'What you were on here was removed or renewed. ') + (m.to ? T('هتلاقيها في: ', 'You will find it in: ') + m.to : T('اسأل مدربك هتلاقيها فين.', 'Ask your trainer where to find it.'))));
+        st.body.appendChild(g);
+      } else {
+        st.body.appendChild(el('b', '', m.name)); st.body.appendChild(el('span', 'tp-sub', m.state === 'done' ? T('ثبتت', 'Mastered') : T('شغالين عليها دلوقتي', 'Working on it now')));
+        if (m.renamed_from) st.body.appendChild(el('span', 'tp-note', T('جددنا اسمها، كانت: ', 'Renewed, was: ') + m.renamed_from));
+        if (m.position) st.body.appendChild(el('span', 'tp-note', T('جددنا الترتيب: بقت رقم ' + m.position + ' في المستوى', 'New order: now number ' + m.position + ' in this level')));
+      }
+      list.appendChild(st.w);
+    });
+    /* the road goes on, but what is ahead stays hidden */
+    if (at < all.length - 1 || pc !== 100) {
+      var f = row('tp-fut', '', '#777'), fog = el('div', 'tp-fog'); fog.setAttribute('aria-hidden', 'true'); fog.appendChild(el('i')); fog.appendChild(el('i'));
+      f.body.appendChild(fog); f.body.appendChild(el('span', 'tp-sub', T('اللي جاي هيظهر وإنت ماشي', 'What’s next appears as you go'))); list.appendChild(f.w);
+    }
+    /* extra cards: shown only when the trainer filled them in */
+    var p = PACE[data.pace];
+    if (p) { var c1 = el('div', 'tp-box'); c1.appendChild(el('small', '', T('وتيرتك', 'Your pace'))); c1.appendChild(el('b', '', p[isAr() ? 0 : 1])); var seg = el('div', 'tp-seg'); [1, 2, 3].forEach(function (i) { seg.appendChild(el('i', i <= p[2] ? 'on' : '')); }); c1.appendChild(seg); list.appendChild(c1); }
+    if (data.tip) { var c2 = el('div', 'tp-box'); c2.appendChild(el('small', '', T('نصيحة مدربك', 'From your trainer'))); c2.appendChild(el('p', '', data.tip)); list.appendChild(c2); }
   }
   var timer = null;
   function render(b) {
