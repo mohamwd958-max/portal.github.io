@@ -213,7 +213,7 @@ function renderAcc(){$('acc').innerHTML=svg('user')+(cur!==null&&ST[cur]?'<span 
 function renderSide(){
   let h='';
   if(cur!==null&&ST[cur])h+='<div class="sh">Student</div><button class="sdi stu" data-p="ds">'+svg('pen')+'Daily supply</button><button class="sdi stu'+(page==='cal'?' on':'')+'" data-p="cal">'+svg('cal')+'Calendar</button><button class="sdi stu" data-path="stu">'+svg('flag')+'Curriculum · المنهج</button>';
-  h+='<div class="sh">Curriculum</div><button class="sdi" data-path="cur">'+svg('grid')+'المسار والمنهج</button>';
+  h+='<div class="sh">Curriculum</div><button class="sdi" data-path="cur">'+svg('grid')+'المسار والمنهج</button><button class="sdi" data-path="words">'+svg('grid')+'مستودع الكلمات</button>';
   h+='<div class="sh">Tools</div>'+TOOLS.map(t=>'<button class="sdi'+(page===t[0]?' on':'')+'" data-p="'+t[0]+'">'+svg(t[2])+t[1]+(t[0]==='rep'&&ibOpen()?'<span class="bdg ibn">'+ibOpen()+'</span>':'')+'</button>').join('');
   h+='<div class="sh" style="text-transform:none;letter-spacing:0">'+esc(ctx.email)+' · '+esc(ctx.role)+'</div><div class="sh" id="conn" style="text-transform:none;letter-spacing:0">'+connTxt()+'</div><button class="sdi" data-p="__out">'+svg('x')+'Sign out</button>';$('side').innerHTML=h;
 }
@@ -986,7 +986,7 @@ function dashAct(a,i){
 
 $('sbtn').onclick=()=>side(!$('side').classList.contains('on'));
 $('scrim').onclick=()=>side(false);
-$('side').onclick=e=>{const q=e.target.closest('[data-path]');if(q){side(false);if(!window.ThabitAdmin)return alert('ملف js/thabit-admin.js مش متحمّل.');if(q.dataset.path==='cur')ThabitAdmin.openCurriculum();else if(ST[cur])ThabitAdmin.openStudent(ST[cur][2].id);return}const b=e.target.closest('[data-p]');if(b){if(b.dataset.p==='__out')return logout();openPage(b.dataset.p)}};
+$('side').onclick=e=>{const q=e.target.closest('[data-path]');if(q){side(false);if(!window.ThabitAdmin)return alert('ملف js/thabit-admin.js مش متحمّل.');if(q.dataset.path==='cur')ThabitAdmin.openCurriculum();else if(q.dataset.path==='words')ThabitAdmin.openWords();else if(ST[cur])ThabitAdmin.openStudent(ST[cur][2].id);return}const b=e.target.closest('[data-p]');if(b){if(b.dataset.p==='__out')return logout();openPage(b.dataset.p)}};
 $('acc').onclick=students;
 $('pov').onclick=e=>{
   const s=e.target.closest('[data-s]');
