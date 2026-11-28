@@ -791,6 +791,32 @@ html[data-theme=light] .wr-list li.ok .wr-c{background:#0b0b0d;color:#fff;border
 .wa-ghost{padding:12px 18px;border:1px solid color-mix(in srgb,var(--text) 30%,transparent);border-radius:999px;background:none;color:inherit;font:700 1rem var(--font-ar);cursor:pointer}
 #details h4.plans-sub,.xs h4.plans-sub{margin-bottom:clamp(52px,10vh,92px)!important}
 </style>
+<style id="r3">
+/* الخطط على الموبايل: كارت كامل + ربع كارت جنبه */
+@media (max-width:767px){
+  .grp .systems{display:flex;grid-template-columns:none;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:6px 2px 14px;margin:0}
+  .grp .systems::-webkit-scrollbar{display:none}
+  .grp .systems .sys{flex:0 0 calc((100% - 12px) / 1.25);width:calc((100% - 12px) / 1.25)!important;grid-column:auto!important;justify-self:auto!important;scroll-snap-align:start;height:clamp(240px,36vh,310px)}
+  .grp .systems .sys-lock{order:3}
+}
+/* شات المتوقع مني: الحاوية ثابتة الحجم، والرسايل بتسكرول جواها */
+.xchat:not(.folded) .xc-fold-in{display:flex;flex-direction:column;height:clamp(340px,58vh,480px)}
+.xchat:not(.folded) .xc-msgs,.xchat.composing:not(.folded) .xc-msgs{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto}
+.xchat:not(.folded) .xc-comp{flex:none;max-height:70%;overflow-y:auto}
+/* السياسات: زرار رجوع عايم */
+#pol-float{position:fixed;z-index:6;left:16px;bottom:24px;display:inline-flex;align-items:center;gap:6px;padding:11px 18px;border-radius:999px;border:1px solid var(--glass-border);background:rgba(255,255,255,.12);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--text);font:800 .95rem var(--font-ar);cursor:pointer;box-shadow:var(--glass-shadow)}
+#pol-float[hidden]{display:none}
+html[data-theme="light"] #pol-float{background:rgba(255,255,255,.6)}
+#pol-card{padding-bottom:90px}
+/* الصفحة بعد ما يخلّص ويبعت واتساب */
+#pl-done{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:28px;background:var(--bg);color:var(--text);text-align:center}
+#pl-done[hidden]{display:none}
+#pl-done p{max-width:460px;margin:0 0 26px;font-weight:800;line-height:2;font-size:1.15rem}
+#pd-terms{padding:13px 28px;border-radius:999px;border:1.5px solid var(--text);background:transparent;color:var(--text);font:800 1rem var(--font-ar);cursor:pointer}
+#pd-terms:hover{background:var(--text);color:var(--bg)}
+body.pl-done #swipe .stage:not(:first-child),body.pl-done .stage>.scr:first-child,body.pl-done #meter,body.pl-done #sec-top{display:none!important}
+body.pl-done #ctl,body.pl-done #logo{z-index:40}
+</style>
 </head>
 <body>
 
@@ -1138,10 +1164,6 @@ html[data-theme=light] .wr-list li.ok .wr-c{background:#0b0b0d;color:#fff;border
 <div id="stage1-policies" hidden>
 <div class="scr"><section id="pol-card">
 
-  <div class="pol-top">
-    <button type="button" id="back-policies">← رجوع</button>
-  </div>
-
   <div class="pol-head">
     <h2 class="pol-h">السياسات والشروط</h2>
     <div class="pol-media" role="group" aria-label="شرح السياسات">
@@ -1301,10 +1323,6 @@ html[data-theme=light] .wr-list li.ok .wr-c{background:#0b0b0d;color:#fff;border
     <p class="pol-share-note" id="pol-share-note" aria-live="polite"></p>
   </div>
 
-  <div class="pol-foot">
-    <button type="button" id="close-policies">خلصت، ارجع</button>
-  </div>
-
 </section></div>
 </div>
 
@@ -1355,6 +1373,8 @@ html[data-theme=light] .wr-list li.ok .wr-c{background:#0b0b0d;color:#fff;border
   </div>
 </div>
 
+<button type="button" id="pol-float" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><span>رجوع</span></button>
+<div id="pl-done" hidden><div><p>شكرًا لك على وقتك، الصفحة دي مبقتش مفيدة ليك دلوقتي. تقدر تاخد نسختك المجانية من الشروط والسياسات من اللينك اللي تحت، ودلوقتي استنى رسالتنا على واتساب بخصوص انضمامك. شكرًا لك.</p><button type="button" id="pd-terms">الشروط والسياسات</button></div></div>
 <div id="logo" role="img" aria-label="THABIT"></div>
 <button type="button" id="sec-top" aria-label="Top of section"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
 <div id="ctl"><button type="button" id="btn-lang"></button><button type="button" id="btn-theme"></button></div>
@@ -1581,24 +1601,43 @@ html[data-theme=light] .wr-list li.ok .wr-c{background:#0b0b0d;color:#fff;border
     Mono.go(box, d > 0 ? 1 : -1);
   }, { passive: true });
 
-  // شاشة السياسات والشروط
+  // شاشة السياسات والشروط (زرار رجوع عايم، والرجوع بالسوايب/الباك بيرجّعك لنفس المكان بالظبط)
+  var polSaved = 0, polFloat = document.getElementById('pol-float'), polHist = false;
   document.getElementById('open-policies').onclick = function () {
     var ap = document.getElementById('ack-pol'); if (ap) ap.classList.add('read');   // زرار الموافقة يظهر بعد ما يدخل يقرأ
     infoOf(0);                                                                       // آخر قياس حقيقي للمرحلة قبل ما نخفيها
     var pe = document.getElementById('policies-entry'), pr0 = stages[0].getBoundingClientRect(), er = pe.getBoundingClientRect();
     polAt = er.top - pr0.top + stages[0].scrollTop + er.height / 2;                  // مكان زرار الدخول جوه المرحلة
+    polSaved = stages[0].scrollTop;                                                  // نفتكر مكانك قبل ما نخفي الشاشة
     s1main.hidden = true;
     s1pol.hidden = false;
     stages[0].scrollTop = 0;
+    polFloat.hidden = false;
+    try { history.pushState({ thabitPol: 1 }, ''); polHist = true; } catch (e) {}
   };
   function closePolicies() {
     s1pol.hidden = true;
     s1main.hidden = false;
-    stages[0].scrollTop = 0;
+    polFloat.hidden = true;
+    stages[0].scrollTop = polSaved;
+    requestAnimationFrame(function () { stages[0].scrollTop = polSaved; });
     if (window.thabitPolicies) window.thabitPolicies.reset();
+    var dn = document.getElementById('pl-done'); if (dn && document.body.classList.contains('pl-done')) dn.hidden = false;
   }
-  document.getElementById('close-policies').onclick = closePolicies;
-  document.getElementById('back-policies').onclick = closePolicies;
+  polFloat.onclick = function () { if (polHist && history.state && history.state.thabitPol) history.back(); else closePolicies(); };
+  addEventListener('popstate', function () { if (!s1pol.hidden) { polHist = false; closePolicies(); } });
+
+  // مكانك في الصفحة بيتحفظ، وترجع له لو رجعت من أي حتة أو عملت refresh
+  var POSK = 'thabit_pl_pos', posT = 0;
+  function savePos() { if (!s1pol.hidden) return; try { sessionStorage.setItem(POSK, JSON.stringify([].map.call(stages, function (s) { return s.scrollTop; }))); } catch (e) {} }
+  function restorePos() {
+    if (document.body.classList.contains('pl-done')) return;
+    var nv = performance.getEntriesByType && performance.getEntriesByType('navigation')[0]; if (nv && nv.type === 'navigate') return;
+    try { var a = JSON.parse(sessionStorage.getItem(POSK) || 'null'); if (a) [].forEach.call(stages, function (s, i) { if (a[i]) s.scrollTop = a[i]; }); } catch (e) {}
+  }
+  [].forEach.call(stages, function (s) { s.addEventListener('scroll', function () { clearTimeout(posT); posT = setTimeout(savePos, 150); }, { passive: true }); });
+  addEventListener('load', function () { setTimeout(restorePos, 250); });
+  addEventListener('pageshow', function (e) { if (e.persisted) restorePos(); });
 
   // ---- اللغة والـtheme (موروثين من الصفحة اللي قبلها، وفيه زرار لكل واحد) ----
   var EN = {"الأنظمة والخطط": "Systems & Plans", "لو انت طالب": "If you are a student", "لو انت معلم أو مدرب": "If you are a teacher or trainer", "هذا الاشتراك سيكون متاحًا في أقرب وقت ممكن": "This plan will be available as soon as possible.", "هذه الاشتراكات ستكون متاحة في أقرب وقت ممكن": "These plans will be available as soon as possible.", "اشتراك المنصة": "Platform subscription", "الأنظمة": "Systems", "خارجي": "External", "اشتراك شهري مستقل في المنصة بس.": "A separate monthly subscription to the platform only.", "بتدخل بحسابك وتستخدم أدوات المنصة بنفسك.": "You log in with your account and use the platform tools yourself.", "من غير جلسات ولا متابعة مني.": "No sessions and no follow-up from me.", "من غير أي مدفوعات ليّا، الاشتراك للمنصة بس.": "No payments to me, the subscription is for the platform only.", "ما يجب أن تعرفه عنا": "What You Should Know About Us", "اشتراكات المنصة": "Platform Subscriptions", "أنظمة المتابعة": "Follow-up Systems", "اختبار اللغة": "Language test", "اختبار تحديد الهوية النفسية": "Psychological identity test", "← رجوع": "← Back", "الخطط وأسعار الخطط": "Plans & Pricing", "في الحالتين التدريب يكون على الإنترنت، ليس لنا مكان فعلي على أرض الواقع.": "In both cases the training is online; we have no physical location.", "اضغط على البطاقة لمعرفة التفاصيل": "Tap the card to see the details", "برنامج ثابت": "THABIT Program", "للتدريب اللغوي": "Language Training", "التعريف بالبرنامج": "Program Introduction", "نظام التدريب": "Training System", "عندنا نظامين، اختار اللي يناسبك:": "We have two systems, choose the one that suits you:", "Onliner": "Onliner", "5 أيام في الأسبوع.": "5 days a week.", "متابعة يومية مني.": "Daily follow-up from me.", "لازم تحضر في ميعاد الجلسة.": "You must attend at the session time.", "مراجعة ومتابعة مستمرة.": "Continuous review and follow-up.", "Semi-automatic Offliner": "Semi-automatic Offliner", "بتاخد الـtasks بتاعتك أسبوعيًا.": "You get your tasks weekly.", "الـmaterial بتاعتك عندك، والسيستم بيبنيها معاك يوم بيوم، وتقدر ترجع لها في أي وقت.": "Your material is with you; the system builds it with you day by day, and you can return to it any time.", "السيستم بيساعدك في النطق.": "The system helps you with pronunciation.", "بادّيك tasks وبراجع معاك آخر الأسبوع.": "I give you tasks and review them with you at the end of the week.", "التوقعات": "Expectations", "المدة المتوقعة للوصول للمرحلة المطلوبة": "Expected time to reach the required level", "ليست هناك مدة معينة أستطيع أن أعدك بأنك ستصل فيها إلى ما تريد، ولكن ما أستطيع أن أؤكده أنني سأبذل قصارى جهدي معك.": "There is no fixed duration I can promise you will reach what you want in, but I can assure you I will do my best with you.", "الفلوس": "Money", "تختلف حسب الاشتراك، وستعرف تفاصيل أكثر في صفحة تفاصيل الباقات في الصفحة التالية.": "It varies by subscription, and you'll find more details on the packages details page next.", "الدفع مقدمًا خلال الأسبوع الأول من كل شهر.": "Payment is upfront during the first week of each month.", "الخصومات": "Discounts", "التكلفة الإجمالية": "Total cost", "قبل": "Before", "بعد": "After", "الخصومات ليست شيئًا ثابتًا ولا نعد بها، ولا تُطبَّق طوال الوقت.": "Discounts are not fixed, are not promised, and are not applied all the time.", "الجلسات": "Sessions", "تتراوح مدة الجلسة من 15 دقيقة فما أكثر، اعتمادًا على مدى استيعابك وكفاءة المراجعة لما سبق.": "A session lasts 15 minutes or more, depending on how well you absorb the material and how effective the review of what came before is.", "جلسة موحدة": "Single session", "جلسة واحدة في موعد معين.": "One session at a set time.", "جلسات متفرقة": "Split sessions", "نفس مدة الجلسة موزعة على أكثر من موعد خلال اليوم، قد تكون مرتين أو ثلاث.": "The same session time spread over more than one slot during the day, maybe two or three.", "ساعة": "Hours", "دقيقة": "Minutes", "أهلاً بيك، إن شاء الله تكون بخير. اكتب لي توقعاتك من البرنامج، وإيه اللي عايزه منه بالظبط.": "Hi, hope you are well. Write me what you expect from the program, and exactly what you want from it.", "لديك رسالة جديدة، اضغط هنا لتعرفها": "You have a new message, tap here to see it", "تم إرسال رسالتك": "Your message was sent", "الالتزام بالموعد الذي تم الاتفاق عليه.": "Keeping to the agreed time.", "القدرة على تحمل التكليفات المالية وسدادها في وقتها.": "Being able to bear the financial commitments and pay them on time.", "المرونة الكافية للتعامل مع الفترات الجيدة والفترات السيئة التي ستمر بها في مرحلة التعلم.": "Enough flexibility to handle the good periods and the bad ones you will go through during learning.", "لقد فهمت، وأتعهد بأنني سأكون قادرًا على الإيفاء بتلك المتطلبات.": "I understand, and I pledge that I will be able to meet these requirements.", "شكرًا لك على إتمام هذه الخطوة": "Thank you for completing this step", "موافق على السياسات والشروط": "I agree to the policies and terms", "وهناك نوعان من الجلسات:": "There are two types of sessions:", "المتوقع مني": "What to expect from me", "المتوقع منك": "What I expect from you", "السياسات والشروط": "Policies and Terms", "الموضوع حساس، فلازم تدخل عليها وتشوفها كاملة قبل ما تكمّل.": "This is sensitive, so you must open and read it in full before continuing.", "اعرض السياسات والشروط": "View policies and terms", "أنا مهتم، كمّل": "I'm interested, continue", "السياسات والشروط": "Policies and Terms", "اتفرج على الفيديو الأول، وبعدين اقرأ البنود.": "Watch the video first, then read the terms.", "الاسترجاع": "Refunds", "[نص السياسة]": "[Policy text]", "ضياع الجلسة": "Lost session", "التأخير": "Lateness", "الغياب": "Absence", "غياب متفق عليه: [..]": "Agreed absence: [..]", "غياب تعسفي: [..]": "Arbitrary absence: [..]", "عدم الدفع": "Non-payment", "[نص السياسة، مثلًا: ضياع شهر]": "[Policy text, e.g.: losing a month]", "(كل البنود دي هتتعدل من الـadmin panel وتظهر هنا على طول.)": "(All these items will be edited from the admin panel and appear here immediately.)", "خلصت، ارجع": "Done, go back", "الاختبار وتحديد المستوى": "Test and Level Placement", "سجّل حساب مبدئي": "Create a preliminary account", "عشان السيستم يفتكر إنت وصلت لفين.": "So the system remembers where you got to.", "سجّل وكمّل": "Register and continue", "الاختبارين": "The two tests", "خلّص الاختبارين دول، وبعدين ارجع هنا:": "Finish these two tests, then come back here:", "اختبار تحديد مستوى اللغة": "Language level placement test", "اختبار الشخصية (16 Personalities)": "Personality test (16 Personalities)", "نتيجة اختبار المستوى:": "Level test result:", "نتيجة اختبار الشخصية:": "Personality test result:", "خلّصت الاختبارين": "I finished both tests", "الدفع قبل إرسال النتايج": "Payment before sending the results", "ابعت": "Send", "500 جنيه": "EGP 500", "على:": "to:", "من غير الدفع مش هنكمل.": "Without payment we won't continue.", "الـ500 جنيه بتروح فين؟": "Where does the EGP 500 go?", "لو كمّلنا في البرنامج مع بعض: مبتخسرش حاجة، والمبلغ بيتحسب أتعاب جلسة تحديد المستوى.": "If we continue in the program together: you lose nothing, and the amount counts as the level placement session fee.", "لو ما كمّلتش: ممكن يرجعلك خصم 25% كحد أقصى (150 جنيه من 500)، أو ما يرجعش حاجة، وده أتعابي.": "If you don't continue: you may get a refund of at most 25% (EGP 150 of 500), or nothing, and that is my fee.", "رسالة بعد الضغط: Thank you so much, within 24 hours your progress will be continued.": "Message after clicking: Thank you so much, within 24 hours your progress will be continued.", "حالة الدفع": "Payment status", "قيد المراجعة...": "Under review...", "لو الدفع اتأكد: بتكمل لحجز الميعاد.": "If payment is confirmed: you continue to book your appointment.", "لو الدفع ما وصلش: \"المدفوعات ما وصلتناش، حاول تاني أو كلّم الـtrainer بتاعك.\"": "If payment didn't arrive: \"We didn't receive the payment, try again or talk to your trainer.\"", "تم تأكيد الدفع، كمّل": "Payment confirmed, continue", "الميعاد وبعد الجلسة": "Appointment and After the Session", "احجز ميعاد جلسة التعريف": "Book your introduction session", "اختار ميعاد من المواعيد المتاحة (هتتربط بالـcalendar والـdatabase بعدين).": "Pick a time from the available slots (will be linked to the calendar and database later).", "التاريخ:": "Date:", "الوقت:": "Time:", "[مكان الـcalendar]": "[Calendar placeholder]", "احجز": "Book", "الجلسة مفيهاش مدة ثابتة، ممكن تبقى ربع ساعة أو ساعة ونص. بنتكلم عن ليه عايز اللغة، هتستخدمها في إيه، وبعدها بنقرر مع بعض النظام الأنسب ليك: Onliner أو Offliner.": "The session has no fixed length, it may be a quarter of an hour or an hour and a half. We talk about why you want the language and what you'll use it for, then we decide together on the system that suits you best: Onliner or Offliner.", "بعد الجلسة": "After the session", "بنتفق على النظام المناسب (Onliner أو Offliner).": "We agree on the suitable system (Onliner or Offliner).", "بنعمل ملفك: ممكن ياخد يوم أو يومين.": "We build your file: it may take a day or two.", "بنجهز نظام الفواتير (Billing) والمتابعة.": "We set up the billing and follow-up system.", "بنبعتلك رسالة ترحيب.": "We send you a welcome message.", "بتاخد credentials خاصة بيك، وتدخل على التطبيق.": "You get your own credentials and enter the app.","فهمت": "Understood","شكرًا لك على إتمام الخطوات": "Thank you for completing the steps","كمّل على واتساب": "Continue on WhatsApp","اكتب اسمك ورقمك الأول.": "Write your name and number first.","الاسم": "Name","رقم التليفون": "Phone number","متابعة": "Continue","إلغاء": "Cancel","الدفع": "Payment","اختار طريقة الدفع:": "Choose a payment method:","رجوع": "Back","نسخ": "Copy","صورة الإيصال": "Receipt image","رقم التأكيد": "Confirmation number","تأكيد الدفع": "Confirm payment","شكرًا ليك على وقتك": "Thank you for your time","افتح واتساب وابعت الرسالة": "Open WhatsApp and send the message","يالّا نكمّل على واتساب": "Let's continue on WhatsApp","بعد التحويل ارفع صورة الإيصال، أو اكتب رقم التأكيد، أو الاتنين.": "After transferring, upload the receipt image, write the confirmation number, or both."};
@@ -1831,13 +1870,11 @@ html[data-theme=light] .wr-list li.ok .wr-c{background:#0b0b0d;color:#fff;border
   cards.forEach(function (c) {
     c.addEventListener('click', function (e) {
       e.stopPropagation();
-      var on = !c.classList.contains('flip');
-      cards.forEach(function (o) { setFlip(o, false); });
-      setFlip(c, on);
+      setFlip(c, !c.classList.contains('flip'));
     });
     c.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); } });
   });
-  document.addEventListener('click', function () { cards.forEach(function (o) { setFlip(o, false); }); });
+  ['touchstart', 'touchmove', 'touchend', 'pointerdown', 'pointermove', 'pointerup'].forEach(function (ev) { wrap.addEventListener(ev, function (e) { if (wrap.scrollWidth > wrap.clientWidth + 2) e.stopPropagation(); }, { passive: true }); });
 })();
 </script>
 <script>
@@ -2597,9 +2634,15 @@ html[data-theme=light] .wr-list li.ok .wr-c{background:#0b0b0d;color:#fff;border
     return fetch(SB_URL + '/storage/v1/object/placement-proofs/' + path, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': bl.type }, body: bl })
       .then(function (r) { if (!r.ok) throw new Error('upload'); return path; });
   }
+  function exTxt() {
+    try {
+      var ms = (window.ThabitExpectChat && ThabitExpectChat.messages()) || [];
+      return ms.map(function (m) { var d = document.createElement('div'); d.innerHTML = (m.html || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(div|p|li)>/gi, '\n'); return (d.textContent || '').trim(); }).filter(Boolean).join('\n\n').slice(0, 4900);
+    } catch (e) { return ''; }
+  }
   function submit(path, c) {
     return fetch(SB_URL + '/rest/v1/rpc/submit_placement', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_name: saved.name, p_phone: saved.phone, p_method: method, p_confirmation: c || null, p_proof_path: path || null }) })
+      body: JSON.stringify({ p_name: saved.name, p_phone: saved.phone, p_method: method, p_confirmation: c || null, p_proof_path: path || null, p_expectations: exTxt() || null }) })
       .then(function (r) { if (!r.ok) throw new Error('save'); return r.json(); });
   }
   paidBtn.addEventListener('click', function () {
@@ -2627,7 +2670,15 @@ html[data-theme=light] .wr-list li.ok .wr-c{background:#0b0b0d;color:#fff;border
   document.getElementById('wa-open').addEventListener('click', function () {
     if (!saved || !reqId) return;
     window.open('https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(message()), '_blank');
+    try { localStorage.setItem('thabit_pl_done', String(Date.now())); } catch (e) {}
+    hide(); document.body.classList.add('pl-done'); document.getElementById('pl-done').hidden = false;
   });
+  document.getElementById('pd-terms').addEventListener('click', function () {
+    document.getElementById('pl-done').hidden = true; document.getElementById('open-policies').click();
+  });
+  /* لو خلّص قبل كده: الرسالة بس (?redo في اللينك بيصفّر الحالة للتجربة) */
+  try { if (/[?&]redo\b/.test(location.search)) localStorage.removeItem('thabit_pl_done'); } catch (e) {}
+  try { if (localStorage.getItem('thabit_pl_done')) { document.body.classList.add('pl-done'); document.getElementById('pl-done').hidden = false; } } catch (e) {}
 })();
 </script>
 </body>
