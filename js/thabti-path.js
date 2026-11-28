@@ -49,6 +49,8 @@
       '.tp-fut .tp-line:before{background:repeating-linear-gradient(rgba(255,255,255,.22) 0 5px,transparent 5px 11px);opacity:1;-webkit-mask:linear-gradient(#000,transparent);mask:linear-gradient(#000,transparent)}',
       '.tp-fut .tp-dot{background:#8a8a8a;filter:blur(4px);opacity:.55}.tp-fog{filter:blur(5px);opacity:.3}.tp-fog i{display:block;height:11px;width:62%;margin:4px 0 9px;border-radius:6px;background:#aaa}.tp-fog i+i{width:40%}',
       '.tp-box{margin-top:14px;padding:14px 16px;border-radius:18px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);text-align:start}.tp-box small{display:block;font-size:.7rem;opacity:.55}.tp-box b{font-size:.9rem}.tp-box p{margin:2px 0 0;font-size:.85rem;line-height:1.8;white-space:pre-wrap}',
+      '.tp-tip{margin-top:6px;padding:7px 10px;border-radius:12px;background:rgba(255,255,255,.06);font-size:.76rem;line-height:1.8}.tp-tip span{display:block}',
+      '.tp-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}.tp-stats .tp-box{text-align:center;padding:10px}.tp-stats b{display:block;font:800 1.25rem Inter,sans-serif}',
       '.tp-seg{display:flex;gap:6px;margin-top:8px}.tp-seg i{flex:1;height:5px;border-radius:5px;background:rgba(255,255,255,.12)}.tp-seg i.on{background:var(--c)}',
       '.tp-ov{position:fixed;inset:0;z-index:600;display:flex;align-items:safe center;justify-content:center;gap:14px;flex-wrap:wrap;padding:20px;overflow:auto;background:rgba(6,8,14,.82)}',
       '.tp-card{width:min(360px,100%);max-height:calc(100dvh - 40px);overflow:auto;box-sizing:border-box;padding:22px 18px;border-radius:24px;background:#14161d;color:#ece8df;border:1px solid rgba(255,255,255,.14);font-family:Cairo,Inter,sans-serif}',
@@ -85,6 +87,7 @@
     var ln = el('div', 'tp-line'); ln.appendChild(el('span', 'tp-dot', mark || '')); w.appendChild(ln);
     var body = el('div', 'tp-body'); w.appendChild(body); return { w: w, body: body };
   }
+  function day0() { return new Date().toLocaleDateString('en-CA'); }
   function ring(pc) {
     var r = el('div', 'tp-ring'); r.style.setProperty('--p', pc == null ? 0 : pc);
     r.appendChild(el('b', '', pc == null ? '•' : pc + '%')); return r;
@@ -121,6 +124,7 @@
         st.body.appendChild(g);
       } else {
         st.body.appendChild(el('b', '', m.name)); st.body.appendChild(el('span', 'tp-sub', m.state === 'done' ? T('ثبتت', 'Mastered') : T('شغالين عليها دلوقتي', 'Working on it now')));
+        if (m.tip && m.state !== 'done') { var tb = el('div', 'tp-tip'); tb.appendChild(el('span', '', '💡 ' + m.tip)); st.body.appendChild(tb); }
         if (m.renamed_from) st.body.appendChild(el('span', 'tp-note', T('جددنا اسمها، كانت: ', 'Renewed, was: ') + m.renamed_from));
         if (m.position) st.body.appendChild(el('span', 'tp-note', T('جددنا الترتيب: بقت رقم ' + m.position + ' في المستوى', 'New order: now number ' + m.position + ' in this level')));
       }
@@ -131,6 +135,11 @@
       var f = row('tp-fut', '', '#777'), fog = el('div', 'tp-fog'); fog.setAttribute('aria-hidden', 'true'); fog.appendChild(el('i')); fog.appendChild(el('i'));
       f.body.appendChild(fog); f.body.appendChild(el('span', 'tp-sub', T('اللي جاي هيظهر وإنت ماشي', 'What’s next appears as you go'))); list.appendChild(f.w);
     }
+    /* quick numbers, only from what is really recorded */
+    var live = (data.current || []).filter(function (m) { return !m.removed; }), done = live.filter(function (m) { return m.state === 'done'; }).length, stats = [];
+    if (data.since) stats.push([Math.max(0, Math.round((new Date(day0() + 'T12:00:00') - new Date(data.since + 'T12:00:00')) / 864e5)), T('يوم من ساعة ما بدأت المستوى', 'days since you started this level')]);
+    if (live.length) { stats.push([done, T('محطات ثبتت', 'stations mastered')]); stats.push([live.length - done, T('شغالين عليها', 'in progress')]); }
+    if (stats.length) { var sg = el('div', 'tp-stats'); stats.forEach(function (s) { var c = el('div', 'tp-box'); c.appendChild(el('b', '', String(s[0]))); c.appendChild(el('small', '', s[1])); sg.appendChild(c); }); list.appendChild(sg); }
     /* extra cards: shown only when the trainer filled them in */
     var p = PACE[data.pace];
     if (p) { var c1 = el('div', 'tp-box'); c1.appendChild(el('small', '', T('وتيرتك', 'Your pace'))); c1.appendChild(el('b', '', p[isAr() ? 0 : 1])); var seg = el('div', 'tp-seg'); [1, 2, 3].forEach(function (i) { seg.appendChild(el('i', i <= p[2] ? 'on' : '')); }); c1.appendChild(seg); list.appendChild(c1); }
