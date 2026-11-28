@@ -677,14 +677,17 @@ function openPage(p){
 function closePage(){if(dsBusy()||(page==='ds'&&!canLeave()))return;D=null;MG.open=null;page=null;$('layer').classList.remove('on');renderSide()}
 
 /* ===== Inbound: students' reports (rpc admin_reports / admin_report_decide, admin only) ===== */
-const IB={list:null,revs:[],tab:'open',err:'',msg:'',busy:0,draft:{},seq:0};
+const IB={list:null,revs:[],pl:[],tab:'open',err:'',msg:'',busy:0,draft:{},seq:0};
 const ibRepOpen=()=>(IB.list||[]).filter(r=>r.status==='open').length;
 const ibRevOpen=()=>IB.revs.filter(r=>r.status==='pending').length;
-const ibOpen=()=>ibRepOpen()+ibRevOpen();
+const ibPlOpen=()=>IB.pl.filter(r=>r.status==='pending').length;
+const ibOpen=()=>ibRepOpen()+ibRevOpen()+ibPlOpen();
 const ibWhen=v=>v?new Date(v).toLocaleString('en-GB',{timeZone:'Africa/Cairo',weekday:'short',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
 const dayLbl=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{timeZone:'UTC',weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'});
 const IBT={leave:'إجازة · Leave',session:'Session',financial:'Financial',other:'Other'},IBS={open:'مستني قرارك',accepted:'Accepted ✓',rejected:'Rejected ✕',closed:'Closed',resolved:'Resolved'};
-async function ibFetch(){const seq=++IB.seq;const[l,v]=await Promise.all([rpcA('admin_reports'),rpcA('admin_reviews').catch(()=>[])]);if(seq!==IB.seq)return;IB.list=Array.isArray(l)?l:[];IB.revs=Array.isArray(v)?v:[];IB.err=''}
+async function plSign(path){try{const t=await token(),r=await fetch(SB_URL+'/storage/v1/object/sign/placement-proofs/'+path,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({expiresIn:3600})}),j=await r.json();return j.signedURL?SB_URL+'/storage/v1'+j.signedURL:''}catch(e){return ''}}
+async function ibFetch(){const seq=++IB.seq;const[l,v,pl]=await Promise.all([rpcA('admin_reports'),rpcA('admin_reviews').catch(()=>[]),rpcA('admin_placement').catch(()=>[])]);if(seq!==IB.seq)return;IB.list=Array.isArray(l)?l:[];IB.revs=Array.isArray(v)?v:[];IB.pl=Array.isArray(pl)?pl:[];IB.err='';
+  await Promise.all(IB.pl.slice(0,60).map(async r=>{if(r.proof_path)r.img=await plSign(r.proof_path)}));if(seq!==IB.seq)return}
 async function ibCount(){try{await ibFetch();renderSide()}catch(e){}}
 async function ibInit(){IB.msg='';ibPaint();try{await ibFetch()}catch(e){IB.err=e.message}ibPaint();renderSide()}
 function ibCard(r){
@@ -703,16 +706,31 @@ function revCard(r){
   const act=r.status==='pending'?'<div class="row" style="margin-top:8px"><button class="btn ac" data-rv="1" data-id="'+r.id+'"'+(IB.busy?' disabled':'')+'>Accept</button><button class="btn ghost" data-rv="0" data-id="'+r.id+'"'+(IB.busy?' disabled':'')+'>Reject</button></div>':'<small>'+(r.decided_at?'القرار: '+ibWhen(r.decided_at):'')+'</small>';
   return '<div class="card ibc"><h4><span dir="auto">'+esc(r.trainee)+'</span><small>'+(RVR[r.rank]||'Trainee')+' · '+esc(r.month)+'</small></h4><small>'+(r.edits?'اتعدّل: '+ibWhen(r.updated_at):'اتبعت: '+ibWhen(r.created_at))+' · '+(RVS[r.status]||esc(r.status))+'</small><div style="margin-top:6px">'+st+'</div><div class="ibtx" dir="auto">'+esc(r.body)+'</div>'+act+'</div>';
 }
+const PLM={vodafone:'Vodafone Cash',instapay:'InstaPay (account)'},PLS={pending:'مستني قرارك',accepted:'Accepted ✓',rejected:'Rejected ✕'};
+function plCard(r){
+  const k='p'+r.id,ph=String(r.phone||'').replace(/[^\d]/g,''),wa=ph.startsWith('0')?'2'+ph:ph;
+  const img=r.proof_path?(r.img?'<a href="'+esc(r.img)+'" target="_blank" rel="noopener"><img src="'+esc(r.img)+'" alt="receipt" style="max-width:100%;max-height:220px;border-radius:10px;margin:8px 0;display:block"></a>':'<small>الصورة مش متاحة دلوقتي</small>'):'';
+  const act=r.status==='pending'?'<textarea class="in" data-ibr="'+k+'" dir="auto" maxlength="1500" placeholder="رد للطالب (اختياري)" style="min-height:44px;margin:8px 0">'+esc(IB.draft[k]||'')+'</textarea><div class="row"><button class="btn ac" data-plc="1" data-id="'+r.id+'"'+(IB.busy?' disabled':'')+'>Accept</button><button class="btn ghost" data-plc="0" data-id="'+r.id+'"'+(IB.busy?' disabled':'')+'>Reject</button></div>'
+    :'<small>'+(r.decided_at?'القرار: '+ibWhen(r.decided_at):'')+(r.admin_reply?' · '+esc(r.admin_reply):'')+'</small>';
+  return '<div class="card ibc"><h4><span dir="auto">'+esc(r.name)+'</span><small>Placement · '+(PLM[r.method]||esc(r.method))+'</small></h4><small>اتبعت: '+ibWhen(r.created_at)+' · '+(PLS[r.status]||esc(r.status))+'</small>'
+    +'<div class="ibtx" dir="ltr"><b>'+esc(r.phone)+'</b> · <a href="https://wa.me/'+ph+'" target="_blank" rel="noopener">WhatsApp</a>'+(r.confirmation_no?'<br>Confirmation: <b>'+esc(r.confirmation_no)+'</b>':'')+'</div>'+img+act+'</div>'}
 function ibPaint(){
   const e=$('ib_ui');if(!e)return;
   if(IB.err){e.innerHTML='<div class="pcard">'+esc(IB.err)+'<br><button class="btn ghost" data-ibretry>حاول تاني</button></div>';return}
   if(!IB.list){e.innerHTML='<div class="pcard">جاري التحميل…</div>';return}
-  const rv=IB.tab==='rev',l=rv?IB.revs:IB.list.filter(r=>(r.status==='open')===(IB.tab==='open'));
-  e.innerHTML='<div class="wrap"><div class="tkg">Reports</div><div class="seg" style="margin-bottom:12px"><button data-ibtab="open" class="'+(IB.tab==='open'?'on':'')+'">Open · '+ibRepOpen()+'</button><button data-ibtab="done" class="'+(IB.tab==='done'?'on':'')+'">Decided · '+(IB.list.length-ibRepOpen())+'</button><button data-ibtab="rev" class="'+(rv?'on':'')+'">Reviews · '+ibRevOpen()+'</button></div><p class="hint" role="status" dir="auto">'+esc(IB.msg)+'</p>'+(l.length?l.map(rv?revCard:ibCard).join(''):'<div class="pcard">مفيش حاجة هنا.</div>')+'</div>';
+  const rv=IB.tab==='rev',pl=IB.tab==='pl',l=pl?IB.pl:rv?IB.revs:IB.list.filter(r=>(r.status==='open')===(IB.tab==='open'));
+  e.innerHTML='<div class="wrap"><div class="tkg">Reports</div><div class="seg" style="margin-bottom:12px"><button data-ibtab="open" class="'+(IB.tab==='open'?'on':'')+'">Open · '+ibRepOpen()+'</button><button data-ibtab="done" class="'+(IB.tab==='done'?'on':'')+'">Decided · '+(IB.list.length-ibRepOpen())+'</button><button data-ibtab="rev" class="'+(rv?'on':'')+'">Reviews · '+ibRevOpen()+'</button><button data-ibtab="pl" class="'+(pl?'on':'')+'">Placement · '+ibPlOpen()+'</button></div><p class="hint" role="status" dir="auto">'+esc(IB.msg)+'</p>'+(l.length?l.map(pl?plCard:rv?revCard:ibCard).join(''):'<div class="pcard">مفيش حاجة هنا.</div>')+'</div>';
 }
 async function ibClick(e){
   const t=e.target.closest('[data-ibtab]');if(t){IB.tab=t.dataset.ibtab;IB.msg='';ibPaint();return}
   if(e.target.closest('[data-ibretry]')){IB.err='';IB.list=null;ibInit();return}
+  const pb=e.target.closest('[data-plc]');
+  if(pb){if(IB.busy)return;const id=+pb.dataset.id,yes=pb.dataset.plc==='1',r=IB.pl.find(x=>x.id===id);if(!r)return;
+    if(!confirm((yes?'Accept':'Reject')+' — '+r.name+'؟\nالقرار مش هيتغير من هنا بعد كده.'))return;
+    IB.busy=1;IB.msg='جاري الحفظ…';ibPaint();
+    try{await rpcA('admin_placement_decide',{p_id:id,p_accept:yes,p_reply:IB.draft['p'+id]||null});delete IB.draft['p'+id];IB.msg=yes?'اتقبل ✓':'اترفض ✓'}catch(x){IB.msg='ما اتحفظش: '+x.message}
+    try{await ibFetch()}catch(x){IB.err=x.message}
+    IB.busy=0;ibPaint();renderSide();return}
   const rb=e.target.closest('[data-rv]');
   if(rb){if(IB.busy)return;const id=+rb.dataset.id,yes=rb.dataset.rv==='1',r=IB.revs.find(x=>x.id===id);if(!r)return;
     if(!confirm((yes?'Accept — هيظهر في صفحة الـlanding':'Reject')+' — '+r.trainee+'؟'))return;
