@@ -217,10 +217,85 @@ async function loadStudents(){
   const st=list.map(r=>{const k=stat(r);if(k[0].startsWith('x:')&&!custom.has(k[0]))custom.set(k[0],k[1]);return[k[0],r]});
   [...custom.entries()].sort((a,b)=>a[1].localeCompare(b[1])).forEach(e=>GROUPS.push([e[0],e[1]]));
   ST=st.map(x=>[String(x[1].trainee||x[1].name||'?'),GROUPS.findIndex(g=>g[0]===x[0]),x[1],nt(val(x[1],'attendance_type'))])}
+/* ===== two-step verification (Supabase TOTP): password, then a 6 digit code from an authenticator app ===== */
+const jwtAal=t=>{try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).aal||'aal1'}catch(e){return'aal1'}};
+async function mfaApi(path,method,body){
+  const t=await token();if(!t)throw new Error('الجلسة انتهت، سجّل دخول تاني.');
+  const r=await fetch(SB_URL+'/auth/v1/'+path,{method:method||'GET',headers:{apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.msg||j.message||j.error_description||('خطأ '+r.status)),{status:r.status});return j}
+async function mfaFactors(){const u=await mfaApi('user');return(u.factors||[]).filter(x=>x.factor_type==='totp')}
+async function mfaVerify(id,code){
+  const c=await mfaApi('factors/'+id+'/challenge','POST',{});
+  try{const j=await mfaApi('factors/'+id+'/verify','POST',{challenge_id:c.id,code});sess.set(j)}
+  catch(e){if(e.status===400||e.status===422)throw new Error('الكود مش صح أو انتهى. استنى الكود الجديد، واتأكد إن ساعة الموبايل مظبوطة.');if(e.status===429)throw new Error('محاولات كتير. استنى شوية وجرّب تاني.');throw e}}
+function mfaBox(id){
+  let o=$(id);if(o)o.remove();o=document.createElement('div');o.id=id;
+  o.style.cssText='position:fixed;inset:0;z-index:120;display:flex;overflow:auto;padding:16px;background:var(--bg);direction:rtl';
+  const c=document.createElement('div');c.className='card lg';c.style.cssText='margin:auto;width:min(380px,100%);font-family:Cairo,Inter,sans-serif';o.appendChild(c);document.body.appendChild(o);return[o,c]}
+function mfaEl(tag,parent,text,css,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(css)e.style.cssText=css;if(cls)e.className=cls;parent.appendChild(e);return e}
+function mfaCodeInput(c){const i=mfaEl('input',c,'','letter-spacing:6px;font-size:20px;width:100%;box-sizing:border-box','in');i.inputMode='numeric';i.autocomplete='one-time-code';i.maxLength=6;i.placeholder='000000';i.setAttribute('aria-label','كود التحقق');return i}
+const mfaDigits=v=>String(v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'');
+/* the code screen shown after the password. Returns true while the panel must stay closed. */
+async function mfaGate(t){
+  if(jwtAal(t)==='aal2')return false;
+  const list=(await mfaFactors()).filter(x=>x.status==='verified');
+  if(!list.length)return false;
+  const[o,c]=mfaBox('thMfaGate');$('login').classList.remove('on');
+  mfaEl('h2',c,'🛡️ كود التحقق','margin:0 0 6px');mfaEl('p',c,'افتح تطبيق المصادقة واكتب الكود (6 أرقام).','margin:0 0 12px;color:var(--ink2)');
+  let pick=null;if(list.length>1){pick=mfaEl('select',c,'','width:100%;box-sizing:border-box','in');list.forEach(x=>{mfaEl('option',pick,x.friendly_name||'جهاز').value=x.id})}
+  const inp=mfaCodeInput(c),go=mfaEl('button',c,'تأكيد','width:100%','btn ac'),err=mfaEl('p',c,'','color:#dc2626;min-height:20px'),out=mfaEl('button',c,'خروج','width:100%','btn');
+  let busy=false;
+  go.onclick=async()=>{const code=mfaDigits(inp.value);if(busy)return;if(code.length!==6){err.textContent='الكود 6 أرقام.';return}busy=go.disabled=true;err.textContent='';
+    try{await mfaVerify(pick?pick.value:list[0].id,code);o.remove();await boot()}catch(e){err.textContent=e.message;inp.value=''}busy=go.disabled=false};
+  inp.oninput=()=>{if(mfaDigits(inp.value).length===6)go.onclick()};
+  out.onclick=async()=>{try{await mfaApi('logout?scope=local','POST')}catch(e){}sess.clear();o.remove();showLogin('')};
+  inp.focus();return true}
+/* the shield button: turn it on, add a backup device, remove a device */
+async function mfaSettings(){
+  if(!sess.get())return alert('سجّل دخول الأول.');
+  const[o,c]=mfaBox('thMfaSet');
+  const close=()=>o.remove();
+  const head=()=>{c.textContent='';mfaEl('h2',c,'🛡️ التحقق بخطوتين','margin:0 0 8px')};
+  const closer=()=>{mfaEl('button',c,'قفل','width:100%;margin-top:8px','btn').onclick=close};
+  async function home(note){
+    head();const wait=mfaEl('p',c,'جاري التحميل…');let list;
+    try{list=await mfaFactors()}catch(e){wait.textContent=e.message;return closer()}
+    wait.remove();const done=list.filter(x=>x.status==='verified');
+    if(note)mfaEl('p',c,note,'color:var(--ac);font-weight:700');
+    mfaEl('p',c,done.length?'الحالة: مفعّل ✓':'الحالة: مش مفعّل. بعد التفعيل، الدخول هيبقى بالباسورد وبعده كود من تطبيق مصادقة (زي Google Authenticator).','margin:0 0 10px');
+    done.forEach(x=>{const row=mfaEl('div',c,'','display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px');mfaEl('span',row,'📱 '+(x.friendly_name||'جهاز'));
+      mfaEl('button',row,'حذف','','btn').onclick=async()=>{if(!confirm(done.length===1?'ده الجهاز الوحيد. حذفه هيقفل التحقق بخطوتين. متأكد؟':'تحذف الجهاز ده؟'))return;try{await mfaApi('factors/'+x.id,'DELETE');home('اتحذف.')}catch(e){alert(e.message)}}});
+    if(done.length===1)mfaEl('p',c,'⚠️ ضيف جهاز احتياطي (على جهاز تاني)، عشان لو الموبايل ضاع ما تتقفلش برّه.','margin:0 0 10px;color:#b45309');
+    mfaEl('button',c,done.length?'ضيف جهاز احتياطي':'فعّل التحقق بخطوتين','width:100%','btn ac').onclick=()=>enroll(list,done);
+    closer()}
+  async function enroll(list,done){
+    head();const wait=mfaEl('p',c,'ثانية واحدة…');let f;
+    try{
+      for(const x of list)if(x.status!=='verified')await mfaApi('factors/'+x.id,'DELETE').catch(()=>{});
+      let n=done.length+1,name;const used=done.map(x=>x.friendly_name);do{name=n===1?'الموبايل الأساسي':'جهاز احتياطي '+(n-1);n++}while(used.includes(name));
+      f=await mfaApi('factors','POST',{factor_type:'totp',friendly_name:name,issuer:'Thabit'});
+    }catch(e){wait.textContent=e.message;return closer()}
+    wait.remove();
+    mfaEl('p',c,'١) على نفس الموبايل: انسخ المفتاح، وافتح Google Authenticator، واضغط + ثم «إدخال مفتاح الإعداد». ولو التطبيق على جهاز تاني، صوّر الـ QR بيه.','margin:0 0 10px;text-align:right');
+    const key=mfaEl('div',c,f.totp.secret,'direction:ltr;word-break:break-all;font:700 14px monospace;padding:10px;border:1px dashed var(--gbd);border-radius:10px;user-select:all;margin-bottom:8px');
+    const cp=mfaEl('button',c,'انسخ المفتاح','width:100%;margin-bottom:8px','btn');cp.onclick=async()=>{try{await navigator.clipboard.writeText(f.totp.secret);cp.textContent='اتنسخ ✓'}catch(e){const r=document.createRange();r.selectNodeContents(key);getSelection().removeAllRanges();getSelection().addRange(r)}};
+    const img=mfaEl('img',c,'','width:180px;height:180px;display:block;margin:0 auto 10px;background:#fff;padding:8px;border-radius:10px');img.alt='QR';
+    const q=f.totp.qr_code||'';img.src=q.startsWith('data:')?q:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(q);
+    mfaEl('p',c,'المفتاح ده سرّي: ما تبعتهوش لحد وما تصوّرهوش.','margin:0 0 10px;color:#b45309');
+    mfaEl('p',c,'٢) ارجع هنا واكتب الكود اللي ظهر:','margin:0 0 8px;text-align:right');
+    const inp=mfaCodeInput(c),go=mfaEl('button',c,'تأكيد التفعيل','width:100%','btn ac'),err=mfaEl('p',c,'','color:#dc2626;min-height:20px');
+    go.onclick=async()=>{const code=mfaDigits(inp.value);if(code.length!==6){err.textContent='الكود 6 أرقام.';return}go.disabled=true;err.textContent='';
+      try{await mfaVerify(f.id,code);home('تمام ✓ اتفعّل.')}catch(e){err.textContent=e.message;go.disabled=false}};
+    mfaEl('button',c,'إلغاء','width:100%','btn').onclick=async()=>{await mfaApi('factors/'+f.id,'DELETE').catch(()=>{});home()};
+  }
+  home()}
+$('hctl').insertAdjacentHTML('afterbegin','<button type="button" class="cb" id="thMfaBtn" title="التحقق بخطوتين" aria-label="التحقق بخطوتين">🛡️</button>');
+$('thMfaBtn').onclick=mfaSettings;
 async function boot(){
   try{
     const t=await token();if(!t){showLogin(sess.get()?'مفيش اتصال بالنت. اقفل التطبيق وافتحه تاني لمّا النت يرجع.':'');return}
     const c=JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));ctx.uid=c.sub;ctx.email=c.email||'';
+    if(await mfaGate(t))return;
     $('login').classList.remove('on');
     await loadStudents();cur=null;renderAcc();
     try{const r=await(await sb('staff_roles?select=*&user_id=eq.'+ctx.uid)).json(),x=r&&r[0];
@@ -228,7 +303,7 @@ async function boot(){
     renderSide();ibCount();
     const nf=ST.filter(s=>s[3]==='full').length,np=ST.filter(s=>s[3]==='part').length;
     $('home').innerHTML='✅ '+ST.length+' طالب اتحمّلوا من Supabase<br>Full-timer: '+nf+' · Part-timer: '+np+' · غير محدد: '+(ST.length-nf-np)+'<br>افتح أداة من القايمة، ولو ليها علاقة بطالب هتختاره بعدها.'
-  }catch(e){$('home').textContent='Error: '+e.message}}
+  }catch(e){$('home').textContent='Error: '+e.message;if($('login').classList.contains('on'))$('lgerr').textContent=e.message}}
 async function logout(){
   if(dsBusy()||!canLeave())return;D=null;
   try{const t=await token();if(t)await fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t}})}catch(e){}
