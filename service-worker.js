@@ -1,6 +1,6 @@
 /* Thabit service worker: offline page + push notifications.
    Deliberately does NOT cache the app files, so updates always arrive immediately. */
-const VERSION = 'thabit-sw-6';
+const VERSION = 'thabit-sw-7';
 const OFFLINE = 'offline.html';
 /* same public (anon) values the dashboard already uses: needed only to report "delivered" / "clicked" */
 const SB = 'https://vkfexceitwjmxncwceqb.supabase.co';
@@ -58,7 +58,7 @@ self.addEventListener('notificationclick', e => {
     e.waitUntil((async () => {
       const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
       const panel = all.find(c => c.url.startsWith(self.registration.scope) && /\/adminpanel[^/]*\.html/.test(c.url));
-      if (panel) await panel.focus(); else await self.clients.openWindow(new URL('adminpanel.html', self.registration.scope).href);
+      if (panel) { await panel.focus(); panel.postMessage({ type: 'thabit-open-admin-msg' }); } else await self.clients.openWindow(new URL('adminpanel.html#th-admin-msg', self.registration.scope).href);
     })());
     return;
   }

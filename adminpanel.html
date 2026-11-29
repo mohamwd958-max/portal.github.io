@@ -291,6 +291,11 @@ async function mfaSettings(){
   home()}
 $('hctl').insertAdjacentHTML('afterbegin','<button type="button" class="cb" id="thMfaBtn" title="التحقق بخطوتين" aria-label="التحقق بخطوتين">🛡️</button>');
 $('thMfaBtn').onclick=mfaSettings;
+let wantMsg=location.hash==='#th-admin-msg';
+if(wantMsg)history.replaceState(history.state,'',location.pathname+location.search);
+if(navigator.serviceWorker&&navigator.serviceWorker.addEventListener)navigator.serviceWorker.addEventListener('message',e=>{
+  if(!e.data||e.data.type!=='thabit-open-admin-msg')return;
+  if(sess.get()&&!$('login').classList.contains('on')&&!document.getElementById('thMfaGate')){if(page!=='msg')openPage('msg')}else wantMsg=true});
 async function boot(){
   try{
     const t=await token();if(!t){showLogin(sess.get()?'مفيش اتصال بالنت. اقفل التطبيق وافتحه تاني لمّا النت يرجع.':'');return}
@@ -300,7 +305,7 @@ async function boot(){
     await loadStudents();cur=null;renderAcc();
     try{const r=await(await sb('staff_roles?select=*&user_id=eq.'+ctx.uid)).json(),x=r&&r[0];
       ctx.role=x?(x.role||Object.values(x).find(v=>typeof v==='string'&&/admin|trainer/i.test(v))||'?'):'no staff_roles row'}catch(e){ctx.role='role lookup failed'}
-    renderSide();ibCount();
+    renderSide();ibCount();if(wantMsg){wantMsg=false;openPage('msg')}
     const nf=ST.filter(s=>s[3]==='full').length,np=ST.filter(s=>s[3]==='part').length;
     $('home').innerHTML='✅ '+ST.length+' طالب اتحمّلوا من Supabase<br>Full-timer: '+nf+' · Part-timer: '+np+' · غير محدد: '+(ST.length-nf-np)+'<br>افتح أداة من القايمة، ولو ليها علاقة بطالب هتختاره بعدها.'
   }catch(e){$('home').textContent='Error: '+e.message;if($('login').classList.contains('on'))$('lgerr').textContent=e.message}}
@@ -1244,19 +1249,16 @@ window.addEventListener('thabit-path-saved',e=>{const i=ST.findIndex(s=>s[2].id=
     }catch(e){alert(e.message)}
     busy=false;
   };
+  /* chosen once = stays on: show it as on straight away and renew the address silently (never asks again) */
+  const chosen=()=>{try{return localStorage.getItem('thabit_admin_push_on')==='1'}catch(e){return false}};
+  on=supported()&&chosen()&&!off()&&Notification.permission==='granted';
   paint();
-  /* once signed in, keep this device saved without asking again */
   let tries=0;const timer=setInterval(async()=>{
-    if(++tries>300)return clearInterval(timer);
-    if(!sess.get()||!supported())return;
+    if(++tries>600)return clearInterval(timer);
+    const s=sess.get();if(!s||!supported()||document.getElementById('thMfaGate'))return;
     clearInterval(timer);
-    if(off()||Notification.permission!=='granted')return;
-    try{
-      const reg=await navigator.serviceWorker.ready;if(!await reg.pushManager.getSubscription())return;
-      /* only a device where the trainer pressed the bell before */
-      let was=false;try{was=localStorage.getItem('thabit_admin_push_on')==='1'}catch(e){}
-      if(was&&await save(false)){on=true;paint()}
-    }catch(e){}
+    if(off()||!chosen()||Notification.permission!=='granted')return;
+    try{if(await save(false)&&!on){on=true;paint()}}catch(e){}
   },2000);
   const watch=new MutationObserver(()=>{try{if(on)localStorage.setItem('thabit_admin_push_on','1');else if(off())localStorage.removeItem('thabit_admin_push_on')}catch(e){}});
   watch.observe(b,{attributes:true,attributeFilter:['aria-pressed']});
