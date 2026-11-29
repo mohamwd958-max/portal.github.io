@@ -1967,5 +1967,93 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
   document.addEventListener('visibilitychange', refresh);
 })();
 </script>
+<script>
+/* ===== Thabit push notifications (member page) =====
+   Asks the student once with a button (browsers require a tap), keeps this phone's subscription saved,
+   and opens the right screen when a notification is tapped. Uses window.ThabitPush from js/pwa.js. */
+(function () {
+  'use strict';
+  var SB = 'https://vkfexceitwjmxncwceqb.supabase.co';
+  var KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZrZmV4Y2VpdHdqbXhuY3djZXFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzMzY5MTEsImV4cCI6MjEwNTkxMjkxMX0.6ArXtykrZhdNInphpg_LQTIvULkpwnnlzHA3dKhrNoI';
+  var SNOOZE = 'thabit_push_ask';
+  var token = null; try { token = localStorage.getItem('thabit_trainee_token'); } catch (e) { }
+  var host = document.getElementById('thApp');
+  if (!token || !host || !host.shadowRoot || /[#&]vt=/.test(location.hash)) return;
+  var wanted = location.hash === '#th-feed' ? 'feed' : location.hash === '#th-msg' ? 'messenger' : '';
+  if (wanted) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } }
+
+  function rpc(name, body) {
+    return fetch(SB + '/rest/v1/rpc/' + name, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.status === 204 ? null : r.json(); });
+  }
+  function lang() { var l = ''; try { l = localStorage.getItem('thabit_lang') || ''; } catch (e) { } if (l === 'eg' || l === 'en' || l === 'ar') return l; var w = host.shadowRoot.getElementById('W'); return w && w.dir === 'rtl' ? 'ar' : 'en'; }
+  function T(ar, en) { return lang() === 'en' ? en : ar; }
+
+  /* ---- open the screen a notification points to ---- */
+  function openPage(page, tries) {
+    var b = host.shadowRoot.querySelector('#side [data-k="' + page + '"]');
+    if (b) return b.click();
+    if ((tries || 0) < 40) setTimeout(function () { openPage(page, (tries || 0) + 1); }, 300);
+  }
+  if (wanted) setTimeout(function () { openPage(wanted); }, 1500);
+  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'thabit-open-page') openPage(e.data.page); });
+
+  /* ---- the small card at the bottom of the screen ---- */
+  var card = null;
+  function show(text, yes, onYes, no) {
+    hide();
+    card = document.createElement('div'); card.id = 'thPushCard'; card.setAttribute('role', 'status'); card.dir = lang() === 'en' ? 'ltr' : 'rtl';
+    card.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:2147483000;max-width:440px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px;align-items:center;box-sizing:border-box;padding:14px;border-radius:18px;background:#161920;color:#fff;border:1px solid rgba(255,255,255,.18);box-shadow:0 10px 34px rgba(0,0,0,.45);font:700 14px/1.7 Cairo,system-ui,sans-serif';
+    var t = document.createElement('span'); t.textContent = text; t.style.cssText = 'flex:1 1 100%;text-align:start'; card.appendChild(t);
+    function btn(label, main, fn) { var b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.style.cssText = 'border:0;border-radius:12px;padding:9px 18px;cursor:pointer;font:800 13px Cairo,system-ui,sans-serif;' + (main ? 'background:#fbbf24;color:#111' : 'background:rgba(255,255,255,.08);color:#fff'); b.onclick = fn; card.appendChild(b); }
+    if (yes) btn(yes, true, onYes);
+    btn(no || T('مش دلوقتي', 'Not now'), false, function () { try { localStorage.setItem(SNOOZE, String(Date.now())); } catch (e) { } hide(); });
+    host.shadowRoot.appendChild(card);   /* the member page hides everything outside the app */
+  }
+  function hide() { if (card) card.remove(); card = null; }
+  function snoozed() { var t = 0; try { t = +localStorage.getItem(SNOOZE) || 0; } catch (e) { } return Date.now() - t < 864e5; }
+
+  function save(ask) {
+    return window.ThabitPush.subscribe(ask).then(function (s) {
+      if (!s) return false;
+      return rpc('trainee_push_subscribe', { p_token: token, p_endpoint: s.endpoint, p_p256dh: s.p256dh, p_auth: s.auth, p_lang: lang() }).then(function (r) { return r === true; });
+    }).catch(function () { return false; });
+  }
+  function blocked() { show(T('الإشعارات مقفولة. افتحها من إعدادات الموبايل أو المتصفح لتطبيق ثابت، وبعدين افتح التطبيق تاني.', 'Notifications are blocked. Allow them for Thabit in your phone or browser settings, then reopen the app.'), null, null, T('تمام', 'OK')); }
+  function enable() {
+    var done = false, slow = setTimeout(function () { if (!done) show(T('التفعيل بياخد وقت. اتأكد من النت، واقفل التطبيق وافتحه تاني.', 'This is taking a while. Check your connection, then reopen the app.'), null, null, T('تمام', 'OK')); }, 20000);
+    show(T('بنفعّل الإشعارات...', 'Turning notifications on...'), null, null, T('إغلاق', 'Close'));
+    save(true).then(function (ok) {
+      done = true; clearTimeout(slow);
+      if (ok) { show(T('الإشعارات اتفعلت على الموبايل ده ✓', 'Notifications are on for this device ✓'), null, null, T('تمام', 'OK')); setTimeout(hide, 5000); }
+      else if (window.Notification && Notification.permission === 'denied') blocked();
+      else show(T('التفعيل ما تمّش. جرّب تاني.', 'It did not work. Try again.'), T('جرّب تاني', 'Try again'), enable);
+    });
+  }
+  window.thEnablePush = enable;
+
+  function run() {
+    var iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var installed = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    if (!window.ThabitPush || !window.ThabitPush.supported) {
+      if (iOS && !installed && !snoozed()) show(T('عشان توصلك الإشعارات على الآيفون: دوس زرار المشاركة، واختار «إضافة إلى الشاشة الرئيسية»، وافتح ثابت من الأيقونة.', 'To get notifications on iPhone: tap Share, choose "Add to Home Screen", then open Thabit from the icon.'), null, null, T('تمام', 'OK'));
+      return;
+    }
+    if (Notification.permission === 'granted') { save(false); return; }   /* already allowed: keep this phone saved */
+    if (snoozed()) return;
+    if (Notification.permission === 'denied') return blocked();
+    show(T('فعّل الإشعارات عشان رسايل ثابت وتحديثاته توصلك على الموبايل أول بأول.', 'Turn on notifications to get Thabit messages and updates on your phone.'), T('فعّل الإشعارات', 'Turn on'), enable);
+  }
+  /* pwa.js is deferred and registers the service worker on load */
+  if (document.readyState === 'complete') setTimeout(run, 2500);
+  else window.addEventListener('load', function () { setTimeout(run, 2500); });
+
+  /* logging out stops this phone from receiving that student's notifications */
+  var out = host.shadowRoot.getElementById('lout');
+  if (out) out.addEventListener('click', function () {
+    if (window.ThabitPush && window.ThabitPush.supported) window.ThabitPush.unsubscribe().then(function (ep) { if (ep) rpc('trainee_push_unsubscribe', { p_token: token, p_endpoint: ep }).catch(function () { }); });
+  }, true);
+})();
+</script>
 </body>
 </html>

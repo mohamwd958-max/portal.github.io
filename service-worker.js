@@ -1,6 +1,6 @@
 /* Thabit service worker: offline page + push notifications.
    Deliberately does NOT cache the app files, so updates always arrive immediately. */
-const VERSION = 'thabit-sw-3';
+const VERSION = 'thabit-sw-4';
 const OFFLINE = 'offline.html';
 /* same public (anon) values the dashboard already uses: needed only to report "delivered" / "clicked" */
 const SB = 'https://vkfexceitwjmxncwceqb.supabase.co';
@@ -31,59 +31,37 @@ async function track(ev, nid) {
   } catch (x) {}
 }
 
-/* push: { title, body, lang, nid, url }. Same tag every time = the new one REPLACES the old one, never a pile. */
+/* push: { title, body, lang, nid, page }. One pile for updates and one for messages: a new one REPLACES the old one of its kind. */
 self.addEventListener('push', e => {
-  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) {}
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil((async () => {
+    const msg = d.page === 'messenger';
     /* iOS requires every push to show something, so when the app is open it still shows, just silently */
     const open = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).some(c => c.visibilityState === 'visible');
-    await self.registration.showNotification(d.title || 'Thabit', {
-      body: d.body || '', tag: 'thabit', renotify: true, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png',
+    const o = {
+      body: d.body || '', tag: msg ? 'thabit-msg' : 'thabit', renotify: true,
+      icon: 'icons/icon-192.png', badge: 'icons/badge-96.png',
       dir: d.lang && d.lang !== 'en' ? 'rtl' : 'ltr', lang: d.lang === 'en' ? 'en' : 'ar',
-      silent: open, data: { url: d.url || './', nid: d.nid || null }
-    });
+      silent: open, timestamp: Date.now(), data: { page: msg ? 'messenger' : 'feed', nid: d.nid || null }
+    };
+    if (!open) o.vibrate = [200, 100, 200];
+    await self.registration.showNotification(d.title || 'Thabit', o);
     await track('delivered', d.nid);
   })());
 });
 
-/* tap: straight into the app, on the notifications (no cancel / mark-as-read needed) */
+/* tap: straight into the app, on the updates or on the messenger */
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const data = e.notification.data || {};
-  const target = new URL(data.url || './', self.registration.scope); target.hash = 'th-feed';
+  const page = data.page === 'messenger' ? 'messenger' : 'feed';
+  const target = new URL('home.html', self.registration.scope); target.hash = page === 'messenger' ? 'th-msg' : 'th-feed';
   e.waitUntil((async () => {
-    await track('clicked', data.nid);
+    const tracked = track('clicked', data.nid);
     const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const c of all) {
-      if (c.url.startsWith(self.registration.scope) && 'focus' in c) { await c.focus(); c.postMessage({ type: 'thabit-open-feed' }); return; }
-    }
-    return self.clients.openWindow(target.href);
+    const app = all.find(c => c.url.startsWith(self.registration.scope) && /\/home\.html/.test(c.url));
+    if (app) { await app.focus(); app.postMessage({ type: 'thabit-open-page', page: page }); }
+    else await self.clients.openWindow(target.href);
+    await tracked;
   })());
-});
-
-
-self.addEventListener('push', (event) => {
-  let data = {};
-  try { data = event.data ? event.data.json() : {}; }
-  catch (e) { data = { body: event.data ? event.data.text() : '' }; }
-
-  event.waitUntil(
-    self.registration.showNotification(data.title || 'Thabit', {
-      body: data.body || '',
-      icon: './icons/icon-192.png',
-      badge: './icons/icon-192.png',
-      data: { url: data.url || './landing.html' }
-    })
-  );
-});
-
-self.addEventListener('notificationclick', (event) => {
-  event.notification.close();
-  const target = new URL((event.notification.data && event.notification.data.url) || './landing.html', self.registration.scope).href;
-  event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
-      for (const c of list) if (c.url.startsWith(self.registration.scope) && 'focus' in c) return c.focus();
-      return clients.openWindow(target);
-    })
-  );
 });
