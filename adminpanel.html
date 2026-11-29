@@ -110,6 +110,35 @@ fieldset{border:0;padding:0;margin:0;min-width:0}fieldset:disabled{opacity:.5}
 .acd.today{outline:2px solid var(--ac);outline-offset:1px}.acd.sel{box-shadow:0 0 0 3px var(--ink)}
 .acleg{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;font:600 12px Cairo,Inter,sans-serif}.acleg span{display:flex;align-items:center;gap:5px}.ack{position:relative;display:inline-block;width:16px;height:16px;border-radius:5px;border:1px solid var(--gbd)}
 .acs{padding:8px 0;border-top:1px solid var(--gbd)}.acchk{display:flex;align-items:center;gap:8px;margin:8px 0}
+/* ===== Desktop (>=1000px): sidebar always open, sub-sidebar beside it, open pages as tabs under the header. Phone stays as before ===== */
+#sub,#tabs{display:none}
+.sbx{padding:4px 2px 8px}.sbx .in{margin:0 0 8px;padding:9px 12px}
+.sbx .st{padding:6px 8px;border-radius:12px}.sbx .av{width:30px;height:30px;font-size:12px}
+.sbx .st.on{background:var(--gbg);color:var(--ac)}
+.sbx summary{padding:8px 6px;font:700 12px Inter,Cairo,sans-serif;color:var(--ink2)}
+.sbx .sall{display:flex;align-items:center;gap:10px;width:100%;height:40px;padding:0 10px;margin:0 0 6px;border:1px dashed var(--gbd);border-radius:12px;background:transparent;font:700 13px Cairo,Inter,sans-serif;cursor:pointer}
+.sbt{padding:10px 14px 6px;font:800 14px Cairo,Inter,sans-serif}
+@media(min-width:1000px){
+  body{--sw:250px;--uw:0px;--hh:calc(56px + env(safe-area-inset-top,0px))}
+  body.hassub{--uw:240px}
+  #hdr{background:var(--bg);border-bottom:1px solid var(--gbd)}
+  #sbtn,#scrim{display:none!important}
+  #side{left:0;top:var(--hh);bottom:0;width:var(--sw);max-height:none;border-radius:0;border:0;border-inline-end:1px solid var(--gbd);opacity:1;visibility:visible;translate:none;transition:none;padding:10px 8px 24px}
+  #sub{display:none;position:fixed;z-index:27;left:var(--sw);top:var(--hh);bottom:0;width:var(--uw);overflow:auto;box-sizing:border-box;padding:6px 8px 24px;background:var(--bg);border-inline-end:1px solid var(--gbd)}
+  body.hassub #sub{display:block}
+  #sub .sdi{height:42px;font-size:13px}
+  #tabs{display:flex;position:fixed;z-index:19;left:calc(var(--sw) + var(--uw));right:0;top:var(--hh);height:44px;box-sizing:border-box;padding:6px 12px 0;gap:6px;overflow-x:auto;background:var(--bg);border-bottom:1px solid var(--gbd)}
+  #tabs:empty{display:none}
+  .tab{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 6px 0 14px;border-radius:12px 12px 0 0;border:1px solid var(--gbd);border-bottom:0;background:transparent;color:var(--ink2);font:700 12px Cairo,Inter,sans-serif;white-space:nowrap;cursor:pointer}
+  .tab.on{background:var(--gbg);color:var(--ink)}
+  .tab i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;font-style:normal}
+  .tab i:hover{background:var(--gbd)}.tab i svg{width:12px;height:12px}
+  #home{margin-left:calc(var(--sw) + var(--uw))}
+  #layer{z-index:15;left:calc(var(--sw) + var(--uw));top:calc(var(--hh) + 44px);right:0;bottom:0;inset:calc(var(--hh) + 44px) 0 0 calc(var(--sw) + var(--uw))}
+  #layer .ltop{height:52px;padding-top:0}
+  #layer #back{display:none}
+  #lbody{padding:24px 28px 60px}
+}
 </style>
 </head>
 <body>
@@ -119,23 +148,23 @@ fieldset{border:0;padding:0;margin:0;min-width:0}fieldset:disabled{opacity:.5}
 <header id="hdr">
   <span class="logo">THABIT</span>
   <div id="hctl">
-    <button class="cb" id="flt" aria-label="Filter"><i class="dot"></i><span id="fl">All</span></button>
     <button class="cb" id="tg" aria-label="Theme"></button>
-    <button class="cb" id="acc" aria-label="Students"></button>
   </div>
 </header>
 <button class="cb" id="sbtn" aria-label="Menu"></button>
 <div id="scrim"></div>
 <aside id="side" aria-label="Menu"></aside>
-<main id="home">اختار طالب من زرار الحساب فوق، أو افتح أداة من القايمة.<br>Pick a student from the account button, or open a tool from the menu.</main>
+<aside id="sub" aria-label="Options"></aside>
+<nav id="tabs" aria-label="Open pages"></nav>
+<main id="home">افتح أداة من القايمة، ولو ليها علاقة بطالب هتختاره بعدها.<br>Open a tool from the menu; if it needs a student, you pick one next.</main>
 <section id="layer"><div class="ltop"><button class="cb" id="back" aria-label="Back"></button><h2 id="lt"></h2></div><div id="lbody"></div></section>
 <div id="pov"><div class="pop" id="pop"></div></div>
 
 <script>
-const IC={menu:'M4 7h16M4 12h16M4 17h16',x:'M6 6l12 12M18 6L6 18',user:'M12 4a3.6 3.6 0 1 0 0 7.2A3.6 3.6 0 0 0 12 4zM5 20c.8-3.6 3.6-5.2 7-5.2s6.2 1.6 7 5.2',back:'M15 5l-7 7 7 7',theme:'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM12 3v18',pen:'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3',grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',chat:'M4 5h16v11H9l-5 4z',bell:'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',task:'M5 6l2 2 3-3M13 7h7M5 14l2 2 3-3M13 15h7',cal:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',up:'M12 16V4M7 9l5-5 5 5M5 20h14',flag:'M6 21V4M6 5h11l-2 4 2 4H6',box:'M4 5h16v4H4zM6 9v11h12V9M10 13h4',star:'M12 4l2.5 5 5.5.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.5-.8z',key:'M8 15a4 4 0 1 1 3-3l9 9M17 18l2-2',chart:'M4 20V11M10 20V4M16 20v-6M3 20h18',sq:'M4 4h16v16H4zM4 12h16M12 4v16',bot:'M5 8h14v10H5zM12 4v4M9 13h.01M15 13h.01',send:'M4 12l16-8-6 16-3-7z'};
+const IC={help:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.6 9.2a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.1-2.4 3.6M12 17h.01',menu:'M4 7h16M4 12h16M4 17h16',x:'M6 6l12 12M18 6L6 18',user:'M12 4a3.6 3.6 0 1 0 0 7.2A3.6 3.6 0 0 0 12 4zM5 20c.8-3.6 3.6-5.2 7-5.2s6.2 1.6 7 5.2',back:'M15 5l-7 7 7 7',theme:'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM12 3v18',pen:'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3',grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',chat:'M4 5h16v11H9l-5 4z',bell:'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',task:'M5 6l2 2 3-3M13 7h7M5 14l2 2 3-3M13 15h7',cal:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',up:'M12 16V4M7 9l5-5 5 5M5 20h14',flag:'M6 21V4M6 5h11l-2 4 2 4H6',box:'M4 5h16v4H4zM6 9v11h12V9M10 13h4',star:'M12 4l2.5 5 5.5.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.5-.8z',key:'M8 15a4 4 0 1 1 3-3l9 9M17 18l2-2',chart:'M4 20V11M10 20V4M16 20v-6M3 20h18',sq:'M4 4h16v16H4zM4 12h16M12 4v16',bot:'M5 8h14v10H5zM12 4v4M9 13h.01M15 13h.01',send:'M4 12l16-8-6 16-3-7z'};
 const svg=n=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+IC[n]+'"/></svg>';
 const $=id=>document.getElementById(id);
-const TOOLS=[['dash','Dashboard','grid'],['msg','Messenger','chat'],['ann','Updates','bell'],['task','Tasks','task'],['mo','Monthly obligations','cal'],['voi','Upload voices','up'],['rep','Inbound','flag'],['arc','Archive','box'],['hl','Highlights','star'],['gen','Generator','key'],['stat','Statistics','chart'],['space','Space','sq'],['ai','Assistant','bot']];
+const TOOLS=[['dash','Dashboard','grid'],['msg','Messenger','chat'],['ann','Updates','bell'],['task','Tasks','task'],['mo','Monthly obligations','cal'],['voi','Upload voices','up'],['rep','Inbound','flag'],['arc','Archive','box'],['hl','Highlights','star'],['gen','Generator','key'],['stat','Statistics','chart'],['space','Space','sq'],['sup','Support','help'],['ai','Assistant','bot']];
 const SB_URL='https://vkfexceitwjmxncwceqb.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZrZmV4Y2VpdHdqbXhuY3djZXFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzMzY5MTEsImV4cCI6MjEwNTkxMjkxMX0.6ArXtykrZhdNInphpg_LQTIvULkpwnnlzHA3dKhrNoI',SKEY='thabit_admin_session';
 const ctx={email:'',uid:'',role:'—'};let ST=[],GROUPS=[];
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -188,12 +217,12 @@ async function boot(){
       ctx.role=x?(x.role||Object.values(x).find(v=>typeof v==='string'&&/admin|trainer/i.test(v))||'?'):'no staff_roles row'}catch(e){ctx.role='role lookup failed'}
     renderSide();ibCount();
     const nf=ST.filter(s=>s[3]==='full').length,np=ST.filter(s=>s[3]==='part').length;
-    $('home').innerHTML='✅ '+ST.length+' طالب اتحمّلوا من Supabase<br>Full-timer: '+nf+' · Part-timer: '+np+' · غير محدد: '+(ST.length-nf-np)+'<br>اختار طالب من زرار الحساب فوق، أو افتح أداة من القايمة.'
+    $('home').innerHTML='✅ '+ST.length+' طالب اتحمّلوا من Supabase<br>Full-timer: '+nf+' · Part-timer: '+np+' · غير محدد: '+(ST.length-nf-np)+'<br>افتح أداة من القايمة، ولو ليها علاقة بطالب هتختاره بعدها.'
   }catch(e){$('home').textContent='Error: '+e.message}}
 async function logout(){
   if(dsBusy()||!canLeave())return;D=null;
   try{const t=await token();if(t)await fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t}})}catch(e){}
-  sess.clear();ST=[];IB.list=null;AC.data=null;AC.seq++;TK.id=null;TK.list=[];TK.ok=false;TK.seq++;STS.rows=null;STS.g=null;STS.sel=null;MG.msgs=new Map();MG.open=null;cur=null;page=null;$('layer').classList.remove('on');side(false);renderAcc();renderSide();showLogin('')}
+  sess.clear();ST=[];IB.list=null;AC.data=null;AC.seq++;TK.id=null;TK.list=[];TK.ok=false;TK.seq++;STS.rows=null;STS.g=null;STS.sel=null;MG.msgs=new Map();MG.open=null;cur=null;page=null;OPEN=[];PICK=null;showSub(null);$('layer').classList.remove('on');side(false);renderAcc();renderSide();showLogin('')}
 $('lgo').onclick=async()=>{
   const e=$('lge').value.trim(),p=$('lgp').value;if(!e||!p){$('lgerr').textContent='Enter email and password';return}
   $('lgo').disabled=true;
@@ -201,28 +230,79 @@ $('lgo').onclick=async()=>{
   $('lgo').disabled=false};
 ['lge','lgp'].forEach(id=>{$(id).onkeydown=e=>{if(e.key==='Enter')$('lgo').click()}});
 let cur=null,page=null;
-let flt='all';const FL={all:['All','var(--gbd)'],full:['Full-timer','#22c55e'],part:['Part-timer','#f97316']};
-function paintFlt(){$('fl').textContent=FL[flt][0];document.querySelector('#flt .dot').style.background=FL[flt][1]}
-$('flt').onclick=()=>{flt=flt==='all'?'full':flt==='full'?'part':'all';paintFlt();if($('pov').classList.contains('on'))students()};
+const flt='all',FL={all:['All','var(--gbd)'],full:['Full-timer','#22c55e'],part:['Part-timer','#f97316']};
+const isDesk=()=>matchMedia('(min-width:1000px)').matches;
 
 $('sbtn').innerHTML=svg('menu');$('tg').innerHTML=svg('theme');$('back').innerHTML=svg('back');
 
 function pdot(){const t=cur!==null&&ST[cur]?ST[cur][3]:'';return t?'<i class="pdot" style="background:'+FL[t][1]+'" role="img" aria-label="'+FL[t][0]+'" title="'+FL[t][0]+'"></i>':''}
 function paintLt(){if(page==='ds'&&ST[cur])$('lt').parentNode.querySelectorAll('.pdot').forEach(x=>x.remove()),$('lt').parentNode.insertAdjacentHTML('beforeend',pdot());else $('lt').parentNode.querySelectorAll('.pdot').forEach(x=>x.remove())}
-function renderAcc(){$('acc').innerHTML=svg('user')+(cur!==null&&ST[cur]?'<span dir="auto">'+esc(ST[cur][0])+'</span>':'')+pdot()}
+function renderAcc(){renderTabs()}
 function renderSide(){
   let h='';
-  if(cur!==null&&ST[cur])h+='<div class="sh">Student</div><button class="sdi stu" data-p="ds">'+svg('pen')+'Daily supply</button><button class="sdi stu'+(page==='cal'?' on':'')+'" data-p="cal">'+svg('cal')+'Calendar</button><button class="sdi stu" data-path="stu">'+svg('flag')+'Curriculum · المنهج</button>';
+  const on=k=>(PICK===k&&$('sub').dataset.k==='pick')||page===k?' on':'';
+  h+='<div class="sh">Student</div><button class="sdi'+on('ds')+'" data-p="ds">'+svg('pen')+'Daily supply</button><button class="sdi'+on('cal')+'" data-p="cal">'+svg('cal')+'Calendar</button><button class="sdi'+on('stu')+'" data-p="stu">'+svg('flag')+'Curriculum · المنهج</button>';
   h+='<div class="sh">Curriculum</div><button class="sdi" data-path="cur">'+svg('grid')+'المسار والمنهج</button><button class="sdi" data-path="words">'+svg('grid')+'مستودع الكلمات</button>';
-  h+='<div class="sh">Tools</div>'+TOOLS.map(t=>'<button class="sdi'+(page===t[0]?' on':'')+'" data-p="'+t[0]+'">'+svg(t[2])+t[1]+(t[0]==='rep'&&ibOpen()?'<span class="bdg ibn">'+ibOpen()+'</span>':'')+'</button>').join('');
+  h+='<div class="sh">Tools</div>'+TOOLS.map(t=>'<button class="sdi'+on(t[0])+'" data-p="'+t[0]+'">'+svg(t[2])+t[1]+(t[0]==='rep'&&ibOpen()?'<span class="bdg ibn">'+ibOpen()+'</span>':'')+'</button>').join('');
   h+='<div class="sh" style="text-transform:none;letter-spacing:0">'+esc(ctx.email)+' · '+esc(ctx.role)+'</div><div class="sh" id="conn" style="text-transform:none;letter-spacing:0">'+connTxt()+'</div><button class="sdi" data-p="__out">'+svg('x')+'Sign out</button>';$('side').innerHTML=h;
 }
-function side(on){$('side').classList.toggle('on',on);$('scrim').classList.toggle('on',on);$('sbtn').innerHTML=svg(on?'x':'menu')}
-function students(){
-  $('pop').innerHTML='<input class="in" id="q" placeholder="Search · بحث" dir="auto">'+(ST.length?GROUPS.map((g,gi)=>{
-    const rows=ST.map((s,i)=>[s,i]).filter(x=>x[0][1]===gi&&(flt==='all'||x[0][3]===flt));if(!rows.length)return '';
-    return '<details'+(gi===0?' open':'')+'><summary>'+esc(g[1])+' ('+rows.length+')</summary>'+rows.map(x=>'<button class="st" data-s="'+x[1]+'"><span class="av">'+esc(x[0][0].trim().charAt(0).toUpperCase())+'</span><span dir="auto">'+esc(x[0][0])+'</span><i class="td" style="background:'+FL[x[0][3]||'all'][1]+'"></i></button>').join('')+'</details>';
+/* ===== the option picks the student: tools that work on one student ask for him after you open them ===== */
+const NEEDS={ds:'Daily supply',cal:'Calendar',stu:'Curriculum · المنهج',task:'Tasks'};
+let PICK=null,OPEN=[];
+function stuList(sel){
+  return '<input class="in" id="q" placeholder="Search · بحث" dir="auto">'+(ST.length?GROUPS.map((g,gi)=>{
+    const rows=ST.map((s,i)=>[s,i]).filter(x=>x[0][1]===gi);if(!rows.length)return '';
+    return '<details'+(gi===0||rows.some(x=>x[1]===sel)?' open':'')+'><summary>'+esc(g[1])+' ('+rows.length+')</summary>'+rows.map(x=>'<button class="st'+(x[1]===sel?' on':'')+'" data-s="'+x[1]+'"><span class="av">'+esc(x[0][0].trim().charAt(0).toUpperCase())+'</span><span dir="auto">'+esc(x[0][0])+'</span><i class="td" style="background:'+FL[x[0][3]||'all'][1]+'"></i></button>').join('')+'</details>';
   }).join(''):'<p style="color:var(--ink2)">No students loaded.</p>');
+}
+const SUBS={
+  ann:()=>[['home','كل التاجات الشغالة'],['feed','Feed'],['popup','Pop-up']],
+  sup:()=>[['list','المقالات'],['faq','الأسئلة الشائعة'],['new','+ Add an article']]
+};
+function showSub(k){
+  const u=$('sub');
+  if(!isDesk()||!k){u.dataset.k='';u.innerHTML='';document.body.classList.remove('hassub');return}
+  u.dataset.k=k;document.body.classList.add('hassub');
+  if(k==='pick')u.innerHTML='<div class="sbt">'+esc(NEEDS[PICK])+'</div><div class="sh" style="padding-top:0">اختار الطالب</div><div class="sbx">'+stuList(page===PICK||(PICK==='stu')?cur:null)+'</div>';
+  else u.innerHTML='<div class="sbt">'+esc((TOOLS.find(t=>t[0]===k)||[])[1]||'')+'</div>'+SUBS[k]().map(x=>'<button class="sdi" data-sub="'+x[0]+'">'+esc(x[1])+'</button>').join('');
+}
+function want(k){
+  if(NEEDS[k]){PICK=k;if(isDesk()){showSub('pick');renderSide();const q=$('sub').querySelector('#q');if(q)q.focus()}else{side(false);students()}return}
+  openPage(k);showSub(SUBS[k]?k:null);renderSide();
+}
+function pickStudent(i){
+  if(dsBusy()||(page==='ds'&&!canLeave()))return;D=null;cur=i;$('pov').classList.remove('on');
+  if(PICK==='stu'){if(!window.ThabitAdmin)return alert('ملف js/thabit-admin.js مش متحمّل.');ThabitAdmin.openStudent(ST[i][2].id);showSub(isDesk()?'pick':null);return}
+  const to=PICK||'ds';page=null;openPage(to);if(isDesk())showSub('pick');
+}
+function renderTabs(){
+  const n=$('tabs');if(!n)return;
+  n.innerHTML=OPEN.map((t,j)=>'<button type="button" class="tab'+(t.p===page&&(!NEEDS[t.p]||t.c===cur)?' on':'')+'" data-tab="'+j+'"><span dir="auto">'+esc(t.l)+'</span><i data-tabx="'+j+'">'+svg('x')+'</i></button>').join('');
+}
+function addTab(p){
+  const c=NEEDS[p]?cur:null,t=TOOLS.find(x=>x[0]===p),l=(NEEDS[p]||(t&&t[1])||p)+(c!==null&&ST[c]?' · '+ST[c][0]:'');
+  if(!OPEN.some(x=>x.p===p&&x.c===c))OPEN.push({p,c,l});renderTabs();
+}
+$('tabs').onclick=e=>{
+  const x=e.target.closest('[data-tabx]');
+  if(x){const j=+x.dataset.tabx,t=OPEN[j],act=t.p===page&&(!NEEDS[t.p]||t.c===cur);
+    if(act&&(dsBusy()||(page==='ds'&&!canLeave())))return;
+    OPEN.splice(j,1);if(act){const nx=OPEN[OPEN.length-1];if(nx){if(nx.c!==null)cur=nx.c;page=null;D=null;openPage(nx.p);showSub(NEEDS[nx.p]?(PICK=nx.p,'pick'):SUBS[nx.p]?nx.p:null)}else{D=null;closePage();showSub(null)}}renderTabs();renderSide();return}
+  const b=e.target.closest('[data-tab]');if(!b)return;const t=OPEN[+b.dataset.tab];
+  if(dsBusy()||(page==='ds'&&!canLeave()))return;D=null;if(t.c!==null)cur=t.c;page=null;openPage(t.p);
+  showSub(NEEDS[t.p]?(PICK=t.p,'pick'):SUBS[t.p]?t.p:null);renderSide();
+};
+$('sub').onclick=e=>{
+  const s=e.target.closest('[data-s]');if(s){pickStudent(+s.dataset.s);return}
+  const b=e.target.closest('[data-sub]');if(!b)return;const k=$('sub').dataset.k,v=b.dataset.sub;
+  if(page!==k)openPage(k);
+  if(k==='ann'){if(dsBusy())return;annReset();AN.title='';AN.body='';if(v==='feed')annGo('feed');else if(v==='popup'){AN.sel=[];annGo('pick')}else annGo('home')}
+  if(k==='sup'&&window.ThabitSupportAdmin)ThabitSupportAdmin.go(v);
+};
+$('sub').oninput=e=>{if(e.target.id!=='q')return;const v=e.target.value.trim();$('sub').querySelectorAll('.st').forEach(b=>b.style.display=b.textContent.includes(v)?'':'none')};
+function side(on){if(isDesk())on=false;$('side').classList.toggle('on',on);$('scrim').classList.toggle('on',on);$('sbtn').innerHTML=svg(on?'x':'menu')}
+function students(){
+  $('pop').innerHTML=(PICK&&NEEDS[PICK]?'<div class="sbt" style="padding:4px 6px 10px">'+esc(NEEDS[PICK])+' · اختار الطالب</div>':'')+stuList(cur);
   $('pov').classList.add('on');
 }
 /* ===== Messenger: trainee_messages (same table and rules as the old dashboard: sender 'trainee' / 'trainer', read_at = seen) ===== */
@@ -671,10 +751,11 @@ function openPage(p){
   page=p;side(false);renderSide();
   const t=TOOLS.find(x=>x[0]===p);
   $('lt').textContent=p==='ds'?'Daily supply · '+ST[cur][0]:p==='cal'?'Calendar · '+ST[cur][0]:p==='task'&&tkStu()!==null?'Tasks · '+ST[cur][0]:t[1];
-  TK.key=null;$('lbody').innerHTML=p==='ds'?dsView():p==='cal'?'<div id="ac_ui"></div>':p==='rep'?'<div id="ib_ui"></div>':p==='mo'?'<div id="mo_ui"></div>':p==='msg'?'<div class="pcard">جاري التحميل…</div>':p==='ann'?annList():p==='task'?taskView():p==='stat'?statView():p==='dash'?(dashReset(),dashView()):'<div class="pcard">'+t[1]+'<br>الشكل الداخلي بتاع الأداة دي هييجي في الخطوة الجاية.</div>';
-  $('layer').classList.add('on');paintLt();if(p==='ds')dsInit();if(p==='msg')mgInit();if(p==='ds'||p==='task')tkLoad();if(p==='stat')statInit();if(p==='cal')acInit();if(p==='rep')ibInit();if(p==='mo')moLoad();
+  TK.key=null;$('lbody').innerHTML=p==='ds'?dsView():p==='cal'?'<div id="ac_ui"></div>':p==='rep'?'<div id="ib_ui"></div>':p==='sup'?'<div id="sp_ui"></div>':p==='mo'?'<div id="mo_ui"></div>':p==='msg'?'<div class="pcard">جاري التحميل…</div>':p==='ann'?annList():p==='task'?taskView():p==='stat'?statView():p==='dash'?(dashReset(),dashView()):'<div class="pcard">'+t[1]+'<br>الشكل الداخلي بتاع الأداة دي هييجي في الخطوة الجاية.</div>';
+  if(p==='sup')setTimeout(()=>window.ThabitSupportAdmin?ThabitSupportAdmin.mount($('sp_ui'),{sb,esc}):($('sp_ui').innerHTML='<div class="pcard">ملف js/adminsupport.js مش متحمّل.</div>'),0);
+  $('layer').classList.add('on');paintLt();addTab(p);if(p==='ds')dsInit();if(p==='msg')mgInit();if(p==='ds'||p==='task')tkLoad();if(p==='stat')statInit();if(p==='cal')acInit();if(p==='rep')ibInit();if(p==='mo')moLoad();
 }
-function closePage(){if(dsBusy()||(page==='ds'&&!canLeave()))return;D=null;MG.open=null;page=null;$('layer').classList.remove('on');renderSide()}
+function closePage(){if(dsBusy()||(page==='ds'&&!canLeave()))return;D=null;MG.open=null;const was=page;page=null;$('layer').classList.remove('on');OPEN=OPEN.filter(t=>!(t.p===was&&(!NEEDS[was]||t.c===cur)));renderTabs();renderSide()}
 
 /* ===== Inbound: students' reports (rpc admin_reports / admin_report_decide, admin only) ===== */
 const IB={list:null,revs:[],tab:'open',err:'',msg:'',busy:0,draft:{},seq:0};
@@ -986,17 +1067,17 @@ function dashAct(a,i){
 
 $('sbtn').onclick=()=>side(!$('side').classList.contains('on'));
 $('scrim').onclick=()=>side(false);
-$('side').onclick=e=>{const q=e.target.closest('[data-path]');if(q){side(false);if(!window.ThabitAdmin)return alert('ملف js/thabit-admin.js مش متحمّل.');if(q.dataset.path==='cur')ThabitAdmin.openCurriculum();else if(q.dataset.path==='words')ThabitAdmin.openWords();else if(ST[cur])ThabitAdmin.openStudent(ST[cur][2].id);return}const b=e.target.closest('[data-p]');if(b){if(b.dataset.p==='__out')return logout();openPage(b.dataset.p)}};
-$('acc').onclick=students;
+$('side').onclick=e=>{const q=e.target.closest('[data-path]');if(q){side(false);if(!window.ThabitAdmin)return alert('ملف js/thabit-admin.js مش متحمّل.');if(q.dataset.path==='cur')ThabitAdmin.openCurriculum();else if(q.dataset.path==='words')ThabitAdmin.openWords();return}const b=e.target.closest('[data-p]');if(b){if(b.dataset.p==='__out')return logout();want(b.dataset.p)}};
 $('pov').onclick=e=>{
   const s=e.target.closest('[data-s]');
-  if(s){if(dsBusy()||(page==='ds'&&!canLeave()))return;D=null;const to=page==='task'?'task':page==='cal'?'cal':'ds';page=null;cur=+s.dataset.s;renderAcc();$('pov').classList.remove('on');openPage(to)}
+  if(s){if(!PICK||!NEEDS[PICK])PICK=page&&NEEDS[page]?page:'ds';pickStudent(+s.dataset.s)}
   else if(e.target===$('pov'))$('pov').classList.remove('on');
 };
 $('pop').oninput=e=>{if(e.target.id!=='q')return;const v=e.target.value.trim();$('pop').querySelectorAll('.st').forEach(b=>b.style.display=b.textContent.includes(v)?'':'none')};
 $('back').onclick=()=>{
   if(page==='dash'&&DB.view==='profile'){DB.view='list';DB.msg='';dashPaint();return}
   if(page==='msg'&&MG.open){MG.open=null;$('lt').textContent='Messenger';$('lbody').innerHTML=mgList();return}
+  if(page==='sup'&&window.ThabitSupportAdmin&&ThabitSupportAdmin.back())return;
   if(page==='ann'&&AN.step!=='home'){annSync();annGo(AN.step==='editor'?'pick':'home');return}
   closePage();
 };
@@ -1014,7 +1095,7 @@ $('lbody').onclick=e=>{
     if(e.target.closest('[data-sretry]')){statInit();return}
   }
   if(page==='mo'){moClick(e);return}
-  if(e.target.closest('[data-tkpick]')){e.stopPropagation();students();return}
+  if(e.target.closest('[data-tkpick]')){e.stopPropagation();PICK='task';if(isDesk())showSub('pick');else students();return}
   if(e.target.closest('#tk_ui')){tkClick(e);return}
   if(page==='ann'){annClick(e);return}
   const mc=e.target.closest('[data-mc]');if(mc&&page==='msg'){mgOpen(MG.cells[+mc.dataset.mc].name);return}
@@ -1032,10 +1113,12 @@ $('tg').onclick=()=>{
   r.dataset.theme=d==='dark'?'light':'dark';
 };
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('pov').classList.remove('on');side(false)}});
-paintFlt();renderAcc();renderSide();if(sess.get())boot();
+renderAcc();renderSide();if(sess.get())boot();
+matchMedia('(min-width:1000px)').addEventListener('change',()=>{side(false);if(!isDesk())showSub(null);renderSide()});
 </script>
 <script>/* keep the open profile in step after the curriculum window saves */
 window.addEventListener('thabit-path-saved',e=>{const i=ST.findIndex(s=>s[2].id===e.detail.id);if(i<0)return;Object.assign(ST[i][2],{level:e.detail.level,path:e.detail.path});const n=document.getElementById('path_lbl');if(n&&page==='dash'&&DB.prof===i)n.textContent=pathLbl(ST[i][2])});</script>
 <script src="js/thabit-admin.js"></script>
+<script src="js/adminsupport.js"></script>
 </body>
 </html>

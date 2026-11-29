@@ -2032,11 +2032,61 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
   }
   window.thEnablePush = enable;
 
-  function run() {
+  /* ---- bell in the profile pop-up: turn notifications on / off for this phone ---- */
+  var OFF = 'thabit_push_off';
+  function isOff() { try { return localStorage.getItem(OFF) === '1'; } catch (e) { return false; } }
+  function setOff(v) { try { if (v) localStorage.setItem(OFF, '1'); else localStorage.removeItem(OFF); } catch (e) { } }
+  function pushOn() {
+    if (!window.ThabitPush || !window.ThabitPush.supported || Notification.permission !== 'granted' || isOff()) return Promise.resolve(false);
+    return navigator.serviceWorker.ready.then(function (r) { return r.pushManager.getSubscription(); }).then(function (x) { return !!x; }).catch(function () { return false; });
+  }
+  function disable() {
+    setOff(true);
+    var p = window.ThabitPush && window.ThabitPush.supported ? window.ThabitPush.unsubscribe() : Promise.resolve(null);
+    return p.then(function (ep) { if (ep) return rpc('trainee_push_unsubscribe', { p_token: token, p_endpoint: ep }).catch(function () { }); });
+  }
+  var bell = null;
+  function paintBell(on) {
+    if (!bell) return;
+    bell.setAttribute('aria-checked', on ? 'true' : 'false');
+    bell.querySelector('.nbl').textContent = T('الإشعارات', 'Notifications');
+    bell.querySelector('.nbs').textContent = on ? T('شغّالة', 'On') : T('مقفولة', 'Off');
+  }
+  function refreshBell() { pushOn().then(paintBell); }
+  function addBell() {
+    var R = host.shadowRoot, lo = R.getElementById('lout'); if (!lo || R.getElementById('thBell')) return;
+    if (!R.getElementById('thBellCss')) { var st = document.createElement('style'); st.id = 'thBellCss'; st.textContent =
+      '#thBell{display:flex;align-items:center;gap:12px;width:100%;margin:14px 0 4px;padding:12px 14px;box-sizing:border-box;border-radius:16px;border:1px solid var(--gbd);background:var(--gbg);color:var(--ink);font:700 13.5px Cairo,Inter,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
+      '#thBell svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
+      '#thBell .nbl{flex:1;text-align:start}#thBell .nbs{font-weight:600;font-size:12px;color:var(--ink2)}' +
+      '#thBell .nbt{position:relative;width:40px;height:23px;flex:none;border-radius:999px;background:var(--gbd);transition:background .25s}' +
+      '#thBell .nbt::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:inset-inline-start .25s}' +
+      '#thBell[aria-checked="true"] .nbt{background:#22c55e}#thBell[aria-checked="true"] .nbt::after{inset-inline-start:20px}' +
+      '#thBell[aria-checked="true"] svg{color:#22c55e}';
+      R.appendChild(st); }
+    bell = document.createElement('button'); bell.type = 'button'; bell.id = 'thBell'; bell.setAttribute('role', 'switch');
+    bell.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.6 2H4.4z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="nbl"></span><span class="nbs"></span><span class="nbt"></span>';
+    lo.parentNode.insertBefore(bell, lo);
+    bell.onclick = function (e) {
+      e.stopPropagation();
+      if (!window.ThabitPush || !window.ThabitPush.supported) { run(true); return; }
+      if (bell.getAttribute('aria-checked') === 'true') { paintBell(false); disable().then(function () { show(T('الإشعارات اتقفلت على الموبايل ده. تقدر تشغّلها تاني من نفس الزرار.', 'Notifications are off for this device. Turn them back on from the same button.'), null, null, T('تمام', 'OK')); setTimeout(hide, 4000); }); return; }
+      if (Notification.permission === 'denied') { blocked(); return; }
+      setOff(false); enable();
+    };
+    refreshBell();
+    var prof = R.getElementById('prof'); if (prof) prof.addEventListener('click', function () { setTimeout(refreshBell, 50); });
+  }
+  var _save = save; save = function (ask) { return _save(ask).then(function (ok) { if (ok) setOff(false); refreshBell(); return ok; }); };
+  addBell();
+
+  function run(fromBell) {
+    if (isOff() && !fromBell) return;   /* the student turned them off from the bell */
     var iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     var installed = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
     if (!window.ThabitPush || !window.ThabitPush.supported) {
-      if (iOS && !installed && !snoozed()) show(T('عشان توصلك الإشعارات على الآيفون: دوس زرار المشاركة، واختار «إضافة إلى الشاشة الرئيسية»، وافتح ثابت من الأيقونة.', 'To get notifications on iPhone: tap Share, choose "Add to Home Screen", then open Thabit from the icon.'), null, null, T('تمام', 'OK'));
+      if (fromBell && !(iOS && !installed)) show(T('الموبايل أو المتصفح ده مش بيدعم الإشعارات.', 'This phone or browser does not support notifications.'), null, null, T('تمام', 'OK'));
+      else if (iOS && !installed && (fromBell || !snoozed())) show(T('عشان توصلك الإشعارات على الآيفون: دوس زرار المشاركة، واختار «إضافة إلى الشاشة الرئيسية»، وافتح ثابت من الأيقونة.', 'To get notifications on iPhone: tap Share, choose "Add to Home Screen", then open Thabit from the icon.'), null, null, T('تمام', 'OK'));
       return;
     }
     if (Notification.permission === 'granted') { save(false); return; }   /* already allowed: keep this phone saved */
