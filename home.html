@@ -2040,10 +2040,14 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
     if (!window.ThabitPush || !window.ThabitPush.supported || Notification.permission !== 'granted' || isOff()) return Promise.resolve(false);
     return navigator.serviceWorker.ready.then(function (r) { return r.pushManager.getSubscription(); }).then(function (x) { return !!x; }).catch(function () { return false; });
   }
+  /* this phone's push address, WITHOUT cancelling it: the trainer panel on the same phone uses the same one */
+  function myEndpoint() {
+    if (!window.ThabitPush || !window.ThabitPush.supported) return Promise.resolve(null);
+    return navigator.serviceWorker.ready.then(function (r) { return r.pushManager.getSubscription(); }).then(function (x) { return x ? x.endpoint : null; }).catch(function () { return null; });
+  }
   function disable() {
     setOff(true);
-    var p = window.ThabitPush && window.ThabitPush.supported ? window.ThabitPush.unsubscribe() : Promise.resolve(null);
-    return p.then(function (ep) { if (ep) return rpc('trainee_push_unsubscribe', { p_token: token, p_endpoint: ep }).catch(function () { }); });
+    return myEndpoint().then(function (ep) { if (ep) return rpc('trainee_push_unsubscribe', { p_token: token, p_endpoint: ep }).catch(function () { }); });
   }
   var bell = null;
   function paintBell(on) {
@@ -2101,7 +2105,7 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
   /* logging out stops this phone from receiving that student's notifications */
   var out = host.shadowRoot.getElementById('lout');
   if (out) out.addEventListener('click', function () {
-    if (window.ThabitPush && window.ThabitPush.supported) window.ThabitPush.unsubscribe().then(function (ep) { if (ep) rpc('trainee_push_unsubscribe', { p_token: token, p_endpoint: ep }).catch(function () { }); });
+    myEndpoint().then(function (ep) { if (ep) rpc('trainee_push_unsubscribe', { p_token: token, p_endpoint: ep }).catch(function () { }); });
   }, true);
 })();
 </script>

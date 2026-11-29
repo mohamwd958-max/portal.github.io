@@ -1120,5 +1120,62 @@ matchMedia('(min-width:1000px)').addEventListener('change',()=>{side(false);if(!
 window.addEventListener('thabit-path-saved',e=>{const i=ST.findIndex(s=>s[2].id===e.detail.id);if(i<0)return;Object.assign(ST[i][2],{level:e.detail.level,path:e.detail.path});const n=document.getElementById('path_lbl');if(n&&page==='dash'&&DB.prof===i)n.textContent=pathLbl(ST[i][2])});</script>
 <script src="js/thabit-admin.js"></script>
 <script src="js/adminsupport.js"></script>
+<script src="js/pwa.js"></script>
+<script>/* ===== trainer notifications: bell in the top bar. A student's message reaches this phone. ===== */
+(function(){
+  'use strict';
+  const OFF='thabit_admin_push_off', bar=document.getElementById('hctl'); if(!bar)return;
+  const b=document.createElement('button');b.type='button';b.className='cb';b.id='thAdmBell';
+  b.style.cssText='position:relative';bar.insertBefore(b,bar.firstChild);
+  let on=false,busy=false;
+  const off=()=>{try{return localStorage.getItem(OFF)==='1'}catch(e){return false}};
+  const setOff=v=>{try{v?localStorage.setItem(OFF,'1'):localStorage.removeItem(OFF)}catch(e){}};
+  const supported=()=>!!(window.ThabitPush&&window.ThabitPush.supported);
+  function paint(){b.textContent=on?'\uD83D\uDD14':'\uD83D\uDD15';const t=on?'إشعارات رسايل الطلبة شغّالة على الجهاز ده':'فعّل إشعارات رسايل الطلبة';b.title=t;b.setAttribute('aria-label',t);b.setAttribute('aria-pressed',on)}
+  async function call(name,body){
+    const t=await token();if(!t)throw new Error('سجّل دخول الأول');
+    const r=await fetch(SB_URL+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok)throw new Error('السيرفر رفض الطلب ('+r.status+')');return r.json();
+  }
+  async function save(ask){
+    const s=await window.ThabitPush.subscribe(ask);if(!s)return false;
+    return await call('admin_push_subscribe',{p_endpoint:s.endpoint,p_p256dh:s.p256dh,p_auth:s.auth})===true;
+  }
+  b.onclick=async()=>{
+    if(busy)return;
+    if(!supported())return alert('المتصفح ده مش بيدعم الإشعارات. على الآيفون ضيف الصفحة للشاشة الرئيسية وافتحها من الأيقونة.');
+    if(!sess.get())return alert('سجّل دخول الأول.');
+    busy=true;
+    try{
+      if(on){
+        const reg=await navigator.serviceWorker.ready,x=await reg.pushManager.getSubscription();
+        if(x)await call('admin_push_unsubscribe',{p_endpoint:x.endpoint});
+        setOff(true);on=false;paint();alert('إشعارات رسايل الطلبة اتقفلت على الجهاز ده.');
+      }else if(Notification.permission==='denied')alert('الإشعارات مقفولة من إعدادات المتصفح. اسمح بيها للموقع وجرّب تاني.');
+      else{
+        if(await save(true)){setOff(false);on=true;paint();alert('تمام ✓ لما طالب يبعت لك رسالة هيجيلك إشعار على الجهاز ده.')}
+        else alert('التفعيل ما تمّش. اتأكد إنك وافقت على الإشعارات وداخل بحساب الأدمن.');
+      }
+    }catch(e){alert(e.message)}
+    busy=false;
+  };
+  paint();
+  /* once signed in, keep this device saved without asking again */
+  let tries=0;const timer=setInterval(async()=>{
+    if(++tries>300)return clearInterval(timer);
+    if(!sess.get()||!supported())return;
+    clearInterval(timer);
+    if(off()||Notification.permission!=='granted')return;
+    try{
+      const reg=await navigator.serviceWorker.ready;if(!await reg.pushManager.getSubscription())return;
+      /* only a device where the trainer pressed the bell before */
+      let was=false;try{was=localStorage.getItem('thabit_admin_push_on')==='1'}catch(e){}
+      if(was&&await save(false)){on=true;paint()}
+    }catch(e){}
+  },2000);
+  const watch=new MutationObserver(()=>{try{if(on)localStorage.setItem('thabit_admin_push_on','1');else if(off())localStorage.removeItem('thabit_admin_push_on')}catch(e){}});
+  watch.observe(b,{attributes:true,attributeFilter:['aria-pressed']});
+})();
+</script>
 </body>
 </html>

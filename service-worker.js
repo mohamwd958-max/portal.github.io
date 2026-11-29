@@ -1,6 +1,6 @@
 /* Thabit service worker: offline page + push notifications.
    Deliberately does NOT cache the app files, so updates always arrive immediately. */
-const VERSION = 'thabit-sw-5';
+const VERSION = 'thabit-sw-6';
 const OFFLINE = 'offline.html';
 /* same public (anon) values the dashboard already uses: needed only to report "delivered" / "clicked" */
 const SB = 'https://vkfexceitwjmxncwceqb.supabase.co';
@@ -35,18 +35,18 @@ async function track(ev, nid) {
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil((async () => {
-    const msg = d.page === 'messenger';
+    const admin = d.page === 'admin', msg = d.page === 'messenger';
     /* iOS requires every push to show something, so when the app is open it still shows, just silently */
     const open = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).some(c => c.visibilityState === 'visible');
     const o = {
-      body: d.body || '', tag: msg ? 'thabit-msg' : 'thabit', renotify: true,
+      body: d.body || '', tag: admin ? 'thabit-admin' : msg ? 'thabit-msg' : 'thabit', renotify: true,
       icon: 'icons/icon-192.png', badge: 'icons/badge-96.png',
       dir: d.lang && d.lang !== 'en' ? 'rtl' : 'ltr', lang: d.lang === 'en' ? 'en' : 'ar',
-      silent: open, timestamp: Date.now(), data: { page: msg ? 'messenger' : 'feed', nid: d.nid || null }
+      silent: open, timestamp: Date.now(), data: { page: admin ? 'admin' : msg ? 'messenger' : 'feed', nid: d.nid || null }
     };
     if (!open) o.vibrate = [200, 100, 200];
     await self.registration.showNotification(d.title || 'Thabit', o);
-    await track('delivered', d.nid);
+    if (!admin) await track('delivered', d.nid);
   })());
 });
 
@@ -54,6 +54,14 @@ self.addEventListener('push', e => {
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const data = e.notification.data || {};
+  if (data.page === 'admin') {
+    e.waitUntil((async () => {
+      const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const panel = all.find(c => c.url.startsWith(self.registration.scope) && /\/adminpanel[^/]*\.html/.test(c.url));
+      if (panel) await panel.focus(); else await self.clients.openWindow(new URL('adminpanel.html', self.registration.scope).href);
+    })());
+    return;
+  }
   const page = data.page === 'messenger' ? 'messenger' : 'feed';
   const target = new URL('home.html', self.registration.scope); target.hash = page === 'messenger' ? 'th-msg' : 'th-feed';
   e.waitUntil((async () => {
