@@ -24,7 +24,7 @@
        opts.badge = hidden helper copy that only reports the unread number; opts.hash = the portal's #vt=... (trainer view) */
     function srcdoc(opts) {
       opts = opts || {};
-      const flags = 'window.__thBadge=' + (opts.badge ? 'true' : 'false') + ';window.__thHash=' + JSON.stringify(String(opts.hash || '')) + ';';
+      const flags = 'window.__thBadge=' + (opts.badge ? 'true' : 'false') + ';window.__thHash=' + JSON.stringify(String(opts.hash || '')) + ';' + (opts.admin ? 'window.__thAdmin=window.parent.thAdmMsg;' : '');
       const code = '(' + runMessengerPage.toString().replace(/<\/script/gi, '<\\/script') + ')();';
       return '<!DOCTYPE html><html lang="en" dir="ltr" id="htmlRoot"><head><meta charset="UTF-8">' +
         '<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><title>Thabit - Messenger</title>' +
@@ -54,8 +54,10 @@ const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&a
 const VT = ((window.__thHash || location.hash || '').match(/vt=([A-Za-z0-9]+)/) || [])[1] || null, VIEW = !!VT;
 if (VIEW) document.documentElement.classList.add('viewmode');
 const VIEW_BLOCK = ['trainee_check_item', 'trainee_set_item_time', 'trainee_set_task', 'trainee_raise_hand', 'trainee_send_request', 'trainee_day_request', 'trainee_msg_mark', 'trainee_submit_report', 'trainee_notifications_read', 'trainee_mark_notifs_read', 'trainee_msg_send', 'trainee_msg_mark_read', 'trainee_logout'];
-const tok = () => VIEW ? VT : (() => { try { return localStorage.getItem(TOKEN_KEY); } catch (e) { return null; } })();
-const rpc = (fn, body) => (VIEW && VIEW_BLOCK.includes(fn)) ? Promise.resolve(null) : fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
+/* trainer panel: this same messenger with the two sides swapped. window.parent.thAdmMsg answers instead of the student functions; null for students. */
+const A = window.__thAdmin || null;
+const tok = () => A ? A.token() : VIEW ? VT : (() => { try { return localStorage.getItem(TOKEN_KEY); } catch (e) { return null; } })();
+const rpc = (fn, body) => A ? A.rpc(fn, body) : (VIEW && VIEW_BLOCK.includes(fn)) ? Promise.resolve(null) : fetch(`${SB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
 function itToast(m) { const e = document.createElement('div'); e.className = 'ittoast'; e.textContent = m; document.body.appendChild(e); setTimeout(() => e.remove(), 2400); }
 let D = { profile: null };   /* only the profile is needed here (country / time zone) */
 const TZ_CAIRO = 'Africa/Cairo';
@@ -159,7 +161,6 @@ if (BADGE_ONLY) {
       <div class="mgr-quote" data-quote hidden><i class="fa-solid fa-reply"></i><span dir="auto"></span><button type="button" class="mgr-hb" data-qx aria-label="${t.close}"><i class="fa-solid fa-xmark"></i></button></div>
       <div class="mgr-att" data-att hidden>
         <button type="button" class="mgr-ab"><i class="fa-solid fa-image"></i>${t.photo}</button>
-        <button type="button" class="mgr-ab"><i class="fa-solid fa-link"></i>${t.link}</button>
         <button type="button" class="mgr-ab"><i class="fa-solid fa-camera"></i>${t.shot}</button>
         <button type="button" class="mgr-ab"><i class="fa-solid fa-video"></i>${t.video}</button></div>
       <input type="file" accept="image/*" data-file hidden multiple>
@@ -181,9 +182,8 @@ if (BADGE_ONLY) {
     q('[data-clip]').onclick = () => { el.att.hidden = !el.att.hidden; };
     el.comp = q('.mgr-comp'); el.mic = q('[data-mic]'); el.rec = q('[data-rec]'); el.rx = q('[data-rx]'); el.file = q('[data-file]');
     { const ab = el.att.querySelectorAll('.mgr-ab');   /* photo, link, screenshot, video */
-      ab[0].onclick = ab[2].onclick = () => { el.att.hidden = true; if (!VIEW) el.file.click(); };
-      ab[1].onclick = () => { el.att.hidden = true; mLinkAsk(); };
-      ab[3].hidden = true; }                                                                      /* video: not supported by the server yet */
+      ab[0].onclick = ab[1].onclick = () => { el.att.hidden = true; if (!VIEW) el.file.click(); };
+      ab[2].hidden = true; }                                                                      /* video: not supported by the server yet */
     el.file.onchange = () => { const fs = [...el.file.files]; el.file.value = ''; fs.forEach(f => mPhoto(f)); };
     el.mic.onclick = () => { if (RC.rec && RC.rec.state !== 'inactive') recStop(false); else recStart(); };   /* tap = start, tap again = send */
     el.rx.onclick = () => recStop(true);
@@ -191,6 +191,7 @@ if (BADGE_ONLY) {
     el.in.addEventListener('input', () => { el.send.hidden = !el.in.value.trim(); mDraftSet(el.in.value); fitIn(); });
     el.in.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && !e.shiftKey && !matchMedia('(pointer:coarse)').matches) { e.preventDefault(); sendMsg(); } });   /* phone keyboard: Enter = a new line (hold = more lines), the send button sends. Computer: Enter sends, Shift+Enter = new line */
     el.send.onclick = sendMsg;
+    el.in.addEventListener('paste', mOnPaste);
     /* auto-grow */
     window.fitIn = () => { const mx = Math.round(((window.visualViewport && visualViewport.height) || innerHeight) * 0.4); el.in.style.height = 'auto'; el.in.style.height = Math.min(Math.max(el.in.scrollHeight, 40), mx) + 'px'; el.in.style.overflowY = el.in.scrollHeight > mx ? 'auto' : 'hidden'; };
     /* restore the draft (like WhatsApp) */
@@ -294,7 +295,7 @@ if (BADGE_ONLY) {
 #mgrNum.l2{font-size:8px}
 #mgrNum.bump{animation:mgrBump .4s cubic-bezier(.3,1.7,.5,1)}
 @keyframes mgrBump{0%{transform:scale(.4)}100%{transform:scale(1)}}
-body.light-theme #mgrNum{box-shadow:0 0 0 2px #f4f6f9,0 2px 6px rgba(239,68,68,.55)}
+body.light-theme #mgrNum{box-shadow:0 0 0 2px #f4f6f9,0 2px 6px rgba(239,68,68,.55)} body.light-theme .mgr-cell.unr .mgr-c1 b,body.light-theme .mgr-cell.unr .mgr-cp{color:#0f172a} textarea.mgr-in{resize:none}
 /* v2: readable text in the dark theme (was falling back to black) */
 body:not(.light-theme){color:#ece8df}body:not(.light-theme) .mgr-pop,body:not(.light-theme) .mgr-cell,body:not(.light-theme) .mgr-ch,body:not(.light-theme) .mgr-lw{color:#ece8df}
 body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [class*=bub]{color:#f1efe9}`;
@@ -331,7 +332,7 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
   };
   const MYT = () => MY[(typeof lang === 'string' && lang) || 'en'] || MY.en;
   /* the name shown for the trainer (set window.TH_TRAINER_NAME to change it) */
-  const TN = () => window.TH_TRAINER_NAME || ({ en: 'Fadawy', ar: 'فداوي', eg: 'فداوي' }[(typeof lang === 'string' && lang) || 'en'] || 'Trainer');
+  const TN = () => (A && A.cur && A.cur.name) || window.TH_TRAINER_NAME || ({ en: 'Fadawy', ar: 'فداوي', eg: 'فداوي' }[(typeof lang === 'string' && lang) || 'en'] || 'Trainer');
   const mIsUnread = x => x.sender === 'trainer' && !x.read_at;
   const mUnreadList = () => M.msgs.filter(mIsUnread);
 
@@ -360,7 +361,8 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
   /* the database is the master copy: deletions and the trainer's reactions come from there; nothing is ever erased from it */
   async function mkPull() {
     if (VIEW || !tok() || Date.now() < (M.mkOff || 0) || Date.now() - (M.mkAt || 0) < 2900) return; M.mkAt = Date.now();
-    const r = await rpc('trainee_msg_marks_list', { p_token: tok() }).catch(() => null);
+    const who = tok(), r = await rpc('trainee_msg_marks_list', { p_token: who }).catch(() => null);
+    if (tok() !== who) return;
     if (!(r && r.ok && Array.isArray(r.marks))) { M.mkOff = Date.now() + 60000; return; }
     const srv = {}; r.marks.forEach(x => { const id = String(x.message_id), o = srv[id] = srv[id] || {};
       if (x.kind === 'del_all') o.all = 1; else if (x.kind === 'del_me' && x.side !== 'trainer') o.me = 1; else if (x.kind === 'react') { if (x.side === 'trainer') o.rr = x.emoji; else o.rt = x.emoji; } else if (x.kind === 'edit') o.ed = x.body; });
@@ -496,8 +498,8 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
       const u = m.kind === 'link' ? m.body : m.url;
       if (/^https?:\/\//i.test(u || '')) { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = m.kind === 'link' ? u : (m.kind === 'audio' ? t.voice : t.photo); tx.appendChild(a); }
       else tx.textContent = m.body || '';
-    } else tx.textContent = m.body || '';
-    if (mk0.ed && (!m.kind || m.kind === 'text')) tx.textContent = mk0.ed;
+    } else if (!(mk0.ed && (!m.kind || m.kind === 'text'))) mLinkify(tx, m.body);
+    if (mk0.ed && (!m.kind || m.kind === 'text')) mLinkify(tx, mk0.ed);
     b.appendChild(tx);
     const mm = document.createElement('div'); mm.className = 'mgr-m';
     mm.innerHTML = '<span></span>' + (mine ? mDots(m) : '');
@@ -536,6 +538,7 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
   /* the list: the trainer first (bold when something is unread), then a "soon" cell */
   function lRender() {
     if (!el.cells) return; const t = MYT(), last = M.msgs[M.msgs.length - 1], un = mUnreadList().length; el.empty.textContent = t.pick;
+    if (A) return aCells();
     let prev = '', tm = '';
     if (last) { prev = last.kind === 'audio' ? MXT().voice : last.kind === 'image' ? MXT().photo : (last.body || ''); tm = mCellTime(last.created_at); }
     if (last && (mkOf(last.id).all || mkOf(last.id).me)) prev = AX().del;
@@ -546,6 +549,36 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
         <span class="mgr-cb"><span class="mgr-c1"><b dir="auto">${esc(TN())}</b><em>${esc(tm)}</em></span>
           <span class="mgr-c2">${!dr && last && last.sender !== 'trainer' ? mDots(last) : ''}<span class="mgr-cp" dir="auto">${dr ? `<i class="mgr-dr">${DLB()}: </i>` : ''}${esc(prev)}</span>${un ? `<span class="mgr-cn">${un}</span>` : ''}</span></span></button>`;
     el.cells.querySelector('[data-open]').onclick = () => setView('chat');
+  }
+  /* ---------- trainer panel only: the students list and switching between conversations ---------- */
+  const aInitial = n => String(n || '').trim().charAt(0).toUpperCase();
+  function aCells() {
+    el.cells.dir = lang === 'en' ? 'ltr' : 'rtl';
+    const list = A.list(), keep = el.cells.scrollTop;
+    el.cells.innerHTML = list.map((c, i) => {
+      const last = c.last; let prev = '', tm = '', dr = '';
+      if (last) { prev = last.kind === 'audio' ? MXT().voice : last.kind === 'image' ? MXT().photo : (last.body || ''); tm = mCellTime(last.created_at); }
+      try { dr = localStorage.getItem('thabit_mdraft:' + String(c.id).slice(0, 16)) || ''; } catch (e) { }
+      if (dr) { prev = dr.replace(/\s+/g, ' '); tm = ''; }
+      return `<button type="button" class="mgr-cell${c.un ? ' unr' : ''}${A.cur && A.cur.id === c.id ? ' sel' : ''}" data-i="${i}"><span class="mgr-ca">${esc(aInitial(c.name))}</span>
+        <span class="mgr-cb"><span class="mgr-c1"><b dir="auto">${esc(c.name)}</b><em>${esc(tm)}</em></span>
+        <span class="mgr-c2">${!dr && last && last.sender === 'trainer' ? mDots(last) : ''}<span class="mgr-cp" dir="auto">${dr ? `<i class="mgr-dr">${DLB()}: </i>` : ''}${esc(prev)}</span>${c.un ? `<span class="mgr-cn">${c.un}</span>` : ''}</span></span></button>`;
+    }).join('');
+    el.cells.scrollTop = keep;
+    el.cells.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => aOpen(list[+b.dataset.i]); });
+  }
+  function aReset() {
+    recStop(true); mkClose(); setQuote(''); el.att.hidden = true;
+    Object.keys(AU).forEach(k => { AU[k].a.pause(); });
+    if (A.cur) A.stash[A.cur.id] = M.msgs.filter(x => x._st);   /* messages still on their way stay with their own conversation */
+    Object.assign(M, { msgs: [], sig: '', fetched: false, loaded: false, mk: null, mkAt: 0, mkOff: 0, editId: null, prevDraft: null, peerOnline: false, busy: false, lastPoll: 0 });
+    FOLDER = null; A.cur = null; el.list.innerHTML = ''; el.pill.hidden = true;
+  }
+  function aOpen(c) {
+    if (A.cur && A.cur.id === c.id) return setView('chat');
+    aReset(); A.cur = { id: c.id, name: c.name }; M.msgs = (A.stash[c.id] || []).slice();
+    el.in.value = mDraft(); el.send.hidden = !el.in.value.trim(); fitIn();
+    setView('chat'); mLoad(); ping();
   }
   const mgrPhone = () => matchMedia('(max-width:820px) and (pointer:coarse)').matches;
   const mRenderAll = () => { mBadge(); lRender(); mRender(); };
@@ -568,9 +601,11 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
     }).catch(() => null);
   }
   async function mLoad() {
-    if (M.busy || !tok()) return; M.busy = true;
+    if (M.busy || !tok()) return; M.busy = true; const who = tok();
     try {
-      const r = await rpc('trainee_msg_list', { p_token: tok(), p_after: 0 }).catch(() => null);
+      if (A && !A.cur) { await A.loadAll().catch(() => null); if (!A.cur) lRender(); return; }
+      const r = await rpc('trainee_msg_list', { p_token: who, p_after: 0 }).catch(() => null);
+      if (tok() !== who) return;
       if (r && r.ok && Array.isArray(r.messages)) {
         const sig = mSig(r.messages);
         if (sig !== M.sig || !M.fetched) { M.msgs = r.messages.concat(M.msgs.filter(x => x._st)); M.sig = sig; M.fetched = true; mRenderAll(); }
@@ -579,8 +614,11 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
     } finally { M.busy = false; }
   }
   function setView(v) {
+    if (A && v === 'chat' && !A.cur) v = 'list';
+    if (A && v === 'list' && A.cur) { aReset(); M.view = v; mLoad(); }
     M.view = v; if (!el.pop) return; el.pop.dataset.view = v;
     el.title.textContent = MYT().title; el.cname.textContent = TN();
+    if (A && A.cur) { const h = el.pop.querySelector('.mgr-hav'); h.classList.remove('mgr-logo'); h.classList.add('mgr-ca'); h.textContent = aInitial(A.cur.name); }
     lRender();
     if (v === 'chat') { mRender(); el.list.scrollTop = el.list.scrollHeight; if (!mgrPhone()) setTimeout(() => { try { el.in.focus({ preventScroll: true }); } catch (e) { } }, 60); mMarkRead(); }
     updatePill();
@@ -600,10 +638,15 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
     M.quote = s || ''; el.quote.hidden = !M.quote; el.quote.querySelector('span').textContent = M.quote;
   }
   async function mPost(tmp) {
-    const media = tmp.kind === 'audio' || tmp.kind === 'image';
-    if (media && !tmp.path && tmp.blob) { tmp._up = true; try { tmp.path = await mUpload(tmp.blob, tmp.ext); } catch (e) { tmp.path = null; } tmp._up = false; }
-    const r = media && !tmp.path ? null : await rpc('trainee_msg_send', { p_token: tok(), p_kind: tmp.kind || 'text', p_body: media ? null : tmp.body, p_path: media ? tmp.path : null, p_duration: tmp.dur || null, p_quote: tmp.quote || null }).catch(() => null);
+    const media = tmp.kind === 'audio' || tmp.kind === 'image', who = tok();
+    if (media && !tmp.path && tmp.blob) { tmp._up = true; try { tmp.path = await mUpload(tmp.blob, tmp.ext, who); } catch (e) { tmp.path = null; } tmp._up = false; }
+    const r = media && !tmp.path ? null : await rpc('trainee_msg_send', { p_token: who, p_kind: tmp.kind || 'text', p_body: media ? null : tmp.body, p_path: media ? tmp.path : null, p_duration: tmp.dur || null, p_quote: tmp.quote || null }).catch(() => null);
+    if (tok() !== who) {   /* the trainer moved to another conversation while this was sending */
+      if (r && r.ok) A.stash[who] = (A.stash[who] || []).filter(x => x !== tmp); else { tmp._st = 'fail'; itToast(MXT().fail); }
+      return;
+    }
     const i = M.msgs.indexOf(tmp);
+    if (r && r.ok && r.message && !r.message.url && r.message.media_path) r.message.url = SB + '/storage/v1/object/public/' + (r.message.media_bucket || 'messenger') + '/' + r.message.media_path;
     if (r && r.ok && r.message) { if (i >= 0) M.msgs.splice(i, 1); if (!M.msgs.some(x => x.id === r.message.id)) M.msgs.push(r.message); }
     else { tmp._st = 'fail'; itToast(MXT().fail); }          /* stays in the chat with a red dot; tap it to send again */
     M.sig = mSig(M.msgs); M.loaded = false; mRenderAll();
@@ -611,7 +654,8 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
   function sendMsg() {
     if (M.editId) return mkApplyEdit();
     const v = el.in.value.trim(); if (!v) return;
-    const tmp = { id: 't' + Date.now() + Math.random().toString(36).slice(2, 6), sender: 'trainee', kind: 'text', body: v, quote: M.quote || null, created_at: new Date().toISOString(), _st: 'pending' };
+    const isLink = LINK_ONLY.test(v);
+    const tmp = { id: 't' + Date.now() + Math.random().toString(36).slice(2, 6), sender: 'trainee', kind: isLink ? 'link' : 'text', body: isLink ? asUrl(v) : v, quote: M.quote || null, created_at: new Date().toISOString(), _st: 'pending' };
     M.msgs.push(tmp); el.in.value = ''; el.send.hidden = true; mDraftSet(''); fitIn(); setQuote(''); M.loaded = false; mRenderAll();
     setTimeout(() => { if (tmp._st === 'pending') mRender(); }, 1600);   /* still not sent after 1.6s -> the dot turns red */
     mPost(tmp);
@@ -619,9 +663,9 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
   /* ---------- attachments: voice notes, photos and links. Files go to storage bucket messenger/<student folder>/, the message row to trainee_messages (counted in the student's storage) ---------- */
   let FOLDER = null;
   const RT = () => ({ en: { deny: 'Allow the microphone to record', big: 'File is too big (max 20 MB)', bad: 'That link is not valid' }, ar: { deny: 'اسمح بالميكروفون عشان تسجّل', big: 'الملف كبير (أقصى حاجة 20 ميجا)', bad: 'اللينك ده مش صح' }, eg: { deny: 'اسمح للمايك عشان تسجّل', big: 'الملف كبير (أقصى حاجة 20 ميجا)', bad: 'اللينك ده مش مظبوط' } }[(typeof lang === 'string' && lang) || 'en'] || {});
-  async function mFolder() { if (FOLDER) return FOLDER; const r = await rpc('trainee_msg_folder', { p_token: tok() }).catch(() => null); if (typeof r === 'string' && /^[0-9a-f]{32}$/.test(r)) FOLDER = r; return FOLDER; }
-  async function mUpload(blob, ext) {
-    const f = await mFolder(); if (!f) throw new Error('auth');
+  async function mFolder(who) { if (FOLDER && !A) return FOLDER; const r = await rpc('trainee_msg_folder', { p_token: who || tok() }).catch(() => null); const ok = typeof r === 'string' && /^[0-9a-f]{32}$/.test(r); if (A) return ok ? r : null; if (ok) FOLDER = r; return FOLDER; }
+  async function mUpload(blob, ext, who) {
+    const f = await mFolder(who); if (!f) throw new Error('auth');
     const path = f + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
     const r = await fetch(`${SB}/storage/v1/object/messenger/${path}`, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': blob.type || 'application/octet-stream', 'x-upsert': 'false' }, body: blob });
     if (!r.ok) throw new Error('upload'); return path;
@@ -648,14 +692,39 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
     const b = await mShrink(file), ext = b.type === 'image/jpeg' ? 'jpg' : (b.type.split('/')[1] || 'img').replace(/[^a-z0-9]/g, '').slice(0, 5) || 'img';
     mSendMedia('image', { blob: b, ext, url: URL.createObjectURL(b) });
   }
-  function mLinkAsk() {
-    if (VIEW) return;
-    const typed = el.in.value.trim(); let v = /^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(typed) ? typed : prompt(T().link, 'https://');
-    if (v == null) return; v = v.trim(); if (!v || v === 'https://') return;
-    if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
-    try { const u = new URL(v); if (!/\./.test(u.hostname)) throw 0; } catch (e) { itToast(RT().bad); return; }
-    if (typed && (v === typed || v === 'https://' + typed)) { el.in.value = ''; el.send.hidden = true; mDraftSet(''); fitIn(); }
-    mSendMedia('link', { body: v.slice(0, 4000) });
+  /* a message that is only a link is saved as a link; links inside normal text are clickable too */
+  const LINK_ONLY = /^(https?:\/\/|www\.)[^\s]+$/i;
+  const asUrl = v => /^https?:\/\//i.test(v) ? v : 'https://' + v;
+  function mLinkify(box, text) {
+    String(text || '').split(/((?:https?:\/\/|www\.)[^\s<>"]+)/gi).forEach((part, i) => {
+      if (!part) return;
+      if (i % 2 === 0) return box.appendChild(document.createTextNode(part));
+      const tail = (part.match(/[.,!?:;)\]،؟]+$/) || [''])[0], u = part.slice(0, part.length - tail.length), a = document.createElement('a');
+      a.href = asUrl(u); a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = u; box.appendChild(a);
+      if (tail) box.appendChild(document.createTextNode(tail));
+    });
+  }
+  /* pasting a picture (a screenshot, a copied image): show it first, send only after a tap */
+  const PV = { en: ['Send this picture?', 'Send', 'Cancel'], ar: ['إرسال هذه الصورة؟', 'إرسال', 'إلغاء'], eg: ['تبعت الصورة دي؟', 'ابعت', 'إلغاء'] };
+  function mPreview(files) {
+    const c = PV[lang] || PV.en, ov = ovNew(), urls = files.map(f => URL.createObjectURL(f));
+    ov.style.cssText = 'position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(2,6,23,.82)';
+    const box = document.createElement('div'); box.className = 'mgr-pv'; box.style.cssText = 'max-width:340px;width:100%;max-height:100%;overflow:auto;box-sizing:border-box;padding:14px;border-radius:18px;background:#202c33;color:#e9edef;text-align:center';
+    const h = document.createElement('div'); h.dir = 'auto'; h.textContent = c[0]; h.style.cssText = 'font-weight:700;margin-bottom:10px'; box.appendChild(h);
+    urls.forEach(u => { const im = document.createElement('img'); im.src = u; im.alt = ''; im.style.cssText = 'display:block;max-width:100%;max-height:48vh;margin:0 auto 10px;border-radius:12px'; box.appendChild(im); });
+    const done = () => { closeOv(); urls.forEach(u => URL.revokeObjectURL(u)); };
+    const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:10px;justify-content:center';
+    [[c[1], 'data-yes', 'rgb(31,182,255)', '#06283d', () => { done(); files.forEach(f => mPhoto(f)); }], [c[2], 'data-no', 'rgba(148,163,184,.25)', '#e9edef', done]].forEach(x => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = x[0]; b.setAttribute(x[1], ''); b.style.cssText = 'flex:1;border:0;border-radius:12px;padding:11px;cursor:pointer;font:800 14px Cairo,Inter,sans-serif;background:' + x[2] + ';color:' + x[3]; b.onclick = x[4]; row.appendChild(b);
+    });
+    box.appendChild(row); ov.appendChild(box);
+  }
+  function mOnPaste(e) {
+    const dt = e.clipboardData; if (!dt || VIEW || M.editId) return;
+    let files = [...(dt.items || [])].filter(x => x.kind === 'file' && /^image\//.test(x.type)).map(x => x.getAsFile()).filter(Boolean);
+    if (!files.length) files = [...(dt.files || [])].filter(f => /^image\//.test(f.type));
+    if (!files.length) return;   /* text and links paste normally into the field */
+    e.preventDefault(); mPreview(files);
   }
   /* voice notes: tap the mic to start, tap it again (now a send arrow) to send, the trash cancels. 10 minutes at most */
   const RC = { rec: null, chunks: [], t0: 0, timer: null, cancel: false };
@@ -700,8 +769,9 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
   /* every 10s: tell the server whether the student is active, and learn whether the trainer is online */
   const ping = () => {
     if (VIEW || !tok() || document.hidden) return;
-    rpc('trainee_presence_ping', { p_token: tok(), p_active: Date.now() - lastAct <= 10500 }).then(r => {
-      if (r && r.ok) { const on = !!r.trainer_online; if (on !== M.peerOnline) { M.peerOnline = on; mRenderAll(); } }
+    const who = tok();
+    rpc('trainee_presence_ping', { p_token: who, p_active: Date.now() - lastAct <= 10500 }).then(r => {
+      if (r && r.ok && tok() === who) { const on = !!r.trainer_online; if (on !== M.peerOnline) { M.peerOnline = on; mRenderAll(); } }
     }).catch(() => null);
   };
   setTimeout(ping, 2000); setInterval(ping, 10000);

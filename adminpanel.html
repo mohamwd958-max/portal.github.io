@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Thabit Admin</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -147,6 +147,11 @@ body.hassub #sub{display:block}
   #layer #back{display:none}
   #lbody{padding:24px 28px 60px}
 }
+/* the messenger fills the screen exactly as it does for trainees */
+#layer.mg .ltop{display:none}
+#layer.mg #lbody{padding:0;overflow:hidden;display:flex}
+#mgframe{flex:1;width:100%;height:100%;border:0;display:block}
+@media (max-width:999px){html body #layer.mg{z-index:70;inset:0;padding-top:env(safe-area-inset-top,0px)}}
 </style>
 </head>
 <body>
@@ -418,52 +423,44 @@ async function mgLoad(){
     MG.msgs=m}
   finally{MG.busy=false}
 }
-function mgList(){
-  MG.cells=ST.filter(s=>s[1]===0).map(s=>{const a=MG.msgs.get(s[0])||[];return{name:s[0],un:mgUn(s[0]),last:a.length?a[a.length-1]:null}})
-    .sort((a,b)=>(b.un>0)-(a.un>0)||String(b.last?b.last.created_at:'').localeCompare(String(a.last?a.last.created_at:''))||a.name.localeCompare(b.name));
-  return '<div class="wrap">'+(MG.cells.length?MG.cells.map((c,i)=>{const l=c.last,sn=l?(l.kind==='audio'?'🎤 Voice':l.kind==='image'?'🖼 Image':(l.body||'')):'';
-    return '<button class="chat" data-mc="'+i+'"><span class="av">'+esc(c.name.trim().charAt(0).toUpperCase())+'</span><span class="m"><b dir="auto">'+esc(c.name)+'</b><small dir="auto">'+esc(sn)+'</small></span><span class="t">'+(l?esc(cTime(l.created_at)):'')+(c.un?'<br><span class="bdg">'+c.un+'</span>':'')+'</span></button>'}).join(''):'<div class="pcard">مفيش طلاب Active.</div>')+'</div>';
-}
-function mgBubble(m){
-  const me=m.sender==='trainer',u=mgUrl(m);let h='';
-  if(m.quote)h+='<div class="hint" dir="auto" style="margin:0 0 4px;border-inline-start:3px solid var(--ac);padding-inline-start:6px">'+esc(m.quote)+'</div>';
-  if(m.kind==='link'&&/^https?:\/\//i.test(m.body||''))h+='<a href="'+esc(m.body)+'" target="_blank" rel="noopener noreferrer">'+esc(m.body)+'</a>';
-  else if(m.kind==='audio'&&u)h+='<audio controls preload="none" style="max-width:100%" src="'+esc(u)+'"></audio>';
-  else if(m.kind==='image'&&u)h+='<a href="'+esc(u)+'" target="_blank" rel="noopener"><img loading="lazy" style="max-width:100%;border-radius:10px;display:block" src="'+esc(u)+'" alt=""></a>'+(m.body?'<div dir="auto">'+esc(m.body)+'</div>':'');
-  else h+='<div dir="auto" style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(m.body||'')+'</div>';
-  h+='<div style="margin-top:2px;font:600 10px Inter,sans-serif;opacity:.65;text-align:end">'+esc(cTime(m.created_at))+(me?(m.read_at?' ✓✓':' ✓'):'')+'</div>';
-  return '<div class="b'+(me?' me':'')+'">'+h+'</div>';
-}
-function mgMsgsHtml(){
-  const a=MG.msgs.get(MG.open)||[];if(!a.length)return '<p class="hint" style="text-align:center">مفيش رسائل لسه. ابدأ إنت.</p>';
-  let day='',h='';a.forEach(m=>{const k=cDay(m.created_at);if(k!==day){day=k;h+='<div class="hint" style="text-align:center;margin:10px 0">'+k+'</div>'}h+=mgBubble(m)});return h}
-const mgChat=()=>'<div class="wrap"><div id="mgl">'+mgMsgsHtml()+'</div><div class="bar mgbar"><input class="in" id="mgin" dir="auto" placeholder="Message · رسالة" autocomplete="off" enterkeyhint="send"><button class="btn ac" id="mgsend" data-mgsend="1" aria-label="Send">'+svg('send')+'</button></div></div>';
-function mgPaint(keep){
-  const l=$('mgl');if(!l||!MG.open)return;const sc=$('lbody'),end=!keep||sc.scrollHeight-sc.scrollTop-sc.clientHeight<90;
-  l.innerHTML=mgMsgsHtml();if(end)sc.scrollTop=sc.scrollHeight}
-async function mgRead(n){
-  const a=(MG.msgs.get(n)||[]).filter(m=>m.sender==='trainee'&&!m.read_at);if(!a.length)return;
-  try{const now=new Date().toISOString();
-    await sb('trainee_messages?trainee=eq.'+encodeURIComponent(n)+'&sender=eq.trainee&read_at=is.null',{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({read_at:now})});
-    a.forEach(m=>{m.read_at=now});mgCount()}catch(e){}}
-async function mgOpen(n){
-  MG.open=n;$('lt').textContent=n;$('lbody').innerHTML=mgChat();$('lbody').scrollTop=$('lbody').scrollHeight;
-  try{$('mgin').focus()}catch(e){}await mgRead(n)}
-async function mgSend(){
-  const i=$('mgin');if(!i||!MG.open||MG.sending)return;const v=i.value.trim();if(!v)return;
-  MG.sending=true;$('mgsend').disabled=true;const n=MG.open;
-  try{const rows=await write('trainee_messages','POST',{trainee:n,sender:'trainer',kind:'text',body:v});
-    if(!MG.msgs.has(n))MG.msgs.set(n,[]);MG.msgs.get(n).push(rows[0]);i.value='';if(MG.open===n)mgPaint(false)}
-  catch(e){alert('فشل الإرسال: '+e.message)}
-  MG.sending=false;if($('mgsend'))$('mgsend').disabled=false}
-async function mgInit(){
-  MG.open=null;const b=$('lbody');b.innerHTML='<div class="pcard">جاري التحميل…</div>';
-  try{await mgLoad();if(page==='msg'&&!MG.open)b.innerHTML=mgList()}catch(e){if(page==='msg')b.innerHTML='<div class="pcard">❌ '+esc(e.message)+'</div>'}}
-/* new messages arrive by themselves while the Messenger page is open */
-setInterval(async()=>{
-  if(document.hidden||page!=='msg'||MG.sending||MG.busy)return;
-  try{await mgLoad();if(page!=='msg')return;
-    if(MG.open){await mgRead(MG.open);mgPaint(true)}else $('lbody').innerHTML=mgList()}catch(e){}},10000);
+/* The screen itself is the trainees' messenger (js/buttons/btn-messenger.js) with the sides swapped:
+   this object answers its requests for the student whose conversation is open. */
+const mgSwap=v=>v==='trainer'?'trainee':v==='trainee'?'trainer':v;
+const mgView=m=>Object.assign({},m,{sender:mgSwap(m.sender),url:m.media_path?mgUrl(m):null});
+const mgStu=id=>{const s=ST.find(x=>x[2]&&x[2].id===id);return s?{id,name:s[0]}:null};
+const thAdmMsg=window.thAdmMsg={cur:null,stash:{},
+  token(){return this.cur?this.cur.id:'admin-list'},
+  list(){return ST.filter(s=>s[1]===0&&s[2]&&s[2].id).map(s=>{const a=MG.msgs.get(s[0])||[];return{id:s[2].id,name:s[0],un:mgUn(s[0]),last:a.length?a[a.length-1]:null}})
+    .sort((a,b)=>(b.un>0)-(a.un>0)||String(b.last?b.last.created_at:'').localeCompare(String(a.last?a.last.created_at:''))||a.name.localeCompare(b.name))},
+  async loadAll(){await mgLoad();mgCount()},
+  async rpc(fn,b){
+    if(fn==='trainee_dashboard')return{profile:{location:'Egypt'}};
+    const st=mgStu(b.p_token);
+    if(fn==='trainee_presence_ping'){const r=await rpcA('admin_presence',{p_trainee_id:st?st.id:null,p_active:!!b.p_active});return{ok:true,trainer_online:!!(r&&r.online)}}
+    if(!st)return null;
+    const q='trainee_messages?trainee=eq.'+encodeURIComponent(st.name);
+    if(fn==='trainee_msg_list'){const all=[];for(let o=0;;o+=1000){const rows=await getJ(q+'&select=*&order=id.asc&limit=1000&offset='+o);all.push(...rows);if(rows.length<1000)break}
+      MG.msgs.set(st.name,all);return{ok:true,messages:all.map(mgView)}}
+    if(fn==='trainee_msg_send'){const media=b.p_kind==='audio'||b.p_kind==='image';
+      const rows=await write('trainee_messages','POST',{trainee:st.name,sender:'trainer',kind:b.p_kind,body:b.p_body,media_bucket:media?'messenger':null,media_path:media?b.p_path:null,duration_s:b.p_kind==='audio'?b.p_duration||0:null,quote:b.p_quote?String(b.p_quote).slice(0,500):null});
+      return{ok:true,message:mgView(rows[0])}}
+    if(fn==='trainee_msg_mark_read'){await sb(q+'&sender=eq.trainee&read_at=is.null',{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({read_at:new Date().toISOString()})});
+      (MG.msgs.get(st.name)||[]).forEach(m=>{if(m.sender==='trainee'&&!m.read_at)m.read_at=new Date().toISOString()});mgCount();return{ok:true}}
+    if(fn==='trainee_msg_folder')return rpcA('admin_msg_folder',{p_trainee_id:st.id});
+    if(fn==='trainee_msg_marks_list'){const r=await rpcA('admin_msg_marks',{p_trainee_id:st.id});if(r&&r.marks)r.marks.forEach(x=>{x.side=mgSwap(x.side)});return r}
+    if(fn==='trainee_msg_mark')return rpcA('admin_msg_mark',{p_trainee_id:st.id,p_message_id:b.p_message_id,p_kind:b.p_kind,p_emoji:b.p_emoji||null,p_text:b.p_text||null});
+    return null}};
+const mgDark=()=>getComputedStyle(document.documentElement).getPropertyValue('--bg').trim().toLowerCase()==='#050506';
+const mgWin=()=>{const f=$('mgframe');return f&&f.contentWindow};
+function mgInit(){
+  const b=$('lbody');b.textContent='';thAdmMsg.cur=null;
+  const mod=window.ThabitBtn&&window.ThabitBtn.messenger;
+  if(!mod){b.innerHTML='<div class="pcard">ملف js/buttons/btn-messenger.js مش متحمّل.</div>';return}
+  const f=document.createElement('iframe');f.id='mgframe';f.title='Messenger';f.setAttribute('allow','microphone; camera; clipboard-write');
+  f.onload=()=>{try{f.contentWindow.postMessage({type:'thabit-theme',theme:mgDark()?'dark':'light'},'*')}catch(e){}};
+  f.srcdoc=mod({IC:{},STR:{en:{},ar:{}}}).srcdoc({admin:true});b.appendChild(f)}
+/* the messenger's own X button closes the page */
+window.addEventListener('message',e=>{if(e.source&&e.source===mgWin()&&e.data&&e.data.type==='thabit-close-page'&&e.data.page==='messenger'&&page==='msg')closePage()});
 /* ===== Tasks box (inside Daily supply) = Training Program buttons -> small "add task" widget; Updates · Pop-up = green New tag on any sidebar button. Layout only, no functionality yet ===== */
 const SBN=[['Home',[['home','Home'],['store','Store'],['feed','Feed'],['messenger','Messenger'],['calendar','Calendar'],['support','Support'],['view','Platform View'],['finance','Finance']]],
 ['Training Program',[['compass','Compass'],['dash','Dashboard'],['ydict','Your Dictionary'],['res','Resources'],['dict','Dictionary'],['mirror','Mirror'],['space','Space'],['library','Library'],['passist','Pronunciation Assistant']]],
@@ -853,6 +850,7 @@ function openPage(p){
   $('lt').textContent=p==='ds'?'Daily supply · '+ST[cur][0]:p==='cal'?'Calendar · '+ST[cur][0]:p==='task'?'Updates · Tasks'+(tkStu()!==null?' · '+ST[cur][0]:''):p==='mo'?'Updates · Monthly obligations':t[1];
   TK.key=null;$('lbody').innerHTML=p==='ds'?dsView():p==='cal'?'<div id="ac_ui"></div>':p==='rep'?'<div id="ib_ui"></div>':p==='sup'?'<div id="sp_ui"></div>':p==='mo'?'<div id="mo_ui"></div>':p==='msg'?'<div class="pcard">جاري التحميل…</div>':p==='ann'?annList():p==='task'?taskView():p==='dash'?(dashReset(),dashView()):'<div class="pcard">'+t[1]+'<br>الشكل الداخلي بتاع الأداة دي هييجي في الخطوة الجاية.</div>';
   if(p==='sup')setTimeout(()=>window.ThabitSupportAdmin?ThabitSupportAdmin.mount($('sp_ui'),{sb,esc}):($('sp_ui').innerHTML='<div class="pcard">ملف js/adminsupport.js مش متحمّل.</div>'),0);
+  $('layer').classList.toggle('mg',p==='msg');
   $('layer').classList.add('on');paintLt();addTab(p);if(p==='ds')dsInit();if(p==='msg')mgInit();if(p==='ds'||p==='task')tkLoad();if(p==='dash')statInit();if(p==='task'||p==='mo')$('lbody').insertAdjacentHTML('afterbegin',utab(p));if(p==='cal')acInit();if(p==='rep')ibInit();if(p==='mo')moLoad();
 }
 function closePage(){if(dsBusy()||(page==='ds'&&!canLeave()))return;D=null;MG.open=null;const was=page;page=null;$('layer').classList.remove('on');OPEN=OPEN.filter(t=>!(t.p===was&&(!NEEDS[was]||t.c===cur)));renderTabs();renderSide()}
@@ -1172,7 +1170,6 @@ $('pov').onclick=e=>{
 $('pop').oninput=e=>{if(e.target.id!=='q')return;const v=e.target.value.trim();$('pop').querySelectorAll('.st').forEach(b=>b.style.display=b.textContent.includes(v)?'':'none')};
 $('back').onclick=()=>{
   if(page==='dash'&&DB.view==='profile'){DB.view='list';DB.msg='';dashPaint();return}
-  if(page==='msg'&&MG.open){MG.open=null;$('lt').textContent='Messenger';$('lbody').innerHTML=mgList();return}
   if(page==='sup'&&window.ThabitSupportAdmin&&ThabitSupportAdmin.back())return;
   if(page==='ann'&&AN.step!=='home'){annSync();annGo(AN.step==='editor'?'pick':'home');return}
   closePage();
@@ -1193,15 +1190,12 @@ $('lbody').onclick=e=>{
   if(e.target.closest('[data-tkpick]')){e.stopPropagation();PICK='task';SUBA=document.querySelector('#side [data-b="ann"]');showSub('pick');return}
   if(e.target.closest('#tk_ui')){tkClick(e);return}
   if(page==='ann'){annClick(e);return}
-  const mc=e.target.closest('[data-mc]');if(mc&&page==='msg'){mgOpen(MG.cells[+mc.dataset.mc].name);return}
-  if(e.target.closest('[data-mgsend]')&&page==='msg'){mgSend();return}
   if(page==='cal'){acClick(e);return}
   if(page==='rep'){ibClick(e);return}
   if(page==='ds'&&D)dsClick(e);
 };
 $('lbody').oninput=e=>{if(page==='rep'){const k=e.target.dataset&&e.target.dataset.ibr;if(k)IB.draft[k]=e.target.value;return}if(page==='dash'&&e.target.id==='dq'){DB.q=e.target.value;dashPaint();return}if(page==='ds'&&D&&!['ds_date','ds_range','ds_rep'].includes(e.target.id)&&!e.target.closest('#tk_ui')){markDirty();if(e.target.type==='time')paintDs()}};
 $('lbody').onchange=e=>{if(e.target.id!=='ds_date'||!D)return;const v=e.target.value;if(!v||!canLeave()){e.target.value=D.date;return}dsInit(v)};
-$('lbody').addEventListener('keydown',e=>{if(e.target.id==='mgin'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();mgSend()}});
 window.addEventListener('beforeunload',e=>{if(D&&(D.dirty||D.busy)){e.preventDefault();e.returnValue=''}});
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('pov').classList.remove('on');side(false)}});
@@ -1210,6 +1204,7 @@ renderAcc();renderSide();if(sess.get())boot();
 </script>
 <script>/* keep the open profile in step after the curriculum window saves */
 window.addEventListener('thabit-path-saved',e=>{const i=ST.findIndex(s=>s[2].id===e.detail.id);if(i<0)return;Object.assign(ST[i][2],{level:e.detail.level,path:e.detail.path});const n=document.getElementById('path_lbl');if(n&&page==='dash'&&DB.prof===i)n.textContent=pathLbl(ST[i][2])});</script>
+<script src="js/buttons/btn-messenger.js"></script>
 <script src="js/thabit-admin.js"></script>
 <script src="js/adminsupport.js"></script>
 <script src="js/pwa.js"></script>
