@@ -282,7 +282,10 @@ if (BADGE_ONLY) {
 #mgrNum.l2{font-size:8px}
 #mgrNum.bump{animation:mgrBump .4s cubic-bezier(.3,1.7,.5,1)}
 @keyframes mgrBump{0%{transform:scale(.4)}100%{transform:scale(1)}}
-body.light-theme #mgrNum{box-shadow:0 0 0 2px #f4f6f9,0 2px 6px rgba(239,68,68,.55)}`;
+body.light-theme #mgrNum{box-shadow:0 0 0 2px #f4f6f9,0 2px 6px rgba(239,68,68,.55)}
+/* v2: readable text in the dark theme (was falling back to black) */
+body:not(.light-theme){color:#ece8df}body:not(.light-theme) .mgr-pop,body:not(.light-theme) .mgr-cell,body:not(.light-theme) .mgr-ch,body:not(.light-theme) .mgr-lw{color:#ece8df}
+body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [class*=bub]{color:#f1efe9}`;
     document.head.appendChild(s);
   })();
   /* ---------- phone layout: no side-by-side panes. The list fills the whole show room; tapping a cell opens the chat full screen ---------- */
