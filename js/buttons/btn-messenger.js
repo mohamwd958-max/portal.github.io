@@ -129,6 +129,10 @@ if (BADGE_ONLY) {
 .mgr-comp{display:flex;align-items:center;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(148,163,184,.14)}
 .mgr-ic{width:40px;height:40px;flex:none;border-radius:50%;border:0;background:rgba(148,163,184,.14);color:inherit;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .mgr-ic:active{transform:scale(.92)}
+.mgr-rec{flex:1;display:flex;align-items:center;gap:10px;height:40px;padding:0 6px;font:600 15px Inter,sans-serif}.mgr-rec[hidden],.mgr-ic[hidden]{display:none}
+.mgr-rec i{color:#ef4444;font-size:10px;animation:mgrBlink 1s infinite}@keyframes mgrBlink{50%{opacity:.2}}
+.mgr-comp.rec .mgr-in,.mgr-comp.rec [data-clip],.mgr-comp.rec [data-send]{display:none}.mgr-comp.rec [data-mic]{background:#ef4444;color:#fff}
+.mgr-img{display:block;max-width:min(240px,60vw);max-height:300px;border-radius:12px;object-fit:cover}
 .mgr-in{flex:1;min-width:0;height:40px;border-radius:20px;border:0;outline:0;padding:0 14px;background:rgba(148,163,184,.22);color:inherit;font:inherit;font-size:14px}
 .mgr-in::placeholder{color:#8696a0}
 .mgr-send{background:rgb(31,182,255);color:#06283d}
@@ -158,7 +162,9 @@ if (BADGE_ONLY) {
         <button type="button" class="mgr-ab"><i class="fa-solid fa-link"></i>${t.link}</button>
         <button type="button" class="mgr-ab"><i class="fa-solid fa-camera"></i>${t.shot}</button>
         <button type="button" class="mgr-ab"><i class="fa-solid fa-video"></i>${t.video}</button></div>
+      <input type="file" accept="image/*" data-file hidden multiple>
       <div class="mgr-comp"><button type="button" class="mgr-ic" data-mic aria-label="record"><i class="fa-solid fa-microphone"></i></button>
+        <span class="mgr-rec" data-rec hidden><i class="fa-solid fa-circle"></i><b>0:00</b></span><button type="button" class="mgr-ic" data-rx hidden aria-label="cancel"><i class="fa-solid fa-trash"></i></button>
         <textarea class="mgr-in" data-in rows="1" dir="auto" placeholder="${t.ph}" enterkeyhint="enter" autocomplete="off" autocapitalize="sentences"></textarea>
         <button type="button" class="mgr-ic mgr-send" data-send hidden aria-label="send"><i class="fa-solid fa-paper-plane"></i></button>
         <button type="button" class="mgr-ic" data-clip aria-label="attach"><i class="fa-solid fa-paperclip"></i></button></div>
@@ -173,8 +179,14 @@ if (BADGE_ONLY) {
     q('[data-x]').onclick = () => askClose();
     q('[data-back]').onclick = () => { M.nested = false; setView('list'); };   /* phone: chat -> the list */
     q('[data-clip]').onclick = () => { el.att.hidden = !el.att.hidden; };
-    el.att.querySelectorAll('.mgr-ab').forEach(b => b.onclick = () => { el.att.hidden = true; });   /* look only */
-    q('[data-mic]').onclick = () => { };                                                           /* look only */
+    el.comp = q('.mgr-comp'); el.mic = q('[data-mic]'); el.rec = q('[data-rec]'); el.rx = q('[data-rx]'); el.file = q('[data-file]');
+    { const ab = el.att.querySelectorAll('.mgr-ab');   /* photo, link, screenshot, video */
+      ab[0].onclick = ab[2].onclick = () => { el.att.hidden = true; if (!VIEW) el.file.click(); };
+      ab[1].onclick = () => { el.att.hidden = true; mLinkAsk(); };
+      ab[3].hidden = true; }                                                                      /* video: not supported by the server yet */
+    el.file.onchange = () => { const fs = [...el.file.files]; el.file.value = ''; fs.forEach(f => mPhoto(f)); };
+    el.mic.onclick = () => { if (RC.rec && RC.rec.state !== 'inactive') recStop(false); else recStart(); };   /* tap = start, tap again = send */
+    el.rx.onclick = () => recStop(true);
     q('[data-qx]').onclick = () => setQuote('');
     el.in.addEventListener('input', () => { el.send.hidden = !el.in.value.trim(); mDraftSet(el.in.value); fitIn(); });
     el.in.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && !e.shiftKey && !matchMedia('(pointer:coarse)').matches) { e.preventDefault(); sendMsg(); } });   /* phone keyboard: Enter = a new line (hold = more lines), the send button sends. Computer: Enter sends, Shift+Enter = new line */
@@ -327,7 +339,7 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
   function mDots(m) {
     let st, n = 2;
     if (m._st === 'fail') { st = 'red'; n = 1; }
-    else if (m._st === 'pending') { const old = Date.now() - new Date(m.created_at).getTime() > 1500; st = old ? 'red' : 'gray'; n = 1; }
+    else if (m._st === 'pending') { const old = !m._up && Date.now() - new Date(m.created_at).getTime() > 1500; st = old ? 'red' : 'gray'; n = 1; }
     else if (m.read_at) st = 'green';
     else { st = 'gray'; if (!(m.delivered_at || M.peerOnline)) n = 1; }   /* saved, but the other side has not opened the app: one dot */
     return '<span class="mgr-dots ' + st + '">' + (n === 1 ? '<i></i>' : '<i></i><i></i>') + '</span>';
@@ -478,7 +490,8 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
     b.className = 'mgr-b' + (mine ? '' : ' in') + (mine && m.read_at ? ' seen' : ''); b.dataset.id = m.id;
     if (m.quote) { const qq = document.createElement('div'); qq.className = 'mgr-q'; qq.dir = 'auto'; qq.textContent = m.quote; b.appendChild(qq); }
     const tx = document.createElement('div'); tx.className = 'mgr-t'; tx.dir = 'auto';
-    if (m.kind === 'audio' && /^https?:\/\//i.test(m.url || '')) tx.appendChild(auPlayer(m));
+    if (m.kind === 'audio' && /^(https?|blob):/i.test(m.url || '')) tx.appendChild(auPlayer(m));
+    else if (m.kind === 'image' && /^(https?|blob):/i.test(m.url || '')) { const a = document.createElement('a'); a.href = m.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; const im = document.createElement('img'); im.className = 'mgr-img'; im.loading = 'lazy'; im.alt = t.photo; im.src = m.url; a.appendChild(im); tx.appendChild(a); }
     else if (m.kind === 'link' || m.kind === 'audio' || m.kind === 'image') {
       const u = m.kind === 'link' ? m.body : m.url;
       if (/^https?:\/\//i.test(u || '')) { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = m.kind === 'link' ? u : (m.kind === 'audio' ? t.voice : t.photo); tx.appendChild(a); }
@@ -587,7 +600,9 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
     M.quote = s || ''; el.quote.hidden = !M.quote; el.quote.querySelector('span').textContent = M.quote;
   }
   async function mPost(tmp) {
-    const r = await rpc('trainee_msg_send', { p_token: tok(), p_kind: 'text', p_body: tmp.body, p_quote: tmp.quote || null }).catch(() => null);
+    const media = tmp.kind === 'audio' || tmp.kind === 'image';
+    if (media && !tmp.path && tmp.blob) { tmp._up = true; try { tmp.path = await mUpload(tmp.blob, tmp.ext); } catch (e) { tmp.path = null; } tmp._up = false; }
+    const r = media && !tmp.path ? null : await rpc('trainee_msg_send', { p_token: tok(), p_kind: tmp.kind || 'text', p_body: media ? null : tmp.body, p_path: media ? tmp.path : null, p_duration: tmp.dur || null, p_quote: tmp.quote || null }).catch(() => null);
     const i = M.msgs.indexOf(tmp);
     if (r && r.ok && r.message) { if (i >= 0) M.msgs.splice(i, 1); if (!M.msgs.some(x => x.id === r.message.id)) M.msgs.push(r.message); }
     else { tmp._st = 'fail'; itToast(MXT().fail); }          /* stays in the chat with a red dot; tap it to send again */
@@ -600,6 +615,72 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
     M.msgs.push(tmp); el.in.value = ''; el.send.hidden = true; mDraftSet(''); fitIn(); setQuote(''); M.loaded = false; mRenderAll();
     setTimeout(() => { if (tmp._st === 'pending') mRender(); }, 1600);   /* still not sent after 1.6s -> the dot turns red */
     mPost(tmp);
+  }
+  /* ---------- attachments: voice notes, photos and links. Files go to storage bucket messenger/<student folder>/, the message row to trainee_messages (counted in the student's storage) ---------- */
+  let FOLDER = null;
+  const RT = () => ({ en: { deny: 'Allow the microphone to record', big: 'File is too big (max 20 MB)', bad: 'That link is not valid' }, ar: { deny: 'اسمح بالميكروفون عشان تسجّل', big: 'الملف كبير (أقصى حاجة 20 ميجا)', bad: 'اللينك ده مش صح' }, eg: { deny: 'اسمح للمايك عشان تسجّل', big: 'الملف كبير (أقصى حاجة 20 ميجا)', bad: 'اللينك ده مش مظبوط' } }[(typeof lang === 'string' && lang) || 'en'] || {});
+  async function mFolder() { if (FOLDER) return FOLDER; const r = await rpc('trainee_msg_folder', { p_token: tok() }).catch(() => null); if (typeof r === 'string' && /^[0-9a-f]{32}$/.test(r)) FOLDER = r; return FOLDER; }
+  async function mUpload(blob, ext) {
+    const f = await mFolder(); if (!f) throw new Error('auth');
+    const path = f + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+    const r = await fetch(`${SB}/storage/v1/object/messenger/${path}`, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': blob.type || 'application/octet-stream', 'x-upsert': 'false' }, body: blob });
+    if (!r.ok) throw new Error('upload'); return path;
+  }
+  function mSendMedia(kind, extra) {
+    if (VIEW) return;
+    const tmp = Object.assign({ id: 't' + Date.now() + Math.random().toString(36).slice(2, 6), sender: 'trainee', kind, quote: M.quote || null, created_at: new Date().toISOString(), _st: 'pending' }, extra);
+    M.msgs.push(tmp); setQuote(''); M.loaded = false; mRenderAll(); el.list.scrollTop = el.list.scrollHeight;
+    setTimeout(() => { if (tmp._st === 'pending') mRender(); }, 1600);
+    mPost(tmp);
+  }
+  /* photos: big ones are shrunk to 1600px JPEG first so they load fast and take less storage */
+  function mShrink(file) {
+    return new Promise(res => {
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 600 * 1024) return res(file);
+      const u = URL.createObjectURL(file), im = new Image();
+      im.onload = () => { const k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => res(b && b.size < file.size ? b : file), 'image/jpeg', 0.85); };
+      im.onerror = () => { URL.revokeObjectURL(u); res(file); }; im.src = u;
+    });
+  }
+  async function mPhoto(file) {
+    if (!file || !/^image\//.test(file.type)) return;
+    if (file.size > 20 * 1024 * 1024) { itToast(RT().big); return; }
+    const b = await mShrink(file), ext = b.type === 'image/jpeg' ? 'jpg' : (b.type.split('/')[1] || 'img').replace(/[^a-z0-9]/g, '').slice(0, 5) || 'img';
+    mSendMedia('image', { blob: b, ext, url: URL.createObjectURL(b) });
+  }
+  function mLinkAsk() {
+    if (VIEW) return;
+    const typed = el.in.value.trim(); let v = /^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(typed) ? typed : prompt(T().link, 'https://');
+    if (v == null) return; v = v.trim(); if (!v || v === 'https://') return;
+    if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
+    try { const u = new URL(v); if (!/\./.test(u.hostname)) throw 0; } catch (e) { itToast(RT().bad); return; }
+    if (typed && (v === typed || v === 'https://' + typed)) { el.in.value = ''; el.send.hidden = true; mDraftSet(''); fitIn(); }
+    mSendMedia('link', { body: v.slice(0, 4000) });
+  }
+  /* voice notes: tap the mic to start, tap it again (now a send arrow) to send, the trash cancels. 10 minutes at most */
+  const RC = { rec: null, chunks: [], t0: 0, timer: null, cancel: false };
+  async function recStart() {
+    if (VIEW) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { itToast(RT().deny); return; }
+    let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch (e) { itToast(RT().deny); return; }
+    const mt = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus'].find(x => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(x)) || '';
+    let r; try { r = new MediaRecorder(st, mt ? { mimeType: mt, audioBitsPerSecond: 32000 } : undefined); } catch (e) { st.getTracks().forEach(x => x.stop()); itToast(RT().deny); return; }
+    RC.rec = r; RC.chunks = []; RC.cancel = false; RC.t0 = Date.now();
+    r.ondataavailable = e => { if (e.data && e.data.size) RC.chunks.push(e.data); };
+    r.onstop = () => {
+      st.getTracks().forEach(x => x.stop()); const dur = Math.round((Date.now() - RC.t0) / 1000); recUi(false);
+      if (RC.cancel || !RC.chunks.length || dur < 1) return;
+      const type = (r.mimeType || mt || 'audio/webm').split(';')[0], blob = new Blob(RC.chunks, { type });
+      mSendMedia('audio', { blob, ext: /mp4/.test(type) ? 'm4a' : /ogg/.test(type) ? 'ogg' : 'webm', dur, url: URL.createObjectURL(blob) });
+    };
+    r.start(250); recUi(true);
+  }
+  function recStop(cancel) { if (!RC.rec || RC.rec.state === 'inactive') return; RC.cancel = !!cancel; RC.rec.stop(); }
+  function recUi(on) {
+    el.comp.classList.toggle('rec', on); el.rec.hidden = !on; el.rx.hidden = !on;
+    el.mic.innerHTML = on ? '<i class="fa-solid fa-paper-plane"></i>' : '<i class="fa-solid fa-microphone"></i>';
+    clearInterval(RC.timer);
+    if (on) { const tick = () => { const s = (Date.now() - RC.t0) / 1000; el.rec.querySelector('b').textContent = auFmt(s); if (s >= 600) recStop(false); }; tick(); RC.timer = setInterval(tick, 250); }
   }
   function openMessenger(quote) { build(); M.nested = quote !== undefined; if (quote !== undefined) M.view = 'chat'; setMode('open'); if (quote !== undefined) setQuote(quote); }   /* Reply goes straight into the chat with the quote */
   window.thMessenger = {
