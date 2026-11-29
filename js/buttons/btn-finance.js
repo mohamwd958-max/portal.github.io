@@ -8,7 +8,7 @@
   window.ThabitBtn.finance = function (ctx) {
     const ICON = '<path d="M4 7a2 2 0 0 1 2-2h11v3"/><path d="M4 7v10a2 2 0 0 0 2 2h12.5a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 18.5 8H6a2 2 0 0 1-2-1z"/><circle cx="16.2" cy="13.5" r="1.1" fill="currentColor"/>';
     ctx.IC.finance = ICON;
-    ctx.STR.en.i_finance = 'Finance'; ctx.STR.ar.i_finance = '\u0643\u062A\u0645\u0646\u064E\u0651\u0635';
+    ctx.STR.en.i_finance = 'Finance'; ctx.STR.ar.i_finance = '\u0627\u0644\u0643\u062A\u0645\u0646\u064E\u0651\u0635';
     const button = '<button type="button" class="sdi st sup lbl" data-k="finance"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON + '</svg><span data-t="i_finance"></span></button>';
 
     const URL_ = 'https://vkfexceitwjmxncwceqb.supabase.co';

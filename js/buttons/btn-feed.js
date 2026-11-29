@@ -352,13 +352,26 @@ body.light-theme .fmenu{background:rgba(255,255,255,.98);border-color:rgba(15,23
 .fmenu button:hover{background:rgba(148,163,184,.18)}
 .fmenu button.on{background:rgba(45,212,191,.16)}
 .fmenu button i{width:16px;text-align:center;opacity:.8}
-@media (max-width:820px) and (pointer:coarse),(max-width:560px){#feedPage{max-width:none;padding:10px 8px calc(30px + env(safe-area-inset-bottom))}}`;
+@media (max-width:820px) and (pointer:coarse),(max-width:560px){#feedPage{max-width:none;padding:10px 8px calc(30px + env(safe-area-inset-bottom))}}
+/* v2: the funnel lives in the app (round button under the menu button); this menu opens right under it and stays open until a tap outside */
+.fhead{position:relative;height:0;margin:0}
+.fbtn{position:absolute;visibility:hidden;width:0;height:0}
+.fmenu{top:2px;left:4px}
+.pcs{display:flex;flex-direction:column;gap:14px}
+.pc.nf .nfh{gap:18px;min-height:52px}
+.pc.nf .nfm{flex:1;min-width:0}
+.pc.nf .nfc,.pc.nf .nft2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc.nf .nft2{margin-top:5px}
+.pc.nf.unread{background:rgba(59,130,246,.17)!important;border-color:rgba(96,165,250,.38)!important}
+body.light-theme .pc.nf.unread{background:rgba(59,130,246,.1)!important;border-color:rgba(59,130,246,.3)!important}`;
   document.head.appendChild(st);
   document.body.innerHTML = '<main id="feedPage"><div class="fhead"><div class="fflt"><button type="button" class="fbtn" id="fFilter" aria-haspopup="true" aria-expanded="false"><i class="fa-solid fa-filter"></i></button><div class="fmenu" id="fMenu" hidden></div></div></div><div class="pcs" id="feedList"></div><div id="feedEmpty" hidden></div></main>';
   const fb = $('fFilter'), fm = $('fMenu');
   const fClose = () => { fm.hidden = true; fb.setAttribute('aria-expanded', 'false'); };
   fb.onclick = e => { e.stopPropagation(); const open = fm.hidden; fm.hidden = !open; fb.setAttribute('aria-expanded', String(open)); };
-  fm.addEventListener('click', e => { const x = e.target.closest('[data-f]'); if (!x) return; FILTER = x.dataset.f; fClose(); paint(); });
+  fm.addEventListener('click', e => { e.stopPropagation(); const x = e.target.closest('[data-f]'); if (!x) return; FILTER = x.dataset.f; paint(); fm.hidden = false; try { parent.postMessage({ type: 'thabit-tool-on', key: 'feed', on: FILTER !== 'all' }, '*'); } catch (er) { } });
+  window.feedFilterToggle = () => fb.click(); window.feedFilterClose = fClose;
+  document.getElementById('feedList').addEventListener('scroll', fClose, { passive: true }); window.addEventListener('scroll', () => { if (!fm.hidden) fClose(); }, { passive: true });
   document.addEventListener('click', e => { if (!fm.hidden && !e.target.closest('.fflt')) fClose(); });
   paint();
 }

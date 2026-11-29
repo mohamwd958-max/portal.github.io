@@ -12,10 +12,10 @@
   function day(s) { var d = s ? new Date(s + 'T12:00:00') : new Date(); return d.toLocaleDateString(isAr() ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
   function levels() { return (data && data.levels && data.levels.length ? data.levels : DEF.levels); }
   /* Until the database part is applied, fall back to the level already on the profile (Wood by default) */
-  function fallback() { var p = window.thProfile || {}; return { level: p.level || 'wood', percent: null, since: null, history: [], current: [], skills: p.skills || {} }; }
+  function fallback() { var p = window.thProfile || {}; return { level: p.level || null, percent: null, since: null, history: [], current: [], skills: p.skills || {} }; }
   function load() {
     var f = window.thPath ? window.thPath() : Promise.reject();
-    return f.then(function (r) { if (!r || !r.level) throw 0; data = r; return r; }).catch(function () { data = fallback(); return data; });
+    return f.then(function (r) { if (!r) throw 0; var p = window.thProfile || {}; if (p.level) r.level = p.level; if (p.skills && typeof p.skills === 'object') r.skills = p.skills; if (!r.level) throw 0; data = r; return r; }).catch(function () { data = fallback(); return data; });
   }
   function css() {
     var r = root(); if (!r || r.getElementById('thPathCss')) return;
@@ -57,6 +57,8 @@
       '.tp-card h3{margin:0 0 12px;text-align:center}',
       '.tp-it{display:flex;gap:10px;padding:10px;border-radius:14px;border:1px solid transparent}.tp-it.on{border-color:var(--c);background:rgba(255,255,255,.05)}',
       '.tp-it>i{flex:0 0 12px;height:12px;margin-top:6px;border-radius:50%;background:var(--c)}.tp-it span{display:block;font-size:.8rem;opacity:.72;line-height:1.7}',
+      '.tp-line:before{background:#fff!important;opacity:.85!important}.tp-dot{background:#fff!important;color:#000!important}.tp-now .tp-dot{outline-color:#fff!important}.tp-st.is-doing .tp-dot,.tp-st.is-gone .tp-dot{background:#000!important;border-color:#fff!important}.tp-fut .tp-line:before{opacity:.3!important}',
+      '.tp-it.has-ic>i{flex:0 0 30px!important;width:30px!important;height:30px!important;margin-top:0!important;background:none!important;box-shadow:none!important;display:grid;place-items:center;flex:none}.tp-it.has-ic>i svg{width:30px;height:30px}',
       '.tp-x{display:block;margin:12px auto 0;padding:6px 22px;border-radius:99px;border:1px solid rgba(255,255,255,.2);background:none;color:inherit;cursor:pointer}'
     ].join('');
     r.appendChild(s);
@@ -73,11 +75,11 @@
       function esc(e) { if (e.key === 'Escape') close(); }
       function card(title) { var c = el('div', 'tp-card'); c.appendChild(el('h3', '', title)); ov.appendChild(c); return c; }
       var a = card(T('المستويات', 'Levels'));
-      levels().forEach(function (l) { var on = l.key === data.level; a.appendChild(item(COL[l.key] || '#999', l.name[lang] + (on ? T(' · إنت هنا', ' · you are here') : ''), l.desc[lang], on)); });
+      var IC = window.thLvIcon || [], KEYS = ['wood', 'bronze', 'gold', 'diamond'];
+      levels().forEach(function (l) { var on = l.key === data.level, it = item(COL[l.key] || '#999', l.name[lang] + (on ? T(' · إنت هنا', ' · you are here') : ''), l.desc[lang], on), ic = IC[KEYS.indexOf(l.key)]; if (ic) { it.classList.add('has-ic'); it.firstChild.innerHTML = ic; } a.appendChild(it); });
       var note = (window.thProfile || {}).level_note; if (note) a.appendChild(el('p', 'tp-sub', note));
-      var b = card(T('المهارات', 'Skills')), sk = data.skills || (window.thProfile || {}).skills || {}, have = Object.keys(SK).filter(function (k) { return Object.prototype.hasOwnProperty.call(sk, k); });
-      have.forEach(function (k) { b.appendChild(item('#a78bfa', SK[k][isAr() ? 0 : 1], sk[k])); });
-      if (!have.length) b.appendChild(el('p', 'tp-sub', T('لسه المدرب مسجلش مهارات.', 'No skills recorded yet.')));
+      var sk = (window.thProfile || {}).skills || data.skills || {}, have = Object.keys(SK).filter(function (k) { return Object.prototype.hasOwnProperty.call(sk, k); }), b = a;
+      if (have.length) { b = card(T('المهارات', 'Skills')); have.forEach(function (k) { b.appendChild(item('#a78bfa', SK[k][isAr() ? 0 : 1], sk[k])); }); }
       var x = el('button', 'tp-x', T('إغلاق', 'Close')); x.type = 'button'; x.onclick = close; b.appendChild(x);
       ov.onclick = function (e) { if (e.target === ov) close(); }; document.addEventListener('keydown', esc); W.appendChild(ov);
     });
@@ -94,6 +96,7 @@
   }
   var PACE = { slow: ['محتاجين نزوّد الخطوة شوية', 'Let’s pick up the pace', 1], steady: ['ماشي بمعدل كويس', 'You are on a good pace', 2], fast: ['ماشي بسرعة حلوة', 'You are moving fast', 3] };
   function draw(box) {
+    if (!data.level) { box.textContent = ''; var em = el('div', 'tp-hero'); em.style.paddingTop = '30vh'; em.appendChild(el('p', '', T('لسه المدرب ماحددش مستواك.', 'Your trainer has not set your level yet.'))); box.appendChild(em); return; }
     var lang = isAr() ? 'ar' : 'en', all = levels(), at = Math.max(0, all.map(function (l) { return l.key; }).indexOf(data.level)), cur = all[at], color = COL[cur.key];
     var pc = data.percent == null ? null : Math.max(0, Math.min(100, Math.round(data.percent)));
     box.textContent = ''; box.style.setProperty('--c', color);
