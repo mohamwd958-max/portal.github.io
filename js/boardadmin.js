@@ -7,7 +7,7 @@
   if (window.top !== window.self) return;   /* جوه iframe اللوحة: مفيش أدمن هنا */
   const Q = new URLSearchParams(location.search);
   const SESSION_KEY = 'thabit_admin_session';
-  const hasSession = () => { try { const x = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); return !!(x && x.refresh_token); } catch { return false; } };
+  const hasSession = () => { try { const x = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); return !!(x && x.refresh_token && x.until * 1000 > Date.now()); } catch { return false; } };
   /* EMBED: لو الصفحة هي adminpanel.html نفسها (الأدمن موجود فيها أصلًا)، بنحمّل اللوحة جواها */
   const EMBED = !!document.getElementById('adminModalOverlay');
   if (!EMBED && !Q.has('admin') && !hasSession()) return;

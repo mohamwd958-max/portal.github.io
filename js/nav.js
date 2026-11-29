@@ -14,6 +14,8 @@
   var LANDING = 'landing.html', HOME = 'index.html';
   function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { } return null; }
   function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  /* the admin is treated like a trainee: reopening the app goes straight to the panel until the 48 hours end */
+  function adminIn() { try { var a = JSON.parse(ls('thabit_admin_session') || 'null'); return !!(a && a.until * 1000 > Date.now()); } catch (e) { return false; } }
   function loggedIn() {
     if (ls('thabit_trainee_token')) return true;
     try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/staff/i.test(k) && /(session|token)/i.test(k) && localStorage.getItem(k)) return true; } } catch (e) { }
@@ -40,6 +42,7 @@
   function guard() {
     var li = loggedIn(), guest = ss('thGuestSession') === '1';
     if (page === 'landing') {
+      if (adminIn()) { location.replace('adminpanel.html'); return; }   /* the panel never sends back here by itself, so no loop */
       /* only a trainee token leaves the landing here (index.html can route it). A leftover staff key used to send landing <-> index forever;
          a real admin / trainer session is checked against the server by portal.js (resumeSession) and goes to its own page from there. */
       if (ls('thabit_trainee_token')) { location.replace(HOME); return; }

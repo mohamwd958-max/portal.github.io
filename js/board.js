@@ -909,7 +909,7 @@ const mainId = () => (cloud && cloud.mainId) || CLOUD_MAIN;
 let saveT, camT, unsaved = false, failed = false, loadSeq = 0;
 const jobs = new Map();
 let pumping = false;
-const hasAdminSession = () => { try { const x = JSON.parse(sessionStorage.getItem('thabit_admin_session') || 'null'); return !!(x && x.refresh_token); } catch { return false; } };
+const hasAdminSession = () => { try { const x = JSON.parse(localStorage.getItem('thabit_admin_session') || 'null'); return !!(x && x.refresh_token && x.until * 1000 > Date.now()); } catch { return false; } };
 
 function dirty(camOnly) {
   if (!cur) return;

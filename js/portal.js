@@ -246,6 +246,8 @@ function saveStaffSession(j, role) {
         refresh_token: j.refresh_token,
         expires_at: Math.floor(expiresAtMs / 1000)
     };
+    /* the admin stays signed in for 48 hours, even after closing the app */
+    if (role === 'admin') { sess.until = Math.floor(Date.now() / 1000) + 48 * 3600; try { localStorage.setItem(STAFF_SESSION_KEYS.admin, JSON.stringify(sess)); } catch (e) {} return; }
     try { sessionStorage.setItem(STAFF_SESSION_KEYS[role], JSON.stringify(sess)); } catch (e) {}
 }
 
@@ -274,7 +276,11 @@ async function resumeSession() {
             try { sessionStorage.removeItem('thResumeHops'); } catch (e) {}
             return;
         }
-        for (const role of ['admin', 'trainer']) {
+        /* a saved admin session goes straight to the panel; the panel renews it or asks for the password */
+        let a = null;
+        try { a = JSON.parse(localStorage.getItem(STAFF_SESSION_KEYS.admin) || 'null'); } catch (e) {}
+        if (a && a.until * 1000 > Date.now()) { if (await goIfExists(ROLE_ROUTES.admin)) return; }
+        for (const role of ['trainer']) {
             let s = null;
             try { s = JSON.parse(sessionStorage.getItem(STAFF_SESSION_KEYS[role]) || 'null'); } catch (e) {}
             if (s && s.access && s.exp > Date.now() + 30000) {
@@ -404,9 +410,10 @@ window.addEventListener('load', () => {
     });
     hooks.forEach(function(f){try{f()}catch(e){}});
   }
-  function sess(){try{return JSON.parse(sessionStorage.getItem(SESSKEY)||"null")}catch(e){return null}}
-  function setSess(x){try{if(x)sessionStorage.setItem(SESSKEY,JSON.stringify(x));else sessionStorage.removeItem(SESSKEY)}catch(e){}}
-  function keep(j){setSess({access:j.access_token,refresh:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000})}
+  function rawSess(){try{return JSON.parse(localStorage.getItem(SESSKEY)||"null")}catch(e){return null}}
+  function sess(){var s=rawSess();return s&&s.until*1000>Date.now()?s:null}
+  function setSess(x){try{if(x){var o=rawSess();x.until=(o&&o.until)||Math.floor(Date.now()/1000)+172800;localStorage.setItem(SESSKEY,JSON.stringify(x))}else localStorage.removeItem(SESSKEY)}catch(e){}}
+  function keep(j){var e=Date.now()+(j.expires_in||3600)*1000;setSess({access:j.access_token,refresh:j.refresh_token,exp:e,access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Math.floor(e/1000)})}
   function ensure(){
     var x=sess();if(!x)return Promise.resolve(null);
     if(x.exp>Date.now()+30000)return Promise.resolve(x.access);

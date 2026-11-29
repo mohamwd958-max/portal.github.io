@@ -169,21 +169,31 @@ const SB_URL='https://vkfexceitwjmxncwceqb.supabase.co',SB_KEY='eyJhbGciOiJIUzI1
 const ctx={email:'',uid:'',role:'—'};let ST=[],GROUPS=[];
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nowS=()=>Math.floor(Date.now()/1000);
-const sess={get(){try{return JSON.parse(sessionStorage.getItem(SKEY)||'null')}catch(e){return null}},
-  set(s){try{sessionStorage.setItem(SKEY,JSON.stringify({access_token:s.access_token,refresh_token:s.refresh_token,expires_at:s.expires_at||nowS()+(s.expires_in||3600)}))}catch(e){}},
-  clear(){try{sessionStorage.removeItem(SKEY)}catch(e){}}};
+/* admin stays signed in for 48 hours from typing the password, even after closing the app */
+const SESS_MAX=48*3600;
+const sess={raw(){try{return JSON.parse(localStorage.getItem(SKEY)||'null')}catch(e){return null}},
+  get(){const s=sess.raw();if(s&&!(s.until>nowS())){sess.clear();return null}return s},
+  set(s){const old=sess.raw(),exp=s.expires_at||nowS()+(s.expires_in||3600);try{localStorage.setItem(SKEY,JSON.stringify({access_token:s.access_token,refresh_token:s.refresh_token,expires_at:exp,access:s.access_token,refresh:s.refresh_token,exp:exp*1000,until:(old&&old.until)||nowS()+SESS_MAX}))}catch(e){}},
+  clear(){try{localStorage.removeItem(SKEY);sessionStorage.removeItem(SKEY)}catch(e){}}};
 const connTxt=()=>ctx.ok===false?'● Connection problem':'● Connected';
 const dot=ok=>{ctx.ok=ok;const e=document.getElementById('conn');if(e)e.textContent=connTxt()};
 async function auth(grant,body){
   const r=await fetch(SB_URL+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
-  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error_description||j.msg||j.message||'Login failed');return j}
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error_description||j.msg||j.message||'Login failed'),{status:r.status});return j}
+let refreshing=null;
+async function renew(old){
+  try{const j=await auth('refresh_token',{refresh_token:old});if(sess.get())sess.set(j)}
+  catch(e){const now=sess.get();if(now&&now.refresh_token!==old)return;
+    /* sign out only when the server refuses; a weak connection keeps the session */
+    if(e.status>=400&&e.status<500&&e.status!==429)sess.clear()}}
 async function token(){
   let s=sess.get();if(!s)return null;
-  if(s.expires_at-nowS()<120){try{sess.set(await auth('refresh_token',{refresh_token:s.refresh_token}))}catch(e){sess.clear();return null}s=sess.get()}
+  if(s.expires_at-nowS()<120){if(!refreshing)refreshing=renew(s.refresh_token).finally(()=>{refreshing=null});await refreshing;s=sess.get();
+    if(!s||s.expires_at<=nowS())return null}
   return s.access_token}
 function showLogin(m){$('login').classList.add('on');$('lgerr').textContent=m||''}
 async function sb(path,opt){
-  const t=await token();if(!t){showLogin('Session ended — sign in again');throw new Error('No session')}
+  const t=await token();if(!t){if(sess.get())throw new Error('Connection problem');showLogin('Session ended — sign in again');throw new Error('No session')}
   const r=await fetch(SB_URL+'/rest/v1/'+path,Object.assign({},opt,{headers:Object.assign({apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'},(opt&&opt.headers)||{})}));
   dot(r.ok);if(r.status===401){sess.clear();showLogin('Session expired — sign in again')}
   if(!r.ok)throw new Error((await r.text()).slice(0,160));return r}
@@ -209,7 +219,7 @@ async function loadStudents(){
   ST=st.map(x=>[String(x[1].trainee||x[1].name||'?'),GROUPS.findIndex(g=>g[0]===x[0]),x[1],nt(val(x[1],'attendance_type'))])}
 async function boot(){
   try{
-    const t=await token();if(!t){showLogin('');return}
+    const t=await token();if(!t){showLogin(sess.get()?'مفيش اتصال بالنت. اقفل التطبيق وافتحه تاني لمّا النت يرجع.':'');return}
     const c=JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));ctx.uid=c.sub;ctx.email=c.email||'';
     $('login').classList.remove('on');
     await loadStudents();cur=null;renderAcc();
@@ -226,7 +236,7 @@ async function logout(){
 $('lgo').onclick=async()=>{
   const e=$('lge').value.trim(),p=$('lgp').value;if(!e||!p){$('lgerr').textContent='Enter email and password';return}
   $('lgo').disabled=true;
-  try{sess.set(await auth('password',{email:e,password:p}));$('lgp').value='';$('lgerr').textContent='';await boot()}catch(x){$('lgerr').textContent=x.message}
+  try{const j=await auth('password',{email:e,password:p});sess.clear();sess.set(j);$('lgp').value='';$('lgerr').textContent='';await boot()}catch(x){$('lgerr').textContent=x.message}
   $('lgo').disabled=false};
 ['lge','lgp'].forEach(id=>{$(id).onkeydown=e=>{if(e.key==='Enter')$('lgo').click()}});
 let cur=null,page=null;
