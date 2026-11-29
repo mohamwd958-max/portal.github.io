@@ -107,7 +107,10 @@ setTimeout(libSync, 1500);
   const LIB = ['sPhotos', 'sAudio', 'sPass', 'sLinks'];
 let libI = 0, libCols = 3;
 const libPages = () => thx.R.querySelector('.lpages');
-function libGo(i) { const p = libPages(); if (p) p.scrollTo({ left: (thx.W.dir === 'rtl' ? -1 : 1) * i * p.clientWidth, behavior: 'smooth' }); }
+/* while a tapped section is sliding into place, the pages passed on the way must not steal the highlight */
+let libTo = null, libToT = null;
+const libFree = () => { libTo = null; clearTimeout(libToT); };
+function libGo(i) { const p = libPages(); if (p) { libTo = i; clearTimeout(libToT); libToT = setTimeout(libFree, 1200); } if (p) p.scrollTo({ left: (thx.W.dir === 'rtl' ? -1 : 1) * i * p.clientWidth, behavior: 'smooth' }); }
 let libUrls = [];
 function libAud(s) { return (s.parts || []).map(p => { const u = URL.createObjectURL(p); libUrls.push(u); return '<audio controls preload="none" src="' + u + '"></audio>'; }).join(''); }
 /* ---- messenger photos / links are read straight from the messages: nothing extra is stored. "Remove" only hides one from the library, on this device ---- */
@@ -147,7 +150,9 @@ function renderLib(b) {
       '<section class="lpg lpl"><div class="lpb"></div></section></div></div>';
     const pg = libPages();
     pg.scrollTo({ left: (thx.W.dir === 'rtl' ? -1 : 1) * libI * pg.clientWidth, behavior: 'instant' });
-    pg.addEventListener('scroll', () => { const i = Math.round(Math.abs(pg.scrollLeft) / (pg.clientWidth || 1)); if (i !== libI && i >= 0 && i < LIB.length) { libI = i; thx.crumb(); } }, { passive: true });
+    libFree();
+    ['pointerdown', 'touchstart', 'wheel'].forEach(ev => pg.addEventListener(ev, libFree, { passive: true }));   /* a finger on the pages takes over at once */
+    pg.addEventListener('scroll', () => { const at = Math.abs(pg.scrollLeft) / (pg.clientWidth || 1); if (libTo !== null) { if (Math.abs(at - libTo) < 0.02) libFree(); return; } const i = Math.round(at); if (i !== libI && i >= 0 && i < LIB.length) { libI = i; thx.crumb(); } }, { passive: true });
     /* photos: task photos (kept on this device) | messenger photos (sent or received, newest day first) */
     const ph = b.querySelector('.lph'), phB = ph.querySelector('.lpb'), lkB = b.querySelector('.lpl .lpb');
     let phK = 'task';

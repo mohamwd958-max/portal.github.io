@@ -1287,8 +1287,14 @@ function THApp(cfg) {
     try { $('ltitle').style.visibility = cur === 'home' ? 'hidden' : ''; } catch (e) { }
     if (cur && cur !== 'home' && !isMaint(cur)) h += '<span class="cn">' + esc(STR[L]['i_' + cur]) + '</span>';
     if (cur === 'library' && !isMaint(cur)) h += '<span class="sl"></span>' + MOD.library.LIB.map((k, i) => '<button type="button" class="cp' + (i === MOD.library.libI ? ' on' : '') + '" data-i="' + i + '">' + T[k] + '</button>').join('');
-    cr.innerHTML = h + '</div></div>';
-    const on = cr.querySelector('.cp.on'); if (on) { try { on.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } catch (e) { } }
+    h += '</div></div>';
+    /* only the highlight changed: keep the same buttons, so the row does not jump back and the size change animates */
+    const sig = h.replace(/ class="cp on"/g, ' class="cp"');
+    if (cr.dataset.sig === sig) cr.querySelectorAll('.cp').forEach(b => b.classList.toggle('on', +b.dataset.i === MOD.library.libI));
+    else { cr.innerHTML = h; cr.dataset.sig = sig; }
+    /* centre the chosen name inside its own row only (after the size animation too) */
+    const mid = () => { const row = cr.querySelector('.cw'), on = cr.querySelector('.cp.on'); if (!row || !on) return; const a = on.getBoundingClientRect(), b = row.getBoundingClientRect(); row.scrollBy({ left: (a.left + a.width / 2) - (b.left + b.width / 2), behavior: 'smooth' }); };
+    mid(); clearTimeout(crumb.t); crumb.t = setTimeout(mid, 380);
   }
 
   /* ---- v8: one shape that is both the sun and the moon (the moon's outer edge IS part of the sun's circle), Arabic ع centred ---- */
