@@ -110,31 +110,39 @@ fieldset{border:0;padding:0;margin:0;min-width:0}fieldset:disabled{opacity:.5}
 .acd.today{outline:2px solid var(--ac);outline-offset:1px}.acd.sel{box-shadow:0 0 0 3px var(--ink)}
 .acleg{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;font:600 12px Cairo,Inter,sans-serif}.acleg span{display:flex;align-items:center;gap:5px}.ack{position:relative;display:inline-block;width:16px;height:16px;border-radius:5px;border:1px solid var(--gbd)}
 .acs{padding:8px 0;border-top:1px solid var(--gbd)}.acchk{display:flex;align-items:center;gap:8px;margin:8px 0}
-/* ===== Desktop (>=1000px): sidebar always open, sub-sidebar beside it, open pages as tabs under the header. Phone stays as before ===== */
-#sub,#tabs{display:none}
+/* ===== Bottom bar on every screen size: tools from left to right, Sign out last. Groups open a small panel above the bar ===== */
+body{--bh:calc(68px + env(safe-area-inset-bottom,0px))}
+#sbtn,#scrim{display:none!important}
+#side{position:fixed;z-index:61;left:0;right:0;bottom:0;top:auto;width:auto;max-height:none;display:flex;align-items:stretch;gap:2px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;box-sizing:border-box;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));border-radius:0;border:0;border-top:1px solid var(--gbd);background:var(--pn);opacity:1;visibility:visible;translate:none;transition:none;direction:ltr}
+#side::-webkit-scrollbar{display:none}
+#side .sdi{position:relative;flex:1 0 auto;flex-direction:column;justify-content:center;gap:4px;width:auto;min-width:70px;height:56px;padding:0 8px;border-radius:14px;font:700 11px Inter,Cairo,sans-serif;white-space:nowrap;text-align:center}
+#side .sdi svg{width:21px;height:21px;flex:none}
+#side .sdi.on{background:var(--gbg);color:var(--ac)}
+#side .sdi .bdg{position:absolute;top:3px;left:calc(50% + 4px);min-width:17px;height:17px;padding:0 4px;margin:0;font-size:10px}
+#side .sdi.out{margin-left:auto;color:var(--ink2)}
+#sub{display:none;position:fixed;z-index:62;bottom:calc(var(--bh) + 8px);left:var(--sx,12px);width:min(320px,calc(100vw - 24px));max-height:calc(100dvh - var(--bh) - 90px);overflow:auto;box-sizing:border-box;padding:8px;border-radius:22px;background:var(--pn);border:1px solid var(--gbd);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);box-shadow:0 14px 44px rgba(0,0,0,.28)}
+body.hassub #sub{display:block}
+#sub .sdi{height:44px;font-size:14px}
+#layer{bottom:var(--bh)}
+#home{padding-bottom:var(--bh)}
+#tabs{display:none}
 .sbx{padding:4px 2px 8px}.sbx .in{margin:0 0 8px;padding:9px 12px}
 .sbx .st{padding:6px 8px;border-radius:12px}.sbx .av{width:30px;height:30px;font-size:12px}
 .sbx .st.on{background:var(--gbg);color:var(--ac)}
 .sbx summary{padding:8px 6px;font:700 12px Inter,Cairo,sans-serif;color:var(--ink2)}
-.sbx .sall{display:flex;align-items:center;gap:10px;width:100%;height:40px;padding:0 10px;margin:0 0 6px;border:1px dashed var(--gbd);border-radius:12px;background:transparent;font:700 13px Cairo,Inter,sans-serif;cursor:pointer}
 .sbt{padding:10px 14px 6px;font:800 14px Cairo,Inter,sans-serif}
+.utab{margin:0 auto 16px}
+#conn{font:700 11px Inter,sans-serif;color:var(--ink2)}
 @media(min-width:1000px){
-  body{--sw:250px;--uw:0px;--hh:calc(56px + env(safe-area-inset-top,0px))}
-  body.hassub{--uw:240px}
+  body{--hh:calc(56px + env(safe-area-inset-top,0px))}
   #hdr{background:var(--bg);border-bottom:1px solid var(--gbd)}
-  #sbtn,#scrim{display:none!important}
-  #side{left:0;top:var(--hh);bottom:0;width:var(--sw);max-height:none;border-radius:0;border:0;border-inline-end:1px solid var(--gbd);opacity:1;visibility:visible;translate:none;transition:none;padding:10px 8px 24px}
-  #sub{display:none;position:fixed;z-index:27;left:var(--sw);top:var(--hh);bottom:0;width:var(--uw);overflow:auto;box-sizing:border-box;padding:6px 8px 24px;background:var(--bg);border-inline-end:1px solid var(--gbd)}
-  body.hassub #sub{display:block}
-  #sub .sdi{height:42px;font-size:13px}
-  #tabs{display:flex;position:fixed;z-index:19;left:calc(var(--sw) + var(--uw));right:0;top:var(--hh);height:44px;box-sizing:border-box;padding:6px 12px 0;gap:6px;overflow-x:auto;background:var(--bg);border-bottom:1px solid var(--gbd)}
+  #tabs{display:flex;position:fixed;z-index:19;left:0;right:0;top:var(--hh);height:44px;box-sizing:border-box;padding:6px 12px 0;gap:6px;overflow-x:auto;background:var(--bg);border-bottom:1px solid var(--gbd)}
   #tabs:empty{display:none}
   .tab{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 6px 0 14px;border-radius:12px 12px 0 0;border:1px solid var(--gbd);border-bottom:0;background:transparent;color:var(--ink2);font:700 12px Cairo,Inter,sans-serif;white-space:nowrap;cursor:pointer}
   .tab.on{background:var(--gbg);color:var(--ink)}
   .tab i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;font-style:normal}
   .tab i:hover{background:var(--gbd)}.tab i svg{width:12px;height:12px}
-  #home{margin-left:calc(var(--sw) + var(--uw))}
-  #layer{z-index:15;left:calc(var(--sw) + var(--uw));top:calc(var(--hh) + 44px);right:0;bottom:0;inset:calc(var(--hh) + 44px) 0 0 calc(var(--sw) + var(--uw))}
+  #layer{z-index:15;inset:calc(var(--hh) + 44px) 0 var(--bh) 0}
   #layer .ltop{height:52px;padding-top:0}
   #layer #back{display:none}
   #lbody{padding:24px 28px 60px}
@@ -148,7 +156,7 @@ fieldset{border:0;padding:0;margin:0;min-width:0}fieldset:disabled{opacity:.5}
 <header id="hdr">
   <span class="logo">THABIT</span>
   <div id="hctl">
-    <button class="cb" id="tg" aria-label="Theme"></button>
+    <span id="conn"></span>
   </div>
 </header>
 <button class="cb" id="sbtn" aria-label="Menu"></button>
@@ -164,7 +172,7 @@ fieldset{border:0;padding:0;margin:0;min-width:0}fieldset:disabled{opacity:.5}
 const IC={help:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.6 9.2a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.1-2.4 3.6M12 17h.01',menu:'M4 7h16M4 12h16M4 17h16',x:'M6 6l12 12M18 6L6 18',user:'M12 4a3.6 3.6 0 1 0 0 7.2A3.6 3.6 0 0 0 12 4zM5 20c.8-3.6 3.6-5.2 7-5.2s6.2 1.6 7 5.2',back:'M15 5l-7 7 7 7',theme:'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM12 3v18',pen:'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3',grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',chat:'M4 5h16v11H9l-5 4z',bell:'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',task:'M5 6l2 2 3-3M13 7h7M5 14l2 2 3-3M13 15h7',cal:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',up:'M12 16V4M7 9l5-5 5 5M5 20h14',flag:'M6 21V4M6 5h11l-2 4 2 4H6',box:'M4 5h16v4H4zM6 9v11h12V9M10 13h4',star:'M12 4l2.5 5 5.5.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.5-.8z',key:'M8 15a4 4 0 1 1 3-3l9 9M17 18l2-2',chart:'M4 20V11M10 20V4M16 20v-6M3 20h18',sq:'M4 4h16v16H4zM4 12h16M12 4v16',bot:'M5 8h14v10H5zM12 4v4M9 13h.01M15 13h.01',send:'M4 12l16-8-6 16-3-7z'};
 const svg=n=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+IC[n]+'"/></svg>';
 const $=id=>document.getElementById(id);
-const TOOLS=[['dash','Dashboard','grid'],['msg','Messenger','chat'],['ann','Updates','bell'],['task','Tasks','task'],['mo','Monthly obligations','cal'],['voi','Upload voices','up'],['rep','Inbound','flag'],['arc','Archive','box'],['hl','Highlights','star'],['gen','Generator','key'],['stat','Statistics','chart'],['space','Space','sq'],['sup','Support','help'],['ai','Assistant','bot']];
+const TOOLS=[['dash','Dashboard','grid'],['msg','Messenger','chat'],['ann','Updates','bell'],['task','Tasks','task'],['mo','Monthly obligations','cal'],['voi','Upload voices','up'],['rep','Inbound','flag'],['arc','Archive','box'],['gen','Generator','key'],['space','Space','sq'],['sup','Support resources','help'],['ai','Assistant','bot']];
 const SB_URL='https://vkfexceitwjmxncwceqb.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZrZmV4Y2VpdHdqbXhuY3djZXFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzMzY5MTEsImV4cCI6MjEwNTkxMjkxMX0.6ArXtykrZhdNInphpg_LQTIvULkpwnnlzHA3dKhrNoI',SKEY='thabit_admin_session';
 const ctx={email:'',uid:'',role:'—'};let ST=[],GROUPS=[];
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -305,7 +313,7 @@ async function boot(){
     await loadStudents();cur=null;renderAcc();
     try{const r=await(await sb('staff_roles?select=*&user_id=eq.'+ctx.uid)).json(),x=r&&r[0];
       ctx.role=x?(x.role||Object.values(x).find(v=>typeof v==='string'&&/admin|trainer/i.test(v))||'?'):'no staff_roles row'}catch(e){ctx.role='role lookup failed'}
-    renderSide();ibCount();if(wantMsg){wantMsg=false;openPage('msg')}
+    renderSide();ibCount();mgCount();if(wantMsg){wantMsg=false;openPage('msg')}
     const nf=ST.filter(s=>s[3]==='full').length,np=ST.filter(s=>s[3]==='part').length;
     $('home').innerHTML='✅ '+ST.length+' طالب اتحمّلوا من Supabase<br>Full-timer: '+nf+' · Part-timer: '+np+' · غير محدد: '+(ST.length-nf-np)+'<br>افتح أداة من القايمة، ولو ليها علاقة بطالب هتختاره بعدها.'
   }catch(e){$('home').textContent='Error: '+e.message;if($('login').classList.contains('on'))$('lgerr').textContent=e.message}}
@@ -323,18 +331,21 @@ let cur=null,page=null;
 const flt='all',FL={all:['All','var(--gbd)'],full:['Full-timer','#22c55e'],part:['Part-timer','#f97316']};
 const isDesk=()=>matchMedia('(min-width:1000px)').matches;
 
-$('sbtn').innerHTML=svg('menu');$('tg').innerHTML=svg('theme');$('back').innerHTML=svg('back');
+$('sbtn').innerHTML=svg('menu');$('back').innerHTML=svg('back');
 
 function pdot(){const t=cur!==null&&ST[cur]?ST[cur][3]:'';return t?'<i class="pdot" style="background:'+FL[t][1]+'" role="img" aria-label="'+FL[t][0]+'" title="'+FL[t][0]+'"></i>':''}
 function paintLt(){if(page==='ds'&&ST[cur])$('lt').parentNode.querySelectorAll('.pdot').forEach(x=>x.remove()),$('lt').parentNode.insertAdjacentHTML('beforeend',pdot());else $('lt').parentNode.querySelectorAll('.pdot').forEach(x=>x.remove())}
 function renderAcc(){renderTabs()}
+const BAR=[['g:stu','Student','user'],['dash','Dashboard','grid'],['msg','Messenger','chat'],['ann','Updates','bell'],['g:bk','Buckets','box'],['voi','Upload voices','up'],['rep','Inbound','flag'],['arc','Archive','star'],['gen','Generator','key'],['space','Space','sq'],['ai','Assistant','bot']];
+const BGRP={stu:['Student',[['ds','Daily supply','pen'],['cal','Calendar','cal'],['stu','المنهج','flag']]],bk:['Buckets',[['path:cur','المسار والمنهج','grid'],['path:words','مستودع الكلمات','grid'],['sup','Support resources','help']]]};
+const UPD=['ann','task','mo'];
 function renderSide(){
-  let h='';
-  const on=k=>(PICK===k&&$('sub').dataset.k==='pick')||page===k?' on':'';
-  h+='<div class="sh">Student</div><button class="sdi'+on('ds')+'" data-p="ds">'+svg('pen')+'Daily supply</button><button class="sdi'+on('cal')+'" data-p="cal">'+svg('cal')+'Calendar</button><button class="sdi'+on('stu')+'" data-p="stu">'+svg('flag')+'Curriculum · المنهج</button>';
-  h+='<div class="sh">Curriculum</div><button class="sdi" data-path="cur">'+svg('grid')+'المسار والمنهج</button><button class="sdi" data-path="words">'+svg('grid')+'مستودع الكلمات</button>';
-  h+='<div class="sh">Tools</div>'+TOOLS.map(t=>'<button class="sdi'+on(t[0])+'" data-p="'+t[0]+'">'+svg(t[2])+t[1]+(t[0]==='rep'&&ibOpen()?'<span class="bdg ibn">'+ibOpen()+'</span>':'')+'</button>').join('');
-  h+='<div class="sh" style="text-transform:none;letter-spacing:0">'+esc(ctx.email)+' · '+esc(ctx.role)+'</div><div class="sh" id="conn" style="text-transform:none;letter-spacing:0">'+connTxt()+'</div><button class="sdi" data-p="__out">'+svg('x')+'Sign out</button>';$('side').innerHTML=h;
+  const sk=$('sub').dataset.k||'';
+  const on=k=>{if(k.startsWith('g:')){const g=k.slice(2);return sk==='g:'+g||(sk==='pick'&&BGRP[g][1].some(x=>x[0]===PICK))||BGRP[g][1].some(x=>x[0]===page)}return k==='ann'?UPD.includes(page):page===k};
+  const bd=k=>k==='rep'&&ibOpen()?'<span class="bdg ibn">'+ibOpen()+'</span>':k==='msg'&&MG.unN?'<span class="bdg">'+MG.unN+'</span>':'';
+  $('side').innerHTML=BAR.map(t=>'<button class="sdi'+(on(t[0])?' on':'')+'" data-b="'+t[0]+'">'+svg(t[2])+'<span>'+t[1]+'</span>'+bd(t[0])+'</button>').join('')
+    +'<button class="sdi out" data-b="__out" title="'+esc(ctx.email||'')+'">'+svg('x')+'<span>Sign out</span></button>';
+  const c=$('conn');if(c){c.textContent=connTxt();c.title=(ctx.email||'')+(ctx.role?' · '+ctx.role:'')}
 }
 /* ===== the option picks the student: tools that work on one student ask for him after you open them ===== */
 const NEEDS={ds:'Daily supply',cal:'Calendar',stu:'Curriculum · المنهج',task:'Tasks'};
@@ -345,25 +356,26 @@ function stuList(sel){
     return '<details'+(gi===0||rows.some(x=>x[1]===sel)?' open':'')+'><summary>'+esc(g[1])+' ('+rows.length+')</summary>'+rows.map(x=>'<button class="st'+(x[1]===sel?' on':'')+'" data-s="'+x[1]+'"><span class="av">'+esc(x[0][0].trim().charAt(0).toUpperCase())+'</span><span dir="auto">'+esc(x[0][0])+'</span><i class="td" style="background:'+FL[x[0][3]||'all'][1]+'"></i></button>').join('')+'</details>';
   }).join(''):'<p style="color:var(--ink2)">No students loaded.</p>');
 }
-const SUBS={
-  ann:()=>[['home','كل التاجات الشغالة'],['feed','Feed'],['popup','Pop-up']],
-  sup:()=>[['list','المقالات'],['faq','الأسئلة الشائعة'],['new','+ Add an article']]
-};
-function showSub(k){
+let SUBA=null;
+function showSub(k,a){
   const u=$('sub');
-  if(!isDesk()||!k){u.dataset.k='';u.innerHTML='';document.body.classList.remove('hassub');return}
-  u.dataset.k=k;document.body.classList.add('hassub');
-  if(k==='pick')u.innerHTML='<div class="sbt">'+esc(NEEDS[PICK])+'</div><div class="sh" style="padding-top:0">اختار الطالب</div><div class="sbx">'+stuList(page===PICK||(PICK==='stu')?cur:null)+'</div>';
-  else u.innerHTML='<div class="sbt">'+esc((TOOLS.find(t=>t[0]===k)||[])[1]||'')+'</div>'+SUBS[k]().map(x=>'<button class="sdi" data-sub="'+x[0]+'">'+esc(x[1])+'</button>').join('');
+  if(!k){u.dataset.k='';u.innerHTML='';document.body.classList.remove('hassub');renderSide();return}
+  if(a)SUBA=a;u.dataset.k=k;document.body.classList.add('hassub');
+  if(k==='pick')u.innerHTML='<div class="sbt">'+esc(NEEDS[PICK])+' · اختار الطالب</div><div class="sbx">'+stuList(cur)+'</div>';
+  else{const g=BGRP[k.slice(2)];u.innerHTML='<div class="sbt">'+esc(g[0])+'</div>'+g[1].map(x=>'<button class="sdi" data-p="'+x[0]+'">'+svg(x[2])+esc(x[1])+'</button>').join('')}
+  const w=u.offsetWidth,r=SUBA&&SUBA.isConnected?SUBA.getBoundingClientRect():null;
+  u.style.setProperty('--sx',Math.max(12,Math.min(innerWidth-w-12,r?r.left+r.width/2-w/2:12))+'px');
+  renderSide();
 }
 function want(k){
-  if(NEEDS[k]){PICK=k;if(isDesk()){showSub('pick');renderSide();const q=$('sub').querySelector('#q');if(q)q.focus()}else{side(false);students()}return}
-  openPage(k);showSub(SUBS[k]?k:null);renderSide();
+  if(k.startsWith('path:')){showSub(null);if(!window.ThabitAdmin)return alert('ملف js/thabit-admin.js مش متحمّل.');if(k==='path:cur')ThabitAdmin.openCurriculum();else ThabitAdmin.openWords();return}
+  if(NEEDS[k]){PICK=k;showSub('pick');const q=$('sub').querySelector('#q');if(q&&isDesk())q.focus();return}
+  showSub(null);openPage(k);renderSide();
 }
 function pickStudent(i){
-  if(dsBusy()||(page==='ds'&&!canLeave()))return;D=null;cur=i;$('pov').classList.remove('on');
-  if(PICK==='stu'){if(!window.ThabitAdmin)return alert('ملف js/thabit-admin.js مش متحمّل.');ThabitAdmin.openStudent(ST[i][2].id);showSub(isDesk()?'pick':null);return}
-  const to=PICK||'ds';page=null;openPage(to);if(isDesk())showSub('pick');
+  if(dsBusy()||(page==='ds'&&!canLeave()))return;D=null;cur=i;$('pov').classList.remove('on');showSub(null);
+  if(PICK==='stu'){if(!window.ThabitAdmin)return alert('ملف js/thabit-admin.js مش متحمّل.');ThabitAdmin.openStudent(ST[i][2].id);return}
+  const to=PICK||'ds';page=null;openPage(to);
 }
 function renderTabs(){
   const n=$('tabs');if(!n)return;
@@ -377,26 +389,23 @@ $('tabs').onclick=e=>{
   const x=e.target.closest('[data-tabx]');
   if(x){const j=+x.dataset.tabx,t=OPEN[j],act=t.p===page&&(!NEEDS[t.p]||t.c===cur);
     if(act&&(dsBusy()||(page==='ds'&&!canLeave())))return;
-    OPEN.splice(j,1);if(act){const nx=OPEN[OPEN.length-1];if(nx){if(nx.c!==null)cur=nx.c;page=null;D=null;openPage(nx.p);showSub(NEEDS[nx.p]?(PICK=nx.p,'pick'):SUBS[nx.p]?nx.p:null)}else{D=null;closePage();showSub(null)}}renderTabs();renderSide();return}
+    OPEN.splice(j,1);if(act){const nx=OPEN[OPEN.length-1];if(nx){if(nx.c!==null)cur=nx.c;page=null;D=null;openPage(nx.p)}else{D=null;closePage()}}renderTabs();renderSide();return}
   const b=e.target.closest('[data-tab]');if(!b)return;const t=OPEN[+b.dataset.tab];
   if(dsBusy()||(page==='ds'&&!canLeave()))return;D=null;if(t.c!==null)cur=t.c;page=null;openPage(t.p);
-  showSub(NEEDS[t.p]?(PICK=t.p,'pick'):SUBS[t.p]?t.p:null);renderSide();
+  renderSide();
 };
 $('sub').onclick=e=>{
   const s=e.target.closest('[data-s]');if(s){pickStudent(+s.dataset.s);return}
-  const b=e.target.closest('[data-sub]');if(!b)return;const k=$('sub').dataset.k,v=b.dataset.sub;
-  if(page!==k)openPage(k);
-  if(k==='ann'){if(dsBusy())return;annReset();AN.title='';AN.body='';if(v==='feed')annGo('feed');else if(v==='popup'){AN.sel=[];annGo('pick')}else annGo('home')}
-  if(k==='sup'&&window.ThabitSupportAdmin)ThabitSupportAdmin.go(v);
+  const b=e.target.closest('[data-p]');if(b)want(b.dataset.p);
 };
+document.addEventListener('pointerdown',e=>{if(document.body.classList.contains('hassub')&&!e.target.closest('#sub,#side'))showSub(null)});
 $('sub').oninput=e=>{if(e.target.id!=='q')return;const v=e.target.value.trim();$('sub').querySelectorAll('.st').forEach(b=>b.style.display=b.textContent.includes(v)?'':'none')};
 function side(on){if(isDesk())on=false;$('side').classList.toggle('on',on);$('scrim').classList.toggle('on',on);$('sbtn').innerHTML=svg(on?'x':'menu')}
-function students(){
-  $('pop').innerHTML=(PICK&&NEEDS[PICK]?'<div class="sbt" style="padding:4px 6px 10px">'+esc(NEEDS[PICK])+' · اختار الطالب</div>':'')+stuList(cur);
-  $('pov').classList.add('on');
-}
+function students(){showSub('pick')}
 /* ===== Messenger: trainee_messages (same table and rules as the old dashboard: sender 'trainee' / 'trainer', read_at = seen) ===== */
-const MG={msgs:new Map(),cells:[],open:null,busy:false,sending:false};
+const MG={msgs:new Map(),cells:[],open:null,busy:false,sending:false,unN:0};
+async function mgCount(){try{const r=await getJ('trainee_messages?select=id&sender=eq.trainee&read_at=is.null&limit=999');const n=Array.isArray(r)?r.length:0;if(n!==MG.unN){MG.unN=n;renderSide()}}catch(e){}}
+setInterval(()=>{if(!document.hidden&&sess.get())mgCount()},20000);
 const mgUrl=m=>m.media_path?SB_URL+'/storage/v1/object/public/'+(m.media_bucket||'messenger')+'/'+String(m.media_path).split('/').map(encodeURIComponent).join('/'):'';
 const mgUn=n=>(MG.msgs.get(n)||[]).filter(m=>m.sender==='trainee'&&!m.read_at).length;
 const cTime=v=>new Date(v).toLocaleTimeString('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
@@ -436,7 +445,7 @@ async function mgRead(n){
   const a=(MG.msgs.get(n)||[]).filter(m=>m.sender==='trainee'&&!m.read_at);if(!a.length)return;
   try{const now=new Date().toISOString();
     await sb('trainee_messages?trainee=eq.'+encodeURIComponent(n)+'&sender=eq.trainee&read_at=is.null',{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({read_at:now})});
-    a.forEach(m=>{m.read_at=now})}catch(e){}}
+    a.forEach(m=>{m.read_at=now});mgCount()}catch(e){}}
 async function mgOpen(n){
   MG.open=n;$('lt').textContent=n;$('lbody').innerHTML=mgChat();$('lbody').scrollTop=$('lbody').scrollHeight;
   try{$('mgin').focus()}catch(e){}await mgRead(n)}
@@ -558,7 +567,7 @@ function annTargets(){
 const annTids=()=>annTargets().map(i=>ST[i][2]&&ST[i][2].id).filter(Boolean);
 function annOptsPaint(){const o=$('an_opts');if(o)o.innerHTML=annOpts()}
 function annList(){AN.step='home';setTimeout(annLoadAct,0);
-  return '<div class="wrap"><div class="tkg">Updates</div><button type="button" class="tkb" data-ann="feed">Feed</button><button type="button" class="tkb" data-ann="popup">Pop-up</button><div class="tkg">تاجات New الشغالة دلوقتي</div><div id="an_act"><p class="hint">جاري التحميل…</p></div></div>'}
+  return utab('ann')+'<div class="wrap"><div class="tkg">Updates</div><button type="button" class="tkb" data-ann="feed">Feed</button><button type="button" class="tkb" data-ann="popup">Pop-up</button><div class="tkg">تاجات New الشغالة دلوقتي</div><div id="an_act"><p class="hint">جاري التحميل…</p></div></div>'}
 async function annLoadAct(){
   const box=$('an_act');if(!box)return;
   try{const r=await getJ('announcements?select=id,buttons,popup,created_at,ends_at&order=created_at.desc&limit=40');
@@ -836,14 +845,15 @@ function dsClick(e){
   if(a.dataset.act==='save')dsSave();else if(a.dataset.act==='copy')copyLast();else if(a.dataset.act==='part')addPart();
 }
 function markDirty(){D.dirty=true;if(D.type==='separated')D.touched.add(D.part);dsSay('فيه تعديلات لسه ماتحفظتش')}
+const utab=p=>'<div class="wrap"><div class="seg utab">'+[['ann','Updates'],['task','Tasks'],['mo','Monthly obligations']].map(x=>'<button type="button" data-ut="'+x[0]+'"'+(x[0]===p?' class="on"':'')+'>'+x[1]+'</button>').join('')+'</div></div>';
 function openPage(p){
   if(dsBusy()||(page==='ds'&&!canLeave()))return;D=null;
   page=p;side(false);renderSide();
   const t=TOOLS.find(x=>x[0]===p);
-  $('lt').textContent=p==='ds'?'Daily supply · '+ST[cur][0]:p==='cal'?'Calendar · '+ST[cur][0]:p==='task'&&tkStu()!==null?'Tasks · '+ST[cur][0]:t[1];
-  TK.key=null;$('lbody').innerHTML=p==='ds'?dsView():p==='cal'?'<div id="ac_ui"></div>':p==='rep'?'<div id="ib_ui"></div>':p==='sup'?'<div id="sp_ui"></div>':p==='mo'?'<div id="mo_ui"></div>':p==='msg'?'<div class="pcard">جاري التحميل…</div>':p==='ann'?annList():p==='task'?taskView():p==='stat'?statView():p==='dash'?(dashReset(),dashView()):'<div class="pcard">'+t[1]+'<br>الشكل الداخلي بتاع الأداة دي هييجي في الخطوة الجاية.</div>';
+  $('lt').textContent=p==='ds'?'Daily supply · '+ST[cur][0]:p==='cal'?'Calendar · '+ST[cur][0]:p==='task'?'Updates · Tasks'+(tkStu()!==null?' · '+ST[cur][0]:''):p==='mo'?'Updates · Monthly obligations':t[1];
+  TK.key=null;$('lbody').innerHTML=p==='ds'?dsView():p==='cal'?'<div id="ac_ui"></div>':p==='rep'?'<div id="ib_ui"></div>':p==='sup'?'<div id="sp_ui"></div>':p==='mo'?'<div id="mo_ui"></div>':p==='msg'?'<div class="pcard">جاري التحميل…</div>':p==='ann'?annList():p==='task'?taskView():p==='dash'?(dashReset(),dashView()):'<div class="pcard">'+t[1]+'<br>الشكل الداخلي بتاع الأداة دي هييجي في الخطوة الجاية.</div>';
   if(p==='sup')setTimeout(()=>window.ThabitSupportAdmin?ThabitSupportAdmin.mount($('sp_ui'),{sb,esc}):($('sp_ui').innerHTML='<div class="pcard">ملف js/adminsupport.js مش متحمّل.</div>'),0);
-  $('layer').classList.add('on');paintLt();addTab(p);if(p==='ds')dsInit();if(p==='msg')mgInit();if(p==='ds'||p==='task')tkLoad();if(p==='stat')statInit();if(p==='cal')acInit();if(p==='rep')ibInit();if(p==='mo')moLoad();
+  $('layer').classList.add('on');paintLt();addTab(p);if(p==='ds')dsInit();if(p==='msg')mgInit();if(p==='ds'||p==='task')tkLoad();if(p==='dash')statInit();if(p==='task'||p==='mo')$('lbody').insertAdjacentHTML('afterbegin',utab(p));if(p==='cal')acInit();if(p==='rep')ibInit();if(p==='mo')moLoad();
 }
 function closePage(){if(dsBusy()||(page==='ds'&&!canLeave()))return;D=null;MG.open=null;const was=page;page=null;$('layer').classList.remove('on');OPEN=OPEN.filter(t=>!(t.p===was&&(!NEEDS[was]||t.c===cur)));renderTabs();renderSide()}
 
@@ -976,7 +986,6 @@ const CATS=[['msg','الرسائل'],['vn','الملاحظات الصوتية'],
 const kv=(k,v)=>'<div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0"><span style="color:var(--ink2)">'+k+'</span><b dir="auto" style="text-align:end">'+v+'</b></div>';
 const bar=p=>'<div style="height:6px;border-radius:3px;background:var(--gbd);margin-top:4px"><i style="display:block;height:100%;width:'+Math.min(100,p)+'%;background:var(--ac);border-radius:3px"></i></div>';
 const rpc=async n=>(await sb('rpc/'+n,{method:'POST',body:'{}'})).json();
-const statView=()=>'<div class="wrap"><div class="seg" style="margin-bottom:12px"><button data-stab="trainers">المدربين</button><button data-stab="students">الطلاب</button><button data-stab="general">عام</button></div><div id="st_body"></div></div>';
 async function statInit(){
   STS.busy=true;STS.err='';STS.open=false;statPaint();
   try{
@@ -994,20 +1003,14 @@ async function statInit(){
   }catch(e){STS.err=e.message}
   STS.busy=false;statPaint();
 }
+const stOne=id=>{const x=STS.rows&&STS.rows.find(r=>r.id===id);return x?statOne(x):''};
 function statPaint(){
-  const b=$('st_body');if(!b||page!=='stat')return;
-  document.querySelectorAll('[data-stab]').forEach(x=>x.classList.toggle('on',x.dataset.stab===STS.tab));
+  if(page!=='dash')return;
+  const o=$('st_one');if(o&&DB.view==='profile'&&ST[DB.prof])o.innerHTML=stOne(ST[DB.prof][2].id);
+  const b=$('st_body');if(!b)return;
   if(STS.err){b.innerHTML='<div class="pcard">❌ '+esc(STS.err)+'<br><button class="btn ghost" data-sretry="1" style="margin-top:12px">حاول تاني</button></div>';return}
-  if(STS.tab==='trainers'){b.innerHTML='<div class="pcard">مفيش مدربين لسه.</div>';return}
   if(!STS.rows){b.innerHTML='<div class="pcard">جاري التحميل…</div>';return}
-  b.innerHTML=STS.tab==='general'?statGeneral():statStudents();
-}
-function statStudents(){
-  const R=STS.rows,sel=R.find(r=>r.id===STS.sel);
-  const pick='<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="cb" data-spick="1" aria-label="اختار طالب" title="اختار طالب" style="width:36px;padding:0;border-radius:50%">'+svg('user')+'</button></div>'
-    +(STS.open?'<div class="card" style="padding:8px"><button class="st" data-sst=""><span class="av">∗</span><span>كل الطلاب</span></button>'
-      +R.map(r=>'<button class="st" data-sst="'+esc(r.id)+'"><span class="av">'+esc(r.name.trim().charAt(0).toUpperCase())+'</span><span dir="auto">'+esc(r.name)+'</span></button>').join('')+'</div>':'');
-  return pick+(sel?statOne(sel):statAll(R));
+  b.innerHTML=DB.tab==='gen'?statGeneral():statAll(STS.rows);
 }
 function ext(R,k){
   const a=R.filter(r=>r[k]>0),n=a.length,tot=a.reduce((s,r)=>s+r[k],0);
@@ -1026,7 +1029,7 @@ function statAll(R){
   const ct=CATS.map(c=>[c[1],R.reduce((s,r)=>s+r[c[0]],0)]),ctot=ct.reduce((s,c)=>s+c[1],0);
   const cats=hd('الأكتر استخداماً (كل الطلاب)')+(ctot?ct.sort((a,b)=>b[1]-a[1]).map(c=>'<div style="padding:6px 0"><div style="display:flex;justify-content:space-between"><span>'+c[0]+'</span><b>'+fB(c[1])+' · '+pc(c[1],ctot)+'%</b></div>'+bar(pc(c[1],ctot))+'</div>').join(''):'<p class="hint">لسه مفيش بيانات.</p>')+'</div>';
   return blk('استخدام التخزين في Supabase','total')+cats+blk('وقت استخدام التطبيق','time')
-    +'<p class="hint">اضغط على الدايرة فوق عشان تختار طالب وتشوف تفاصيله.</p>';
+    +'<p class="hint">افتح Students واختار طالب عشان تشوف تفاصيله.</p>';
 }
 function statOne(r){
   const hd=t=>'<div class="card"><h4>'+t+'</h4>',all=STS.rows.reduce((s,x)=>s+x.total,0),allT=STS.rows.reduce((s,x)=>s+x.time,0);
@@ -1064,8 +1067,9 @@ const VIEW_URL=''; /* student app page that opens a session from the token, e.g.
 const DB={view:'list',open:null,prof:null,q:'',msg:'',busy:false};
 const rpcA=async(n,b)=>(await sb('rpc/'+n,{method:'POST',body:JSON.stringify(b||{})})).json();
 const attSeg=i=>{const t=ST[i][3];return '<div class="seg"><button data-dat="full" data-i="'+i+'" class="'+(t==='full'?'on':'')+'">Full-timer</button><button data-dat="part" data-i="'+i+'" class="'+(t==='part'?'on':'')+'">Part-timer</button></div>'};
-function dashReset(){DB.view='list';DB.open=null;DB.prof=null;DB.q='';DB.msg=''}
-const dashView=()=>'<div class="wrap"><input class="in" id="dq" placeholder="Search · بحث" dir="auto" value="'+esc(DB.q)+'"><p id="dmsg" class="hint" role="status"></p><div id="dlist">'+dashList()+'</div></div>';
+function dashReset(){DB.view='list';DB.open=null;DB.prof=null;DB.q='';DB.msg='';DB.tab=DB.tab||'all'}
+const dashSeg=()=>'<div class="seg utab">'+[['all','Overall'],['stu','Students'],['gen','Storage · عام']].map(x=>'<button type="button" data-dtab="'+x[0]+'"'+(DB.tab===x[0]?' class="on"':'')+'>'+x[1]+'</button>').join('')+'</div>';
+const dashView=()=>'<div class="wrap">'+dashSeg()+(DB.tab==='stu'?'<input class="in" id="dq" placeholder="Search · بحث" dir="auto" value="'+esc(DB.q)+'"><p id="dmsg" class="hint" role="status"></p><div id="dlist">'+dashList()+'</div>':'<div id="st_body"></div>')+'</div>';
 function dashRow(s,i){
   let h='<button class="st" data-di="'+i+'"><span class="av">'+esc(s[0].trim().charAt(0).toUpperCase())+'</span><span dir="auto">'+esc(s[0])+'</span><i class="td" style="background:'+FL[s[3]||'all'][1]+'"></i></button>';
   if(DB.open===i)h+='<div class="card" style="margin:4px 0 10px;padding:10px">'+attSeg(i)
@@ -1117,12 +1121,12 @@ function dashProfile(i){
   return '<div class="wrap"><div class="card" style="text-align:center"><span class="av" style="margin:0 auto 8px;width:56px;height:56px;font-size:22px">'+esc(s[0].trim().charAt(0).toUpperCase())+'</span><b dir="auto" style="font-size:17px">'+esc(s[0])+'</b><div class="hint">'+esc(GROUPS[s[1]]?GROUPS[s[1]][1]:'')+'</div></div>'
     +'<div class="card"><h4>Settings</h4>'+attSeg(i)+'<p id="dmsg" class="hint" role="status"></p></div>'
     +'<div class="card"><h4>المنهج · Curriculum</h4><p class="hint" id="path_lbl" dir="auto">'+esc(pathLbl(r))+'</p><button type="button" class="btn ac" data-lspath="'+i+'">المنهج</button></div>'+lsCard(i)
-    +'<div class="card"><h4>Profile</h4>'+prow('trainee',r.trainee)+ks.map(k=>prow(k,r[k])).join('')+'</div></div>';
+    +'<div id="st_one">'+stOne(r.id)+'</div><div class="card"><h4>Profile</h4>'+prow('trainee',r.trainee)+ks.map(k=>prow(k,r[k])).join('')+'</div></div>';
 }
 function dashPaint(){
   if(page!=='dash')return;
   if(DB.view==='profile'){$('lt').textContent='Profile · '+ST[DB.prof][0];$('lbody').innerHTML=dashProfile(DB.prof)}
-  else{$('lt').textContent='Dashboard';if($('dlist'))$('dlist').innerHTML=dashList();else $('lbody').innerHTML=dashView()}
+  else{$('lt').textContent='Dashboard';if(DB.tab==='stu'&&$('dlist'))$('dlist').innerHTML=dashList();else{$('lbody').innerHTML=dashView();statPaint()}}
   const m=$('dmsg');if(m)m.textContent=DB.msg||'';
 }
 async function dbSetType(i,v){
@@ -1157,7 +1161,9 @@ function dashAct(a,i){
 
 $('sbtn').onclick=()=>side(!$('side').classList.contains('on'));
 $('scrim').onclick=()=>side(false);
-$('side').onclick=e=>{const q=e.target.closest('[data-path]');if(q){side(false);if(!window.ThabitAdmin)return alert('ملف js/thabit-admin.js مش متحمّل.');if(q.dataset.path==='cur')ThabitAdmin.openCurriculum();else if(q.dataset.path==='words')ThabitAdmin.openWords();return}const b=e.target.closest('[data-p]');if(b){if(b.dataset.p==='__out')return logout();want(b.dataset.p)}};
+$('side').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;const k=b.dataset.b;if(k==='__out')return logout();
+  if(k.startsWith('g:')){const was=$('sub').dataset.k;showSub(was===k||(was==='pick'&&BGRP[k.slice(2)][1].some(x=>x[0]===PICK))?null:k,b);return}
+  SUBA=b;want(k)};
 $('pov').onclick=e=>{
   const s=e.target.closest('[data-s]');
   if(s){if(!PICK||!NEEDS[PICK])PICK=page&&NEEDS[page]?page:'ds';pickStudent(+s.dataset.s)}
@@ -1178,14 +1184,13 @@ $('lbody').onclick=e=>{
     const da=e.target.closest('[data-dact]');if(da){dashAct(da.dataset.dact,+da.dataset.i);return}
     const dr=e.target.closest('[data-di]');if(dr){const k=+dr.dataset.di;DB.open=DB.open===k?null:k;DB.msg='';dashPaint();return}
   }
-  if(page==='stat'){
-    const t=e.target.closest('[data-stab]');if(t){STS.tab=t.dataset.stab;STS.open=false;statPaint();return}
-    if(e.target.closest('[data-spick]')){STS.open=!STS.open;statPaint();return}
-    const q=e.target.closest('[data-sst]');if(q){STS.sel=q.dataset.sst||null;STS.open=false;statPaint();return}
+  if(page==='dash'){
+    const t=e.target.closest('[data-dtab]');if(t){DB.tab=t.dataset.dtab;DB.view='list';DB.msg='';$('lbody').innerHTML=dashView();statPaint();return}
     if(e.target.closest('[data-sretry]')){statInit();return}
   }
+  const ut=e.target.closest('[data-ut]');if(ut){if(ut.dataset.ut!==page){if(ut.dataset.ut==='ann'&&typeof annReset==='function')annReset();openPage(ut.dataset.ut)}return}
   if(page==='mo'){moClick(e);return}
-  if(e.target.closest('[data-tkpick]')){e.stopPropagation();PICK='task';if(isDesk())showSub('pick');else students();return}
+  if(e.target.closest('[data-tkpick]')){e.stopPropagation();PICK='task';SUBA=document.querySelector('#side [data-b="ann"]');showSub('pick');return}
   if(e.target.closest('#tk_ui')){tkClick(e);return}
   if(page==='ann'){annClick(e);return}
   const mc=e.target.closest('[data-mc]');if(mc&&page==='msg'){mgOpen(MG.cells[+mc.dataset.mc].name);return}
@@ -1198,13 +1203,10 @@ $('lbody').oninput=e=>{if(page==='rep'){const k=e.target.dataset&&e.target.datas
 $('lbody').onchange=e=>{if(e.target.id!=='ds_date'||!D)return;const v=e.target.value;if(!v||!canLeave()){e.target.value=D.date;return}dsInit(v)};
 $('lbody').addEventListener('keydown',e=>{if(e.target.id==='mgin'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();mgSend()}});
 window.addEventListener('beforeunload',e=>{if(D&&(D.dirty||D.busy)){e.preventDefault();e.returnValue=''}});
-$('tg').onclick=()=>{
-  const r=document.documentElement,d=r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
-  r.dataset.theme=d==='dark'?'light':'dark';
-};
+
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('pov').classList.remove('on');side(false)}});
 renderAcc();renderSide();if(sess.get())boot();
-matchMedia('(min-width:1000px)').addEventListener('change',()=>{side(false);if(!isDesk())showSub(null);renderSide()});
+
 </script>
 <script>/* keep the open profile in step after the curriculum window saves */
 window.addEventListener('thabit-path-saved',e=>{const i=ST.findIndex(s=>s[2].id===e.detail.id);if(i<0)return;Object.assign(ST[i][2],{level:e.detail.level,path:e.detail.path});const n=document.getElementById('path_lbl');if(n&&page==='dash'&&DB.prof===i)n.textContent=pathLbl(ST[i][2])});</script>
