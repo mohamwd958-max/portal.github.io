@@ -23,7 +23,7 @@
     const flt = id != null ? `trainee_id=eq.${encodeURIComponent(id)}` : (p.trainee ? `trainee_name=eq.${encodeURIComponent(String(p.trainee).trim())}` : null);
     if (!flt) { console.warn('[voice notes] no trainee id or name. profile keys:', Object.keys(p)); return null; }
     try {
-      const r = await fetch(`${SB}/rest/v1/voice_notes?select=id,scope,word,occ,audio_url,duration&${flt}&status=eq.active`, { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY } });
+      const r = await fetch(`${SB}/rest/v1/rpc/trainee_voice_notes`, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: (((window.__thHash || location.hash || '').match(/vt=([A-Za-z0-9]+)/) || [])[1] || (() => { try { return localStorage.getItem('thabit_trainee_token'); } catch (e) { return null; } })()) }) });
       if (!r.ok) { console.warn('[voice notes] read failed', r.status, await r.text().catch(() => '')); return null; }
       const j = await r.json(); return Array.isArray(j) ? j : null;
     } catch (e) { return null; }

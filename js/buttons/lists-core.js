@@ -59,13 +59,12 @@
     if (REC.p && REC.tid === tid) return REC.p;
     REC.tid = tid;
     return (REC.p = (async () => {
-      const by = new Map(); let off = 0;
-      for (let pg = 0; pg < 60; pg++) {
-        const r = await fetch(SB + '/rest/v1/voice_notes?select=scope,word,occ,start_idx,audio_url,duration&trainee_id=eq.' + encodeURIComponent(tid) + '&status=eq.active&lost_from=is.null&audio_url=not.is.null&order=scope.asc,start_idx.asc&limit=1000&offset=' + off, { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY } });
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        const rows = await r.json(); if (!Array.isArray(rows) || !rows.length) break;
-        rows.forEach(x => { const k = String(x.scope || ''); if (!by.has(k)) by.set(k, []); by.get(k).push(x); }); off += rows.length;
-      }
+      const by = new Map();
+      /* only the student's own voice notes, through his token (the table itself is closed to the public) */
+      const r = await fetch(SB + '/rest/v1/rpc/trainee_voice_notes', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: (((window.__thHash || location.hash || '').match(/vt=([A-Za-z0-9]+)/) || [])[1] || (() => { try { return localStorage.getItem('thabit_trainee_token'); } catch (e) { return null; } })()) }) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const rows = await r.json();
+      (Array.isArray(rows) ? rows : []).filter(x => !x.lost_from).forEach(x => { const k = String(x.scope || ''); if (!by.has(k)) by.set(k, []); by.get(k).push(x); });
       REC.by = by; REC.at = Date.now(); return by;
     })().finally(() => { REC.p = null; }));
   }

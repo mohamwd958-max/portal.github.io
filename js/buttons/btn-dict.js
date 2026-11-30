@@ -18,7 +18,6 @@
 /* ================= Dictation Pal + Library ================= */
   const DICT = { bucket: 'words-and-passages', prefix: '', count: 10, key: 'thDictTask', photos: 'thDictPhotos' };   /* <- bucket / folder of the word recordings */
 
-  const DFALL = 'time people water light house green music river paper garden window summer story friend market bridge cloud dream school morning'.split(' ');
 const DT = {
     en: { passage: 'Passage', word: 'Word by word', hint: 'Tap a word to hear it, then write exactly what you hear.', ph: 'Write what you hear here…', done: "I'm done", loading: 'Preparing your text…',
       photoT: 'Send a photo of your writing', photoB: 'Upload photo', thanks: 'Thank you!', thanks2: 'You can open anything else now.', more: 'I want more', mistake: 'I did this by mistake', nomind: 'No problem, thank you anyway.', libEmpty: 'No photos yet.', libNote: 'Photos stay here for this session.', bad: 'Could not read the photo. Please try again.', menu: 'Menu', sPhotos: 'Photos', sAudio: 'Audio', sPass: 'Passages', sLinks: 'Links', audEmpty: 'No audio clips yet.', tabMsg: 'Messenger recordings', tabTask: 'Task recordings', taskEmpty: 'No task recordings yet.', sessN: 'Mirror session #', passEmpty: 'No passages yet.', linkEmpty: 'No links yet.', tabPhTask: 'Task photos', tabPhMsg: 'Messenger photos', tabLater: 'Later', laterMsg: 'Available here later.', phMsgEmpty: 'No messenger photos yet.', libDel: 'Remove', dsT: 'Dictation session #', dsPlus: 'New dictation session', dsSub: 'Upload a photo or write your text, then save.', dsPhoto: 'Upload photo', dsWrite: 'Write it', dsPick: 'Tap to choose a photo', dsWph: 'Write your text here…', dsSave: 'Save', dsCancel: 'Cancel', dsSaved: 'Saved as' },
@@ -29,30 +28,15 @@ const dictLoad = () => { try { return JSON.parse(localStorage.getItem(DICT.key) 
 function setBd(k, on) { const it = thx.R.querySelector('.sdi[data-k="' + k + '"]'); if (!it) return; let bd = it.querySelector('.sdbd'); if (on && !bd) { bd = document.createElement('b'); bd.className = 'sdbd'; bd.textContent = '1'; it.appendChild(bd); } else if (!on && bd) bd.remove(); }
 function updBadge() { const t = dictLoad(), a = !!(t && !t.done), m = thx.MOD.mirror.mirIsOpen(); setBd('dict', a); setBd('mirror', m); thx.sbDot.base = a || m; thx.sbDot(); }
 function dictSave(t) { try { t ? localStorage.setItem(DICT.key, JSON.stringify(t)) : localStorage.removeItem(DICT.key); } catch (e) { } updBadge(); }
-/* audio: every word is preloaded when the text is made, so a tap plays at once (a spoken-voice fallback is used if a recording is missing) */
+/* audio: every word is preloaded when the text is made, so a tap plays at once. Only our own recordings from words_table: no computer voice, ever */
   const aud = {};
 const prep = ts => ts.forEach(x => { if (x.url && !aud[x.url]) { const a = new Audio(x.url); a.preload = 'auto'; aud[x.url] = a; } });
-function tts(w) { try { const u = new SpeechSynthesisUtterance(w); u.lang = 'en-US'; u.rate = .9; speechSynthesis.speak(u); } catch (e) { } }
 function say(x) {
-    try { speechSynthesis.cancel(); } catch (e) { }
     Object.values(aud).forEach(a => { try { a.pause(); } catch (e) { } });
     const a = x.url && aud[x.url];
-    if (!a) return tts(x.w);
+    if (!a) return;
     try { a.currentTime = 0; } catch (e) { }
-    const p = a.play(); if (p && p.catch) p.catch(() => tts(x.w));
-  }
-async function dictWords() {
-    try {
-      const r = await fetch(REPORT_SUPABASE_URL + '/storage/v1/object/list/' + DICT.bucket, { method: 'POST', headers: sbHeaders(), body: JSON.stringify({ prefix: DICT.prefix, limit: 1000, offset: 0 }) });
-      if (r.ok) {
-        const j = await r.json();
-        const out = (j || []).filter(f => f && f.name && /\.(mp3|wav|ogg|m4a|aac)$/i.test(f.name)).map(f => ({
-          w: f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim(),
-          url: REPORT_SUPABASE_URL + '/storage/v1/object/public/' + DICT.bucket + '/' + (DICT.prefix ? DICT.prefix + '/' : '') + encodeURIComponent(f.name) })).filter(x => x.w && x.w.indexOf(' ') < 0);
-        if (out.length >= DICT.count) return out;
-      }
-    } catch (e) { }
-    return DFALL.map(w => ({ w, url: '' }));
+    const p = a.play(); if (p && p.catch) p.catch(() => { });
   }
 /* how many words: the number the trainer typed in the admin panel for the Dictation task (latest active one), else the default */
 async function dictTaskCount() {
@@ -68,7 +52,7 @@ async function dictTaskCount() {
 async function dictBank() {
     try {
       const r = await fetch(REPORT_SUPABASE_URL + '/rest/v1/words_table?select=word,audio_url&audio_url=not.is.null&limit=2000', { headers: sbHeaders() });
-      if (r.ok) { const j = await r.json(); return (j || []).filter(x => x && x.word && x.audio_url).map(x => ({ w: String(x.word).trim(), url: x.audio_url })); }
+      if (r.ok) { const j = await r.json(); return (j || []).filter(x => x && x.word && /^https?:\/\//i.test(x.audio_url || '')).map(x => ({ w: String(x.word).trim(), url: x.audio_url })); }
     } catch (e) { }
     return [];
   }
@@ -83,7 +67,6 @@ async function startTask(more) {
     else {
       const all = singles.slice();
       while (pick.length < N && all.length) pick.push(Object.assign({}, all.splice(Math.floor(Math.random() * all.length), 1)[0]));
-      if (pick.length < N) { const f = DFALL.filter(w => !pick.some(x => x.w === w)); while (pick.length < N && f.length) pick.push({ w: f.shift(), url: '' }); }
       pick.forEach((x, n) => { x.p = n === pick.length - 1 ? '.' : ((n === 2 || n === 5) ? ',' : ''); });
     }
     prep(pick);
@@ -92,6 +75,7 @@ async function startTask(more) {
 async function renderDict(b) {
     const T = DT[thx.L]; let t = dictLoad();
     if (!t || t.done) { b.innerHTML = '<div class="pcard dpc"><div class="dmsg">' + T.loading + '</div></div>'; await startTask(false); t = dictLoad(); if (thx.cur !== 'dict' || !b.isConnected) return; }
+    else if ((t.tokens || []).some(x => !x.url)) { await startTask(false); t = dictLoad(); if (thx.cur !== 'dict' || !b.isConnected) return; }   /* an old text with words that have no recording is replaced */
     else prep(t.tokens);
     drawDict(b, t);
   }
