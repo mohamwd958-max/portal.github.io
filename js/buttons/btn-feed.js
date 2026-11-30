@@ -363,7 +363,12 @@ body.light-theme .fmenu{background:rgba(255,255,255,.98);border-color:rgba(15,23
 .pc.nf .nfc,.pc.nf .nft2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pc.nf .nft2{margin-top:5px}
 .pc.nf.unread{background:rgba(59,130,246,.17)!important;border-color:rgba(96,165,250,.38)!important}
-body.light-theme .pc.nf.unread{background:rgba(59,130,246,.1)!important;border-color:rgba(59,130,246,.3)!important}`;
+body.light-theme .pc.nf.unread{background:rgba(59,130,246,.1)!important;border-color:rgba(59,130,246,.3)!important}
+/* the page never grows wider than the screen: long one-line titles are cut with … instead of pushing the cells out */
+html,body{max-width:100%;overflow-x:hidden}
+#feedPage{width:100%;box-sizing:border-box;min-width:0;display:block!important}
+.pcs,.pc,.pc.nf .nfh{min-width:0;max-width:100%;box-sizing:border-box}
+.pc{contain:inline-size}`;
   document.head.appendChild(st);
   document.body.innerHTML = '<main id="feedPage"><div class="fhead"><div class="fflt"><button type="button" class="fbtn" id="fFilter" aria-haspopup="true" aria-expanded="false"><i class="fa-solid fa-filter"></i></button><div class="fmenu" id="fMenu" hidden></div></div></div><div class="pcs" id="feedList"></div><div id="feedEmpty" hidden></div></main>';
   const fb = $('fFilter'), fm = $('fMenu');

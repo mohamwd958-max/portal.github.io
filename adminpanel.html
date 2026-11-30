@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Thabit Admin</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -441,7 +441,7 @@ const thAdmMsg=window.thAdmMsg={cur:null,stash:{},
     const q='trainee_messages?trainee=eq.'+encodeURIComponent(st.name);
     if(fn==='trainee_msg_list'){const all=[];for(let o=0;;o+=1000){const rows=await getJ(q+'&select=*&order=id.asc&limit=1000&offset='+o);all.push(...rows);if(rows.length<1000)break}
       MG.msgs.set(st.name,all);return{ok:true,messages:all.map(mgView)}}
-    if(fn==='trainee_msg_send'){const media=b.p_kind==='audio'||b.p_kind==='image';
+    if(fn==='trainee_msg_send'){const media=b.p_kind==='audio'||b.p_kind==='image'||b.p_kind==='file';
       const rows=await write('trainee_messages','POST',{trainee:st.name,sender:'trainer',kind:b.p_kind,body:b.p_body,media_bucket:media?'messenger':null,media_path:media?b.p_path:null,duration_s:b.p_kind==='audio'?b.p_duration||0:null,quote:b.p_quote?String(b.p_quote).slice(0,500):null});
       return{ok:true,message:mgView(rows[0])}}
     if(fn==='trainee_msg_mark_read'){await sb(q+'&sender=eq.trainee&read_at=is.null',{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({read_at:new Date().toISOString()})});
