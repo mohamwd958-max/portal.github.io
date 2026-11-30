@@ -134,6 +134,9 @@ if (BADGE_ONLY) {
 .mgr-rec{flex:1;display:flex;align-items:center;gap:10px;height:40px;padding:0 6px;font:600 15px Inter,sans-serif}.mgr-rec[hidden],.mgr-ic[hidden]{display:none}
 .mgr-rec i{color:#ef4444;font-size:10px;animation:mgrBlink 1s infinite}@keyframes mgrBlink{50%{opacity:.2}}
 .mgr-comp.rec .mgr-in,.mgr-comp.rec [data-clip],.mgr-comp.rec [data-send]{display:none}.mgr-comp.rec [data-mic]{background:#ef4444;color:#fff}
+.mgr-file{display:flex;align-items:center;gap:10px;padding:6px 2px;color:inherit;text-decoration:none;font-weight:600}.mgr-file i{font-size:26px;color:#ef4444}
+.mgr-iv{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.9);touch-action:none}.mgr-iv.on{display:flex}
+.mgr-iv img{max-width:92vw;max-height:88vh;object-fit:contain;border-radius:10px;transform-origin:center;touch-action:none;user-select:none;-webkit-user-drag:none}
 .mgr-img{display:block;max-width:min(240px,60vw);max-height:300px;border-radius:12px;object-fit:cover}
 .mgr-in{flex:1;min-width:0;height:40px;border-radius:20px;border:0;outline:0;padding:0 14px;background:rgba(148,163,184,.22);color:inherit;font:inherit;font-size:14px}
 .mgr-in::placeholder{color:#8696a0}
@@ -163,7 +166,7 @@ if (BADGE_ONLY) {
         <button type="button" class="mgr-ab"><i class="fa-solid fa-image"></i>${t.photo}</button>
         <button type="button" class="mgr-ab"><i class="fa-solid fa-camera"></i>${t.shot}</button>
         <button type="button" class="mgr-ab"><i class="fa-solid fa-video"></i>${t.video}</button></div>
-      <input type="file" accept="image/*" data-file hidden multiple>
+      <input type="file" accept="image/*,application/pdf,.pdf" data-file hidden multiple>
       <div class="mgr-comp"><button type="button" class="mgr-ic" data-mic aria-label="record"><i class="fa-solid fa-microphone"></i></button>
         <span class="mgr-rec" data-rec hidden><i class="fa-solid fa-circle"></i><b>0:00</b></span><button type="button" class="mgr-ic" data-rx hidden aria-label="cancel"><i class="fa-solid fa-trash"></i></button>
         <textarea class="mgr-in" data-in rows="1" dir="auto" placeholder="${t.ph}" enterkeyhint="enter" autocomplete="off" autocapitalize="sentences"></textarea>
@@ -178,13 +181,13 @@ if (BADGE_ONLY) {
     el.list.addEventListener('scroll', mSeen, { passive: true });   /* reaching the bottom = you saw the newest message = only then it counts as read */
     el.pill.onclick = () => { el.list.scrollTo({ top: el.list.scrollHeight, behavior: 'smooth' }); };
     q('[data-x]').onclick = () => askClose();
-    q('[data-back]').onclick = () => { M.nested = false; setView('list'); };   /* phone: chat -> the list */
+    q('[data-back]').onclick = () => { M.nested = false; setView('list'); subPop(); };   /* phone: chat -> the list */
     q('[data-clip]').onclick = () => { el.att.hidden = !el.att.hidden; };
     el.comp = q('.mgr-comp'); el.mic = q('[data-mic]'); el.rec = q('[data-rec]'); el.rx = q('[data-rx]'); el.file = q('[data-file]');
     { const ab = el.att.querySelectorAll('.mgr-ab');   /* photo, link, screenshot, video */
       ab[0].onclick = ab[1].onclick = () => { el.att.hidden = true; if (!VIEW) el.file.click(); };
       ab[2].hidden = true; }                                                                      /* video: not supported by the server yet */
-    el.file.onchange = () => { const fs = [...el.file.files]; el.file.value = ''; fs.forEach(f => mPhoto(f)); };
+    el.file.onchange = () => { const fs = [...el.file.files]; el.file.value = ''; fs.forEach(f => (/^image\//.test(f.type) ? mPhoto(f) : mFile(f))); };
     el.mic.onclick = () => { if (RC.rec && RC.rec.state !== 'inactive') recStop(false); else recStart(); };   /* tap = start, tap again = send */
     el.rx.onclick = () => recStop(true);
     q('[data-qx]').onclick = () => setQuote('');
@@ -493,7 +496,8 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
     if (m.quote) { const qq = document.createElement('div'); qq.className = 'mgr-q'; qq.dir = 'auto'; qq.textContent = m.quote; b.appendChild(qq); }
     const tx = document.createElement('div'); tx.className = 'mgr-t'; tx.dir = 'auto';
     if (m.kind === 'audio' && /^(https?|blob):/i.test(m.url || '')) tx.appendChild(auPlayer(m));
-    else if (m.kind === 'image' && /^(https?|blob):/i.test(m.url || '')) { const a = document.createElement('a'); a.href = m.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; const im = document.createElement('img'); im.className = 'mgr-img'; im.loading = 'lazy'; im.alt = t.photo; im.src = m.url; a.appendChild(im); tx.appendChild(a); }
+    else if (m.kind === 'file' && /^(https?|blob):/i.test(m.url || '')) { const a = document.createElement('a'); a.className = 'mgr-file'; a.href = m.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.innerHTML = '<i class="fa-solid fa-file-pdf"></i><span dir="auto"></span>'; a.lastChild.textContent = m.body || 'PDF'; tx.appendChild(a); }
+    else if (m.kind === 'image' && /^(https?|blob):/i.test(m.url || '')) { const a = document.createElement('a'); a.href = m.url; a.onclick = e => { e.preventDefault(); e.stopPropagation(); ivOpen(m.url); }; const im = document.createElement('img'); im.className = 'mgr-img'; im.loading = 'lazy'; im.alt = t.photo; im.src = m.url; a.appendChild(im); tx.appendChild(a); }
     else if (m.kind === 'link' || m.kind === 'audio' || m.kind === 'image') {
       const u = m.kind === 'link' ? m.body : m.url;
       if (/^https?:\/\//i.test(u || '')) { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = m.kind === 'link' ? u : (m.kind === 'audio' ? t.voice : t.photo); tx.appendChild(a); }
@@ -620,6 +624,8 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
     el.title.textContent = MYT().title; el.cname.textContent = TN();
     if (A && A.cur) { const h = el.pop.querySelector('.mgr-hav'); h.classList.remove('mgr-logo'); h.classList.add('mgr-ca'); h.textContent = aInitial(A.cur.name); }
     lRender();
+    if (v === 'chat' && mgrPhone() && M.view0 !== 'chat') subPush();
+    M.view0 = v;
     if (v === 'chat') { mRender(); el.list.scrollTop = el.list.scrollHeight; if (!mgrPhone()) setTimeout(() => { try { el.in.focus({ preventScroll: true }); } catch (e) { } }, 60); mMarkRead(); }
     updatePill();
   }
@@ -638,9 +644,9 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
     M.quote = s || ''; el.quote.hidden = !M.quote; el.quote.querySelector('span').textContent = M.quote;
   }
   async function mPost(tmp) {
-    const media = tmp.kind === 'audio' || tmp.kind === 'image', who = tok();
-    if (media && !tmp.path && tmp.blob) { tmp._up = true; try { tmp.path = await mUpload(tmp.blob, tmp.ext, who); } catch (e) { tmp.path = null; } tmp._up = false; }
-    const r = media && !tmp.path ? null : await rpc('trainee_msg_send', { p_token: who, p_kind: tmp.kind || 'text', p_body: media ? null : tmp.body, p_path: media ? tmp.path : null, p_duration: tmp.dur || null, p_quote: tmp.quote || null }).catch(() => null);
+    const media = tmp.kind === 'audio' || tmp.kind === 'image' || tmp.kind === 'file', who = tok();
+    if (media && !tmp.path && tmp.blob) { tmp._up = true; for (let k = 0; k < 3 && !tmp.path; k++) { try { tmp.path = await mUpload(tmp.blob, tmp.ext, who); } catch (e) { tmp.path = null; if (k < 2) await new Promise(z => setTimeout(z, 1200 * (k + 1))); } } tmp._up = false; }   /* a weak connection is retried quietly before anything turns red */
+    let r = null; for (let k = 0; k < 2 && !(r && r.ok) && !(media && !tmp.path); k++) r = await rpc('trainee_msg_send', { p_token: who, p_kind: tmp.kind || 'text', p_body: media ? null : tmp.body, p_path: media ? tmp.path : null, p_duration: tmp.dur || null, p_quote: tmp.quote || null }).catch(() => null);
     if (tok() !== who) {   /* the trainer moved to another conversation while this was sending */
       if (r && r.ok) A.stash[who] = (A.stash[who] || []).filter(x => x !== tmp); else { tmp._st = 'fail'; itToast(MXT().fail); }
       return;
@@ -662,7 +668,7 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
   }
   /* ---------- attachments: voice notes, photos and links. Files go to storage bucket messenger/<student folder>/, the message row to trainee_messages (counted in the student's storage) ---------- */
   let FOLDER = null;
-  const RT = () => ({ en: { deny: 'Allow the microphone to record', big: 'File is too big (max 20 MB)', bad: 'That link is not valid' }, ar: { deny: 'اسمح بالميكروفون عشان تسجّل', big: 'الملف كبير (أقصى حاجة 20 ميجا)', bad: 'اللينك ده مش صح' }, eg: { deny: 'اسمح للمايك عشان تسجّل', big: 'الملف كبير (أقصى حاجة 20 ميجا)', bad: 'اللينك ده مش مظبوط' } }[(typeof lang === 'string' && lang) || 'en'] || {});
+  const RT = () => ({ en: { deny: 'Allow the microphone to record', big: 'File is too big (max 50 MB)', bad: 'That link is not valid' }, ar: { deny: 'اسمح بالميكروفون عشان تسجّل', big: 'الملف كبير (أقصى حاجة 50 ميجا)', bad: 'اللينك ده مش صح' }, eg: { deny: 'اسمح للمايك عشان تسجّل', big: 'الملف كبير (أقصى حاجة 50 ميجا)', bad: 'اللينك ده مش مظبوط' } }[(typeof lang === 'string' && lang) || 'en'] || {});
   async function mFolder(who) { if (FOLDER && !A) return FOLDER; const r = await rpc('trainee_msg_folder', { p_token: who || tok() }).catch(() => null); const ok = typeof r === 'string' && /^[0-9a-f]{32}$/.test(r); if (A) return ok ? r : null; if (ok) FOLDER = r; return FOLDER; }
   async function mUpload(blob, ext, who) {
     const f = await mFolder(who); if (!f) throw new Error('auth');
@@ -686,9 +692,38 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
       im.onerror = () => { URL.revokeObjectURL(u); res(file); }; im.src = u;
     });
   }
+  function mFile(file) {
+    if (!file || !(/pdf$/i.test(file.type) || /\.pdf$/i.test(file.name || ''))) return;
+    if (file.size > 50 * 1024 * 1024) { itToast(RT().big); return; }
+    mSendMedia('file', { blob: file, ext: 'pdf', body: String(file.name || 'file.pdf').slice(0, 200), url: URL.createObjectURL(file) });
+  }
+  /* photo viewer: opens over the chat, pinch / wheel / double-tap to zoom, tap outside the photo or Back closes it */
+  const IV = { el: null, s: 1, x: 0, y: 0 };
+  function ivApply() { IV.el.querySelector('img').style.transform = `translate(${IV.x}px,${IV.y}px) scale(${IV.s})`; }
+  function ivOpen(url) {
+    if (!IV.el) {
+      IV.el = document.createElement('div'); IV.el.className = 'mgr-iv'; IV.el.innerHTML = '<img alt="">'; document.body.appendChild(IV.el);
+      const im = IV.el.querySelector('img'), pts = new Map(); let d0 = 0, s0 = 1, lx = 0, ly = 0, moved = false, lastTap = 0;
+      IV.el.addEventListener('click', e => { if (e.target !== im && !moved) ivClose(true); });
+      IV.el.addEventListener('wheel', e => { e.preventDefault(); IV.s = Math.min(6, Math.max(1, IV.s * (e.deltaY < 0 ? 1.15 : 0.87))); if (IV.s === 1) IV.x = IV.y = 0; ivApply(); }, { passive: false });
+      im.addEventListener('pointerdown', e => { try { im.setPointerCapture(e.pointerId); } catch (x) { } pts.set(e.pointerId, [e.clientX, e.clientY]); moved = false; lx = e.clientX; ly = e.clientY; if (pts.size === 2) { const [a, b] = [...pts.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); s0 = IV.s; } });
+      im.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+        if (pts.size === 2) { const [a, b] = [...pts.values()]; IV.s = Math.min(6, Math.max(1, s0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / (d0 || 1))); moved = true; }
+        else if (IV.s > 1) { IV.x += e.clientX - lx; IV.y += e.clientY - ly; moved = true; }
+        lx = e.clientX; ly = e.clientY; if (IV.s === 1) IV.x = IV.y = 0; ivApply(); });
+      const up = e => { pts.delete(e.pointerId); if (!moved && pts.size === 0) { const t = Date.now(); if (t - lastTap < 300) { IV.s = IV.s > 1 ? 1 : 2.5; IV.x = IV.y = 0; ivApply(); } lastTap = t; } setTimeout(() => { moved = false; }, 0); };
+      im.addEventListener('pointerup', up); im.addEventListener('pointercancel', up);
+    }
+    IV.s = 1; IV.x = IV.y = 0; IV.el.querySelector('img').src = url; ivApply(); IV.el.classList.add('on'); subPush();
+  }
+  function ivClose(byUi) { if (!IV.el || !IV.el.classList.contains('on')) return false; IV.el.classList.remove('on'); if (byUi) subPop(); return true; }
+  /* Back steps: the photo closes first, then (phone) the chat goes back to the list, then the app's own Back takes over */
+  function subPush() { if (!A) toParent({ type: 'thabit-sub-push' }); }
+  function subPop() { if (!A) toParent({ type: 'thabit-sub-pop' }); }
+  window.thSubBack = () => { if (ivClose(false)) return true; if (M.view === 'chat' && mgrPhone()) { M.nested = false; setView('list'); return true; } return false; };
   async function mPhoto(file) {
     if (!file || !/^image\//.test(file.type)) return;
-    if (file.size > 20 * 1024 * 1024) { itToast(RT().big); return; }
+    if (file.size > 50 * 1024 * 1024) { itToast(RT().big); return; }
     const b = await mShrink(file), ext = b.type === 'image/jpeg' ? 'jpg' : (b.type.split('/')[1] || 'img').replace(/[^a-z0-9]/g, '').slice(0, 5) || 'img';
     mSendMedia('image', { blob: b, ext, url: URL.createObjectURL(b) });
   }
