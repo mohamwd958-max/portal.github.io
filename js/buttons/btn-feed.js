@@ -368,16 +368,23 @@ body.light-theme .pc.nf.unread{background:rgba(59,130,246,.1)!important;border-c
 html,body{max-width:100%;overflow-x:hidden}
 #feedPage{width:100%;box-sizing:border-box;min-width:0;display:block!important}
 .pcs,.pc,.pc.nf .nfh{min-width:0;max-width:100%;box-sizing:border-box}
-.pc{contain:inline-size}`;
+.pc{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(30,41,59,.82)!important;transform:translateZ(0)}
+body.light-theme .pc{background:rgba(255,255,255,.92)!important}
+.pc.nf.unread{background:rgba(37,64,110,.9)!important}
+body.light-theme .pc.nf.unread{background:rgba(232,240,254,.96)!important}
+/* the filter list floats over the page and never gets cut, whatever the list behind it shrinks to */
+.fmenu{position:fixed!important;top:8px;left:8px;max-height:calc(100vh - 16px);overflow-y:auto;overscroll-behavior:contain;z-index:1000}
+#feedPage{min-height:100vh}`;
   document.head.appendChild(st);
   document.body.innerHTML = '<main id="feedPage"><div class="fhead"><div class="fflt"><button type="button" class="fbtn" id="fFilter" aria-haspopup="true" aria-expanded="false"><i class="fa-solid fa-filter"></i></button><div class="fmenu" id="fMenu" hidden></div></div></div><div class="pcs" id="feedList"></div><div id="feedEmpty" hidden></div></main>';
   const fb = $('fFilter'), fm = $('fMenu');
-  const fClose = () => { fm.hidden = true; fb.setAttribute('aria-expanded', 'false'); };
+  let holdOpen = 0;
+  const fClose = () => { if (Date.now() < holdOpen) return; fm.hidden = true; fb.setAttribute('aria-expanded', 'false'); };
   fb.onclick = e => { e.stopPropagation(); const open = fm.hidden; fm.hidden = !open; fb.setAttribute('aria-expanded', String(open)); };
-  fm.addEventListener('click', e => { e.stopPropagation(); const x = e.target.closest('[data-f]'); if (!x) return; FILTER = x.dataset.f; paint(); fm.hidden = false; try { parent.postMessage({ type: 'thabit-tool-on', key: 'feed', on: FILTER !== 'all' }, '*'); } catch (er) { } });
-  window.feedFilterToggle = () => fb.click(); window.feedFilterClose = fClose;
+  fm.addEventListener('click', e => { e.stopPropagation(); const x = e.target.closest('[data-f]'); if (!x) return; FILTER = x.dataset.f; holdOpen = Date.now() + 800; paint(); fm.hidden = false; try { parent.postMessage({ type: 'thabit-tool-on', key: 'feed', on: FILTER !== 'all' }, '*'); } catch (er) { } });
+  window.feedFilterToggle = () => fb.click(); window.feedFilterClose = () => { holdOpen = 0; fClose(); };
   document.getElementById('feedList').addEventListener('scroll', fClose, { passive: true }); window.addEventListener('scroll', () => { if (!fm.hidden) fClose(); }, { passive: true });
-  document.addEventListener('click', e => { if (!fm.hidden && !e.target.closest('.fflt')) fClose(); });
+  document.addEventListener('click', e => { if (!fm.hidden && !e.target.closest('.fflt')) { holdOpen = 0; fClose(); } });
   paint();
 }
 refresh(true);
