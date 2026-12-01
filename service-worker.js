@@ -1,6 +1,6 @@
 /* Thabit service worker: offline page + push notifications.
    Deliberately does NOT cache the app files, so updates always arrive immediately. */
-const VERSION = 'thabit-sw-14';
+const VERSION = 'thabit-sw-15';
 const OFFLINE = 'offline.html';
 /* same public (anon) values the dashboard already uses: needed only to report "delivered" / "clicked" */
 const SB = 'https://vkfexceitwjmxncwceqb.supabase.co';
@@ -15,8 +15,11 @@ self.addEventListener('activate', e => {
 
 /* only page navigations: if the network is down show the offline page */
 self.addEventListener('fetch', e => {
-  if (e.request.mode !== 'navigate') return;
-  e.respondWith(fetch(e.request).catch(() => caches.match(OFFLINE)));
+  const u = new URL(e.request.url);
+  if (e.request.mode === 'navigate') { e.respondWith(fetch(e.request, { cache: 'no-cache' }).catch(() => caches.match(OFFLINE))); return; }
+  /* the app's own scripts and styles: always ask the server whether there is a newer copy, so a fix shows up on the next open */
+  if (e.request.method === 'GET' && u.origin === location.origin && /\.(js|css|html|json)$/.test(u.pathname) && !u.pathname.endsWith('service-worker.js'))
+    e.respondWith(fetch(e.request, { cache: 'no-cache' }).catch(() => fetch(e.request)));
 });
 
 /* tells Supabase what happened on this phone: 'delivered' | 'clicked' */

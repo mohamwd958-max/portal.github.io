@@ -2178,17 +2178,23 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
 (function () {
   function noZoom(w) {
     try {
-      if (!w || w.__thNoZoom) return; w.__thNoZoom = 1; const d = w.document;
+      if (!w) return; const d = w.document; if (!d || d.__thNoZoom || !d.documentElement) return; d.__thNoZoom = 1;
       ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => d.addEventListener(t, e => e.preventDefault(), { passive: false }));
       d.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1 && !(e.target.closest && e.target.closest('.mgr-iv,.th-zoomok'))) e.preventDefault(); }, { passive: false });
-      let last = 0; d.addEventListener('touchend', e => { const t = Date.now(); if (t - last < 300 && !(e.target.closest && e.target.closest('input,textarea,[contenteditable],.mgr-iv,.th-zoomok'))) e.preventDefault(); last = t; }, { passive: false });
+      /* double-tap zoom is switched off by touch-action below, so fast repeated taps on buttons still count */
       w.addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
       w.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && ['+', '-', '=', '0'].includes(e.key)) e.preventDefault(); });
-      const st = d.createElement('style'); st.textContent = 'html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}'; (d.head || d.documentElement).appendChild(st);
+      const st = d.createElement('style'); st.textContent = 'html,body,*{touch-action:manipulation}.mgr-iv,.mgr-iv *,.th-zoomok,.th-zoomok *,canvas{touch-action:none}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}'; (d.head || d.documentElement).appendChild(st);
     } catch (e) { }
   }
   noZoom(window);
-  new MutationObserver(() => document.querySelectorAll('iframe').forEach(f => { if (!f.__thz) { f.__thz = 1; f.addEventListener('load', () => noZoom(f.contentWindow)); noZoom(f.contentWindow); } })).observe(document.documentElement, { childList: true, subtree: true });
+  /* the app's pages live in iframes inside the shadow root too, so watch both trees and re-lock every page each time it loads */
+  const hook = f => { if (f.__thz) return; f.__thz = 1; f.addEventListener('load', () => noZoom(f.contentWindow)); try { if (f.contentDocument && f.contentDocument.readyState !== 'uninitialized') noZoom(f.contentWindow); } catch (e) { } };
+  const scan = root => { try { root.querySelectorAll('iframe').forEach(hook); } catch (e) { } };
+  const watch = root => new MutationObserver(() => { scan(root); const a = document.getElementById('thApp'); if (a && a.shadowRoot && !a.shadowRoot.__thw) { a.shadowRoot.__thw = 1; watch(a.shadowRoot); } }).observe(root, { childList: true, subtree: true });
+  watch(document.documentElement); scan(document);
+  const sr = () => { const a = document.getElementById('thApp'); if (a && a.shadowRoot) { if (!a.shadowRoot.__thw) { a.shadowRoot.__thw = 1; watch(a.shadowRoot); } scan(a.shadowRoot); } };
+  sr(); setInterval(sr, 1500);
 })();
 </script>
 </body>
