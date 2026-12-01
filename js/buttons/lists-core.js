@@ -205,10 +205,12 @@
       });
     }
     /* ONE showroom: tabs on top when there is more than one list, the open list fills the page, cells without a frame */
+    const WHO = n => { const ar = lg() === 'ar'; return n.author === 'trainer' ? (ar ? 'المدرب' : 'Trainer') : (ar ? 'أنت' : 'You'); };
     function ownHtml(n) {
       const E = window.ThabitNoteEditor;
-      return '<div class="own">' + (n.text ? '<div class="ownt" dir="auto">' + (E ? E.clean(n.text) : esc(plain(n.text))) + '</div>' : '') + (n.image ? '<img class="owni" src="' + esc(n.image) + '" alt="" loading="lazy">' : '') + '</div>';
+      return E ? E.view(n, lg() === 'ar' ? 'rtl' : 'ltr') : '<div class="own">' + esc(plain(String(n.text || '').replace(/<[^>]+>/g, ' '))) + '</div>';
     }
+    function fitOwn() { const E = window.ThabitNoteEditor; if (E && root) E.fit(root, box => { const c = box.closest('.ce'); const it = c && (LISTS[TAB] || [])[+c.dataset.n]; return it && it.own; }); }
     function cells(key, by, wx) {
       const t = tt(), d = REG[key]; if (!d) return '';
       const on = !d.noear && earOn(key), list = LISTS[key] = entries(d), act = on && !d.body && !window.ThabitRich, tid = act ? recTid(D && D.profile) : null;
@@ -221,7 +223,8 @@
           if (rows && rows.length) { const p = place(raw, rows); h = mark(rich(p.text, on), p.recs); } else h = rich(raw, on);
           if (act && wx) h = markWords(h, wx);
         }
-        return '<div class="ce' + (x.own ? ' mine' : '') + '" data-n="' + i + '"><div class="dt">' + esc(x.date) + '</div>' + h + '</div>';
+        const who = x.own ? ' <span class="who' + (x.own.author === 'trainer' ? ' tr' : '') + '">' + esc(WHO(x.own)) + '</span>' : '';
+        return '<div class="ce' + (x.own ? ' mine' : '') + '" data-n="' + i + '"><div class="dt">' + esc(x.date) + who + '</div>' + h + '</div>';
       }).join('') || '<div class="sm none">' + esc((d.none && (d.none[lg()] || d.none.en)) || t.none) + '</div>';
     }
     function paint() {
@@ -235,7 +238,7 @@
       const act = on && !d.body && !window.ThabitRich, tid = act ? recTid(D && D.profile) : null;
       const hadV = tid && REC.tid === tid ? REC.by : null, hadW = act ? WI.ix : null;
       root.innerHTML = '<div class="show"><div class="stop">' + '<div class="searb">' + ear + '</div>' + tabs + '</div><div class="cml sl">' + cells(TAB, hadV, hadW) + '</div></div>';
-      root.scrollTop = keep;
+      root.scrollTop = keep; requestAnimationFrame(fitOwn);
       if (act) Promise.all([tid ? recGet(tid).catch(() => null) : null, wiGet().catch(() => null)]).then(r => {
         const by = r[0] || hadV, wx = r[1] || hadW; if ((by === hadV && wx === hadW) || my !== cmTk || !root) return;
         const cl = root.querySelector('.sl'); if (cl) cl.innerHTML = cells(TAB, by, wx);
@@ -257,13 +260,19 @@
       }
       editCell(null);
     }
+    function lockMsg(cell) {
+      const ar = lg() === 'ar', n = (LISTS[TAB] || [])[+cell.dataset.n].own;
+      const m = n.author === 'trainer' ? (ar ? 'دي خانة المدرب، ما ينفعش تتعدّل من عندك.' : 'This cell is from your trainer.') : (ar ? 'عدّت 24 ساعة على الخانة دي فاتقفلت. لو عايز تعدّل فيها اطلب من المدرب.' : 'Cells lock after 24 hours. Ask your trainer to change it.');
+      let t = wrap.querySelector('.ltoast'); if (!t) { t = document.createElement('div'); t.className = 'ltoast'; wrap.appendChild(t); }
+      t.textContent = m; t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 3200);
+    }
     function editCell(n) {
       const E = window.ThabitNoteEditor; if (!E || !wrap) return;
       const ar = lg() === 'ar', d = REG[TAB], today = new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);
       const date = n ? String(n.entry_date).slice(0, 10) : today;
       E.open(wrap.getRootNode() instanceof ShadowRoot ? wrap.getRootNode() : document.body, {
         ar: ar, light: !!(ctx.W && ctx.W.classList && ctx.W.classList.contains('light')), title: ttl(d) + ' · ' + date, entry: n || {},
-        onSave: rec => rpc('trainee_note_save', { p_token: tok(), p_id: n ? n.id : null, p_key: TAB, p_date: date, p_text: rec.text, p_image: rec.image, p_base: rec.base, p_ink: rec.ink }).then(id => { if (!id) throw new Error('save'); return load(true); }),
+        onSave: rec => rpc('trainee_note_save', { p_token: tok(), p_id: n ? n.id : null, p_key: TAB, p_date: date, p_text: rec.text, p_image: rec.image, p_base: rec.base, p_ink: rec.ink, p_page_w: rec.page_w }).then(id => { if (!id) throw new Error('save'); return load(true); }),
         onDelete: n ? () => rpc('trainee_note_delete', { p_token: tok(), p_id: n.id }).then(() => load(true)) : null
       });
     }
@@ -556,11 +565,14 @@
 .vsw .fcb{display:flex;flex-direction:column;gap:8px;width:min(360px,100%)}
 .vsw .fcb button{height:50px;border:0;border-radius:16px;background:#1f1f24;color:#ececf1;font:800 14px Cairo,Inter,sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 #W.light .vsw .fcb button{background:#fff;color:#16161a}
+.vsw .who{margin-inline-start:6px;padding:1px 8px;border-radius:999px;background:rgba(56,189,248,.15);color:#38bdf8;font-size:10.5px}.vsw .who.tr{background:rgba(251,191,36,.15);color:#fbbf24}
+.vsw>.ltoast{position:absolute;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,10px);opacity:0;pointer-events:none;z-index:31;width:max-content;max-width:calc(100% - 40px);padding:10px 16px;border-radius:14px;background:#1f1f24;color:#ececf1;font:700 13px/1.6 Cairo,Inter,sans-serif;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:opacity .25s,transform .25s}
+.vsw>.ltoast.on{opacity:1;transform:translate(-50%,0)}
 @media(max-width:640px){.vsw .show{padding-inline:0}.vsw .sl .ce{margin-inline:auto}}`;
 
     function render(b) {
       stop();
-      b.innerHTML = '<style>' + CSS + defs().map(d => d.css || '').join('') + '</style><div class="vsw"><div class="vs"></div></div>';
+      b.innerHTML = '<style>' + CSS + (window.ThabitNoteEditor ? ThabitNoteEditor.VCSS : '') + defs().map(d => d.css || '').join('') + '</style><div class="vsw"><div class="vs"></div></div>';
       wrap = b.querySelector('.vsw'); root = b.querySelector('.vs'); lastLang = lg();
       fab();   /* one "+" near the thumb on every list */
       wrap.addEventListener('click', e => {
@@ -572,7 +584,7 @@
         }
         if ((x = q('.vx'))) { e.preventDefault(); wpOpen(x.dataset.word, x.dataset.url); return; }
         if ((x = q('.stab'))) { if (TAB !== x.dataset.tab) { TAB = x.dataset.tab; wpClose(); paint(); if (root) root.scrollTop = 0; } return; }
-        if ((x = q('.sl .ce.mine'))) { const it = (LISTS[TAB] || [])[+x.dataset.n]; if (it && it.own) editCell(it.own); return; }
+        if ((x = q('.sl .ce.mine'))) { const it = (LISTS[TAB] || [])[+x.dataset.n]; if (it && it.own) { if (it.own.locked) lockMsg(x); else editCell(it.own); } return; }
         if ((x = q('.scrv'))) { x.classList.toggle('scrz'); return; }
         if (q('.cm')) { if (q('.cmx') || !q('.cmb')) closeCm(); else if (!q('.wp')) wpClose(); return; }
         if ((x = q('.earc'))) { const c = q('.cap'); openCm(x.dataset.key, c ? +c.dataset.n : 0); return; }
@@ -582,7 +594,7 @@
         if (e.key === 'Escape') { closeCm(); return; }
         if (e.key !== 'Enter' && e.key !== ' ') return; const x = e.target.closest && e.target.closest('.vx'); if (x) { e.preventDefault(); wpOpen(x.dataset.word, x.dataset.url); }
       });
-      onResize = () => fitCaps(); window.addEventListener('resize', onResize);
+      onResize = () => fitOwn(); window.addEventListener('resize', onResize);
       try { const W = ctx.W; if (W && window.MutationObserver) { mo = new MutationObserver(() => { if (lg() !== lastLang) { lastLang = lg(); paint(); } }); mo.observe(W, { attributes: true, attributeFilter: ['dir', 'class'] }); } } catch (e) { }
       if (D) { paint(); load(true); } else load();   /* cached data shows at once, fresh data replaces it quietly */
     }

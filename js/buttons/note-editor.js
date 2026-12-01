@@ -129,6 +129,7 @@
     /* ink: strokes in page units (x as a fraction of the page width, y in the same unit), so they fit any screen */
     let ink = Array.isArray(e0.ink) ? e0.ink : [], redo = [], tool = 'pen', col = '#3b82f6', wid = 4;
     if (base) { pic.src = base; pic.hidden = false; }
+    if (e0.page_w) page.style.width = 'min(' + e0.page_w + 'px,100%)';
     host.appendChild(el);
     try { document.execCommand('styleWithCSS', false, true); } catch (x) { }
     const ctx = cv.getContext('2d');
@@ -207,7 +208,7 @@
         const html = clean(txt.innerHTML), empty = !txt.textContent.trim() && !ink.length && !base;
         if (empty) { close(); return; }
         busy = true; b.textContent = T.saving;
-        try { await o.onSave({ text: txt.textContent.trim() ? html : null, image: flatten(), base: base, ink: ink.length ? ink : null }); close(); }
+        try { await o.onSave({ text: txt.textContent.trim() ? html : null, image: null, base: base, ink: ink.length ? ink : null, page_w: Math.round(page.clientWidth) }); close(); }
         catch (x) { busy = false; b.textContent = T.save; const h = el.querySelector('h4'); const t0 = h.textContent; h.textContent = T.fail; setTimeout(() => h.textContent = t0, 2500); }
       }
     });
@@ -218,5 +219,45 @@
     if (o.startPen) mode('pen'); else setTimeout(() => txt.focus(), 60);
     return { close };
   }
-  window.ThabitNoteEditor = { open, clean };
+
+  /* ---------- showing a saved cell exactly as it was written: the page is drawn at its own width and scaled to fit ---------- */
+  const VCSS = `.nep{position:relative;overflow:hidden;width:100%}
+.nep-in{position:absolute;top:0;transform-origin:top left;left:0}
+[dir=rtl] .nep-in,.nep-in[dir=rtl]{transform-origin:top right;left:auto;right:0}
+.nep-in .nep-pic{display:block;width:100%;height:auto}
+.nep-in .nep-t{padding:18px;font-size:17px;line-height:1.8;white-space:pre-wrap;word-wrap:break-word}
+.nep-in .nep-t ul,.nep-in .nep-t ol{padding-inline-start:26px;margin:4px 0}
+.nep-in .nep-t ul.ck{list-style:none;padding-inline-start:4px}.nep-in .nep-t ul.ck li{position:relative;padding-inline-start:30px}
+.nep-in .nep-t ul.ck li::before{content:'';position:absolute;inset-inline-start:2px;top:.45em;width:16px;height:16px;border-radius:5px;border:2px solid currentColor;opacity:.7;box-sizing:border-box}
+.nep-in .nep-t ul.ck li.done{text-decoration:line-through;opacity:.6}.nep-in .nep-t ul.ck li.done::before{background:#34d399;border-color:#34d399;opacity:1}
+.nep-in canvas{position:absolute;left:0;top:0;pointer-events:none}`;
+  function view(n, dir) {
+    const pw = n.page_w || 380, esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    return '<div class="nep" data-pw="' + pw + '"><div class="nep-in" dir="' + (dir || 'auto') + '" style="width:' + pw + 'px">' +
+      (n.base ? '<img class="nep-pic" src="' + esc(n.base) + '" alt="">' : '') +
+      (n.text ? '<div class="nep-t">' + clean(n.text) + '</div>' : '') +
+      (n.ink ? '<canvas></canvas>' : '') + (!n.base && !n.ink && n.image ? '<img class="nep-pic" src="' + esc(n.image) + '" alt="">' : '') +
+      '</div></div>';
+  }
+  /* call after the cells are on the page (and on resize) */
+  function fit(root, notes) {
+    root.querySelectorAll('.nep').forEach(box => {
+      const inn = box.firstElementChild, pw = +box.dataset.pw, cv = inn.querySelector('canvas'), n = notes(box);
+      const go = () => {
+        const W = box.clientWidth || pw, sc = W / pw;
+        let h = 0; [...inn.children].forEach(c => { if (c !== cv) h = Math.max(h, c.offsetTop + c.offsetHeight); });
+        const ink = n && Array.isArray(n.ink) ? n.ink : [];
+        const iy = ink.reduce((m, st) => Math.max(m, ...st.p.map(q => q[1])), 0) * pw + 16; h = Math.max(h, iy, 40);
+        inn.style.height = h + 'px'; inn.style.transform = 'scale(' + sc + ')'; box.style.height = (h * sc) + 'px';
+        if (cv) {
+          const d = Math.min(2, devicePixelRatio || 1) * Math.max(1, sc); cv.width = pw * d; cv.height = h * d; cv.style.width = pw + 'px'; cv.style.height = h + 'px';
+          const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0);
+          ink.forEach(st => { if (!st.p || !st.p.length) return; g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; if (st.t === 'hl') { g.globalAlpha = .35; g.globalCompositeOperation = 'multiply'; } g.strokeStyle = st.c; g.lineWidth = st.w * pw / 400 * (st.t === 'hl' ? 3 : 1); g.beginPath(); g.moveTo(st.p[0][0] * pw, st.p[0][1] * pw); for (let i = 1; i < st.p.length; i++) { const a = st.p[i - 1], b = st.p[i]; g.quadraticCurveTo(a[0] * pw, a[1] * pw, (a[0] + b[0]) / 2 * pw, (a[1] + b[1]) / 2 * pw); } if (st.p.length === 1) g.lineTo(st.p[0][0] * pw + .1, st.p[0][1] * pw); g.stroke(); g.restore(); });
+        }
+      };
+      const im = inn.querySelector('img'); if (im && !im.complete) im.addEventListener('load', go, { once: true });
+      go();
+    });
+  }
+  window.ThabitNoteEditor = { open, clean, view, fit, VCSS };
 })();
