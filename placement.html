@@ -1215,27 +1215,15 @@ body.pl-closed #ctl,body.pl-closed #logo{z-index:40}
 
   <div class="pol-head">
     <h2 class="pol-h">السياسات والشروط</h2>
-    <div class="pol-media" role="group" aria-label="شرح السياسات">
-      <button type="button" class="pm-btn" id="pm-video" data-panel="pol-video-panel" aria-expanded="false" aria-controls="pol-video-panel" title="فيديو">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10.5 9.5 4 2.5-4 2.5z" fill="currentColor"/></svg>
-        <span>فيديو</span>
-      </button>
-      <button type="button" class="pm-btn" id="pm-audio" data-panel="pol-audio-panel" aria-expanded="false" aria-controls="pol-audio-panel" title="تسجيل صوتي">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
-        <span>صوت</span>
+    <div class="pol-media" role="group" aria-label="قراءة السياسات">
+      <button type="button" class="pm-btn" id="rd-play" aria-pressed="false" title="اسمعها">
+        <svg class="rd-i-play" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="rd-i-pause" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg>
+        <span>اسمعها</span>
       </button>
     </div>
   </div>
-
-  <!-- مكان الفيديو -->
-  <div class="pol-panel" id="pol-video-panel" hidden>
-    <div class="pol-slot" id="pol-video-slot"><span>مكان الفيديو</span></div>
-  </div>
-
-  <!-- مكان التسجيل الصوتي -->
-  <div class="pol-panel" id="pol-audio-panel" hidden>
-    <div class="pol-slot pol-slot-audio" id="pol-audio-slot"><span>مكان التسجيل الصوتي</span></div>
-  </div>
+  <p class="rd-hint" id="rd-hint" hidden>اضغط على القطعة التي تريد أن نقرأها لك</p>
 
   <!-- المحتوى المكتوب (الأساس) -->
   <div class="pol-body" id="pol-body">
@@ -1367,7 +1355,6 @@ body.pl-closed #ctl,body.pl-closed #logo{z-index:40}
       <button type="button" class="pm-btn" id="pol-pdf">PDF نزّلها</button>
       <button type="button" class="pm-btn" id="pol-wa">ابعتها لي على واتساب</button>
       <button type="button" class="pm-btn" id="pol-dl-audio">نزّل الصوت</button>
-      <button type="button" class="pm-btn" id="pol-dl-video">نزّل الفيديو</button>
     </div>
     <p class="pol-share-note" id="pol-share-note" aria-live="polite"></p>
   </div>
@@ -1733,74 +1720,83 @@ body.pl-closed #ctl,body.pl-closed #logo{z-index:40}
 })();
 </script>
 
-<!-- ===== JS: فيديو وصوت السياسات والشروط ===== -->
+<!-- ===== JS: قراءة السياسات بصوت المدرب: كل تسجيل مربوط بالجزء بتاعه، والكلمة اللي بتتقري متعلّمة ===== -->
+<style>
+.rd-blk{cursor:pointer;border-radius:12px;transition:background .25s,box-shadow .25s}
+.rd-blk.rd-on{background:rgba(45,212,191,.09);box-shadow:0 0 0 2px rgba(45,212,191,.45)}
+.rd-w{border-radius:4px;transition:background .12s,color .12s}
+.rd-w.rd-cur{background:rgba(250,204,21,.38);color:inherit}
+.rd-hint{margin:6px 0 12px;font-size:.85rem;font-weight:700;opacity:.75;text-align:center}
+#rd-play .rd-i-pause{display:none}#rd-play[aria-pressed=true] .rd-i-pause{display:block}#rd-play[aria-pressed=true] .rd-i-play{display:none}
+#rd-play{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+</style>
 <script>
 (function () {
-  // حط الروابط هنا لما تجهز التسجيلات (سيبها فاضية لحد دلوقتي)
-  var VIDEO_SRC = '';
-  // التسجيلات الصوتية (أكتر من مقطع): حط الملفات في فولدر audio جنب الصفحة واكتب اسم كل ملف هنا بالترتيب
-  var AUDIO_CLIPS = [
-    { title: 'السياسات والشروط (١)', src: 'audio/policies-1.m4a' },
-    { title: 'السياسات والشروط (٢)', src: 'audio/policies-2.m4a' },
-    { title: 'السياسات والشروط (٣)', src: 'audio/policies-3.m4a' },
-    { title: 'السياسات والشروط (٤)', src: 'audio/policies-4.m4a' },
-    { title: 'البند الأول', src: 'audio/clause-1.m4a' },
-    { title: 'البند الثاني', src: 'audio/clause-2.m4a' },
-    { title: 'البند الثالث', src: 'audio/clause-3.m4a' },
-    { title: 'البند الرابع', src: 'audio/clause-4.m4a' },
-    { title: 'البند الخامس', src: 'audio/clause-5.m4a' },
-    { title: 'البند السادس', src: 'audio/clause-6.m4a' },
-    { title: 'البند السابع', src: 'audio/clause-7.m4a' }
+  var P = {"policies-1":{"d":26.67,"p":[[0.0,1.57],[2.43,3.4],[4.17,4.88],[5.59,6.45],[6.74,7.24],[7.64,9.11],[10.26,10.61],[10.93,11.96],[13.68,14.78],[18.09,18.48],[18.54,19.45],[19.87,20.34],[21.75,22.05],[22.13,23.05],[23.58,24.27],[24.36,24.96],[25.4,26.67]]},"policies-2":{"d":38.27,"p":[[0.0,1.15],[2.12,3.96],[4.69,5.59],[6.76,7.19],[7.36,7.8],[8.06,9.72],[12.63,12.95],[13.09,14.38],[15.69,16.63],[17.65,18.01],[18.97,20.07],[20.87,21.24],[22.75,24.79],[25.6,26.45],[28.29,29.62],[32.26,32.97],[33.13,33.49],[33.51,34.79],[35.78,36.53],[37.48,38.27]]},"policies-3":{"d":97.34,"p":[[0.13,1.22],[1.27,3.15],[5.37,6.96],[8.49,9.39],[10.52,11.77],[12.56,13.41],[14.15,14.96],[16.37,18.12],[19.56,20.54],[21.36,21.79],[21.85,23.17],[24.7,25.29],[26.81,28.03],[29.32,30.29],[31.47,32.23],[33.1,34.3],[35.33,36.62],[39.73,40.1],[41.65,43.27],[45.32,46.25],[47.37,48.68],[50.57,51.63],[52.66,53.27],[56.54,58.47],[59.66,60.06],[62.76,65.19],[65.85,66.67],[67.21,68.1],[70.12,70.44],[71.61,73.17],[74.15,74.58],[75.28,77.18],[77.93,79.37],[80.69,81.78],[82.61,83.3],[85.15,85.89],[86.69,87.19],[87.97,89.33],[90.06,90.44],[90.67,91.01],[92.65,93.49],[94.3,95.35],[95.39,95.7],[96.62,97.34]]},"policies-4":{"d":108.63,"p":[[0.0,1.5],[2.24,3.57],[3.76,4.18],[4.58,6.3],[8.27,9.0],[9.59,10.66],[13.25,14.39],[17.32,19.09],[22.37,23.75],[27.08,28.34],[30.81,32.0],[33.35,34.16],[36.34,37.59],[38.61,41.63],[42.64,44.99],[50.01,51.15],[51.6,52.1],[52.34,52.64],[53.7,54.83],[56.07,56.93],[58.12,59.08],[60.01,60.61],[61.79,63.48],[64.42,66.05],[67.02,68.06],[68.26,70.16],[74.27,75.8],[77.64,79.37],[80.76,82.12],[83.18,83.92],[85.09,86.14],[86.85,88.83],[89.77,90.13],[90.97,91.7],[92.79,94.76],[95.6,96.47],[97.35,98.76],[100.09,100.42],[100.88,101.2],[101.53,102.19],[102.4,103.7],[105.41,106.38],[106.43,106.8],[106.94,107.5],[107.55,108.63]]},"clause-1":{"d":67.73,"p":[[0.0,1.25],[5.02,5.48],[5.52,6.88],[7.19,8.24],[9.98,11.16],[12.02,12.91],[13.98,14.82],[17.48,18.07],[19.32,19.93],[19.95,20.78],[22.01,22.55],[23.79,24.64],[24.71,25.15],[25.31,27.42],[28.65,29.35],[30.33,31.25],[32.45,34.12],[34.86,35.24],[38.0,38.32],[39.43,39.75],[39.87,40.87],[41.48,41.8],[43.4,43.78],[43.99,44.89],[46.07,46.43],[46.76,48.98],[49.57,50.44],[51.37,51.71],[52.26,53.31],[54.32,54.7],[57.21,59.04],[63.74,64.05],[64.17,64.81],[66.2,66.61],[66.75,67.73]]},"clause-2":{"d":118.17,"p":[[0.0,1.27],[1.93,2.91],[3.35,4.35],[4.87,5.61],[6.01,7.37],[8.63,9.61],[11.67,12.1],[12.13,13.49],[14.19,15.02],[15.02,17.2],[18.85,20.9],[22.14,22.48],[23.92,24.39],[24.39,24.73],[24.74,25.1],[25.33,25.75],[25.91,27.14],[30.0,30.31],[30.37,31.53],[33.55,34.23],[35.55,35.92],[35.98,37.15],[38.65,39.76],[41.03,41.63],[43.17,43.6],[46.79,47.9],[48.39,48.72],[48.93,49.72],[51.46,52.34],[53.03,53.37],[53.39,54.05],[54.11,54.51],[54.66,56.71],[57.75,58.58],[60.18,60.64],[62.47,63.4],[64.78,65.55],[66.0,66.94],[67.54,68.38],[69.8,71.26],[72.9,73.72],[75.21,76.41],[80.86,83.61],[84.27,85.41],[86.17,87.51],[89.39,90.08],[92.3,93.15],[95.07,95.44],[95.48,96.15],[98.96,99.33],[99.47,99.8],[100.12,102.38],[104.01,105.05],[108.49,109.47],[110.81,111.12],[111.32,112.58],[114.53,115.55],[116.71,118.17]]},"clause-3":{"d":52.48,"p":[[0.0,1.33],[2.18,3.24],[4.17,4.48],[5.15,6.56],[7.16,7.47],[7.9,9.73],[10.76,11.83],[15.92,16.55],[19.42,20.37],[20.87,21.96],[22.12,22.56],[22.94,24.7],[25.7,26.52],[30.28,30.87],[32.89,33.59],[34.6,35.49],[38.37,40.56],[41.33,42.56],[45.33,46.55],[46.85,47.19],[48.21,48.74],[49.25,50.1],[51.75,52.48]]},"clause-4":{"d":193.15,"p":[[0.0,0.96],[1.29,1.63],[1.88,2.8],[4.63,6.12],[6.77,8.92],[11.28,11.65],[12.69,13.76],[16.47,17.28],[17.9,18.43],[19.41,20.34],[20.7,22.94],[23.57,24.66],[26.17,26.61],[26.8,28.02],[31.16,31.49],[31.65,34.26],[34.91,36.05],[39.65,40.53],[41.64,42.34],[44.11,45.6],[47.91,48.93],[50.1,50.43],[50.53,51.76],[54.26,54.63],[55.82,57.03],[57.72,58.14],[59.52,60.08],[60.08,60.55],[61.75,64.99],[65.39,66.91],[68.35,68.7],[70.15,70.82],[72.29,73.79],[75.57,75.97],[78.02,78.74],[79.16,80.25],[81.82,82.64],[84.08,84.57],[84.57,85.56],[87.23,88.21],[88.53,88.87],[89.69,90.09],[90.13,92.18],[93.24,94.49],[96.27,96.58],[97.26,97.86],[99.5,99.89],[100.6,101.13],[101.44,102.27],[102.54,103.88],[104.56,104.87],[106.33,107.39],[109.35,111.35],[112.86,114.48],[116.04,116.41],[116.87,118.12],[118.37,118.86],[121.48,122.38],[122.89,123.43],[123.45,123.83],[124.61,126.56],[127.58,128.94],[131.61,132.44],[134.37,134.73],[134.94,136.64],[138.17,139.41],[140.1,141.05],[141.9,143.0],[146.73,149.43],[150.59,151.87],[153.6,153.94],[155.21,156.19],[158.51,159.27],[160.21,160.69],[163.19,163.73],[165.44,165.88],[166.3,166.7],[167.0,168.4],[169.91,171.02],[172.11,173.19],[173.43,173.95],[173.95,174.69],[178.19,179.29],[181.52,182.52],[183.91,184.91],[185.58,185.96],[186.72,187.37],[188.5,189.35],[191.45,192.11],[192.13,193.15]]},"clause-5":{"d":219.48,"p":[[0.0,1.04],[1.91,2.79],[5.62,7.43],[8.87,10.84],[12.72,13.12],[14.31,15.28],[15.97,16.71],[16.97,18.76],[19.66,20.61],[20.72,21.52],[22.56,24.23],[26.13,26.77],[27.17,27.8],[29.87,30.22],[30.67,31.67],[32.15,32.48],[32.96,33.42],[34.94,35.4],[35.63,36.36],[38.02,38.44],[38.45,40.31],[41.15,42.15],[42.24,43.66],[45.33,46.74],[49.83,50.63],[50.83,51.14],[52.45,52.83],[54.39,54.78],[54.95,56.02],[56.17,56.53],[56.73,57.87],[59.79,62.27],[63.09,63.69],[63.76,64.07],[64.87,65.82],[67.27,68.13],[68.54,69.42],[69.8,70.13],[70.15,71.38],[72.66,73.33],[73.37,74.39],[75.03,76.08],[76.63,77.42],[81.2,81.56],[81.65,83.04],[84.04,84.42],[85.64,86.45],[87.75,88.12],[88.31,88.8],[89.0,89.66],[90.14,90.68],[90.8,91.6],[92.42,92.91],[93.21,94.2],[95.04,95.34],[97.0,97.89],[99.09,99.43],[99.74,100.16],[100.16,100.52],[101.33,102.45],[104.39,105.42],[107.44,107.83],[107.94,108.72],[110.36,111.21],[113.5,114.44],[114.98,115.89],[116.14,116.49],[117.63,118.11],[118.14,120.96],[121.58,122.35],[122.65,124.01],[125.72,126.03],[128.54,128.86],[129.99,131.18],[133.87,134.21],[134.38,135.16],[135.84,136.36],[136.85,138.11],[140.39,141.08],[142.47,142.82],[144.23,145.88],[146.74,147.39],[148.11,149.46],[150.54,151.18],[153.21,153.55],[153.85,154.97],[156.78,158.16],[158.51,158.85],[158.85,160.73],[161.58,162.74],[163.6,164.55],[166.31,166.92],[167.84,168.33],[168.53,169.38],[170.72,172.89],[173.7,176.0],[176.75,178.3],[178.83,179.23],[179.25,179.67],[179.89,180.39],[180.68,181.88],[182.59,182.94],[182.94,183.47],[183.51,185.06],[185.07,187.41],[188.2,190.08],[191.18,191.56],[191.59,192.23],[192.26,192.91],[192.94,194.15],[196.09,197.38],[198.5,198.85],[199.93,202.03],[202.29,202.79],[202.82,203.19],[203.19,204.79],[205.38,205.73],[206.97,207.41],[207.5,208.54],[210.34,210.69],[211.38,211.76],[212.63,212.93],[212.94,213.97],[215.33,215.77],[216.02,219.48]]},"clause-6":{"d":119.17,"p":[[0.0,1.17],[1.89,2.86],[4.05,5.78],[7.02,8.27],[10.71,12.16],[13.0,13.75],[13.96,14.94],[17.05,17.38],[17.38,17.72],[18.08,18.6],[18.65,19.0],[19.19,20.43],[20.84,23.55],[24.45,25.9],[27.69,28.24],[28.97,29.28],[29.61,29.96],[30.72,32.26],[33.47,33.91],[34.0,34.46],[34.97,36.19],[36.59,37.01],[37.26,37.56],[38.72,39.26],[39.28,41.08],[42.08,44.57],[44.9,45.46],[46.17,46.62],[47.45,47.98],[48.89,49.49],[49.5,51.5],[52.47,53.77],[55.73,56.28],[56.5,57.1],[57.41,57.86],[57.86,58.58],[59.24,59.94],[60.6,61.0],[62.0,62.82],[63.55,64.25],[64.43,64.75],[64.89,65.97],[67.53,67.96],[69.05,70.22],[71.06,72.18],[73.0,73.52],[73.59,74.01],[74.72,75.41],[77.12,77.48],[77.65,78.26],[78.42,80.09],[80.6,81.7],[83.64,84.42],[87.47,88.77],[89.7,91.19],[92.65,93.39],[95.46,95.98],[97.1,97.51],[97.54,98.05],[98.14,98.51],[98.52,100.6],[100.93,101.29],[101.45,102.59],[103.06,104.31],[105.72,106.07],[107.69,108.06],[108.17,109.55],[110.37,111.05],[111.72,112.03],[112.08,113.37],[115.71,116.08],[116.23,116.59],[116.81,117.12],[117.53,119.17]]},"clause-7":{"d":49.05,"p":[[0.0,1.12],[1.76,2.94],[3.68,4.06],[4.32,4.68],[4.68,6.21],[7.33,8.55],[10.09,10.46],[10.46,10.86],[11.99,12.35],[12.76,13.07],[13.2,15.05],[15.41,15.76],[16.02,17.45],[21.06,21.76],[21.85,22.8],[23.46,23.77],[24.03,24.78],[25.92,26.67],[27.8,29.38],[29.79,31.24],[33.65,34.09],[34.17,34.62],[34.64,35.5],[37.38,37.85],[38.89,39.26],[39.49,40.4],[41.95,42.82],[43.47,43.84],[44.19,45.18],[45.51,45.9],[46.51,46.84],[47.06,47.55],[47.55,47.9],[47.9,48.25],[48.27,49.05]]}};
+  var body = document.getElementById('pol-body'); if (!body) return;
+  /* which part of the text each recording reads */
+  var sum = body.querySelectorAll('ol.pol-sum > li'), h3 = body.querySelectorAll('h3.pol-part'), cl = body.querySelectorAll('h4.pol-clause');
+  function until(start, stopSel) { var out = [start], n = start.nextElementSibling; while (n && !n.matches(stopSel)) { out.push(n); n = n.nextElementSibling; } return out; }
+  var BL = [
+    { k: 'policies-1', els: [h3[0], body.querySelector('.pol-lead')] },
+    { k: 'policies-2', els: [h3[1], sum[0], sum[1]] },
+    { k: 'policies-3', els: [sum[2]] },
+    { k: 'policies-4', els: [sum[3], sum[4], sum[5], sum[6]] }
   ];
-  var AUDIO_SRC = AUDIO_CLIPS.length ? AUDIO_CLIPS[0].src : '';
-
-  var btns = document.querySelectorAll('.pm-btn');
-  var built = {};
-  function build(id) {
-    if (built[id]) return;
-    var slot, src, el;
-    if (id === 'pol-video-panel') { slot = document.getElementById('pol-video-slot'); src = VIDEO_SRC; el = 'video'; }
-    else { slot = document.getElementById('pol-audio-slot'); src = AUDIO_SRC; el = 'audio'; }
-    if (!src) return;                       // مفيش رابط: يفضل مكان فاضي
-    if (id !== 'pol-video-panel') {         // صوت: كل مقطع بعنوانه، ولما يخلص التاني يشتغل لوحده
-      slot.textContent = ''; var as = [];
-      AUDIO_CLIPS.forEach(function (c, i) {
-        var w = document.createElement('div'); w.className = 'pol-clip';
-        if (AUDIO_CLIPS.length > 1) { var tt = document.createElement('div'); tt.className = 'pol-clip-t'; tt.textContent = c.title || ('الجزء ' + (i + 1)); w.appendChild(tt); }
-        var a = document.createElement('audio'); a.controls = true; a.preload = 'none'; a.src = c.src; as.push(a);
-        a.addEventListener('play', function () { as.forEach(function (o) { if (o !== a) try { o.pause(); } catch (e) {} }); });
-        a.addEventListener('ended', function () { var n = as[i + 1]; if (n) { try { n.play(); } catch (e) {} } });
-        w.appendChild(a); slot.appendChild(w);
+  for (var i = 0; i < cl.length && i < 7; i++) { var els = until(cl[i], 'h4.pol-clause,h3,.pol-share'); if (i === 0 && h3[2]) els.unshift(h3[2]); BL.push({ k: 'clause-' + (i + 1), els: els }); }
+  BL = BL.filter(function (b) { return P[b.k] && b.els.every(Boolean); });
+  /* split the words into spans and give each one its moment in the recording (pauses in the voice are skipped) */
+  BL.forEach(function (b, bi) {
+    b.words = [];
+    b.els.forEach(function (el) {
+      el.classList.add('rd-blk'); el.dataset.rd = bi;
+      var tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [], n; while ((n = tw.nextNode())) if (n.nodeValue.trim()) nodes.push(n);
+      nodes.forEach(function (tn) {
+        var f = document.createDocumentFragment();
+        tn.nodeValue.split(/(\s+)/).forEach(function (part) {
+          if (!part) return; if (/^\s+$/.test(part)) { f.appendChild(document.createTextNode(part)); return; }
+          var sp = document.createElement('span'); sp.className = 'rd-w'; sp.textContent = part; f.appendChild(sp); b.words.push(sp);
+        });
+        tn.parentNode.replaceChild(f, tn);
       });
-      built[id] = true; return;
-    }
-    var m = document.createElement(el);
-    m.controls = true; m.preload = 'metadata'; m.src = src;
-    if (el === 'video') m.setAttribute('playsinline', '');
-    slot.textContent = ''; slot.appendChild(m);
-    built[id] = true;
-  }
-  function stopAll() {
-    document.querySelectorAll('#pol-card video, #pol-card audio').forEach(function (m) { try { m.pause(); } catch (e) {} });
-  }
-  function closeAll() {
-    stopAll();
-    btns.forEach(function (b) {
-      b.setAttribute('aria-expanded', 'false');
-      document.getElementById(b.dataset.panel).hidden = true;
     });
-  }
-  btns.forEach(function (b) {
-    b.addEventListener('click', function () {
-      var open = b.getAttribute('aria-expanded') === 'true';
-      closeAll();
-      if (open) return;
-      b.setAttribute('aria-expanded', 'true');
-      document.getElementById(b.dataset.panel).hidden = false;
-      build(b.dataset.panel);
-    });
+    var d = P[b.k].d, gaps = P[b.k].p, speech = [], t = 0;
+    gaps.forEach(function (g) { if (g[0] > t) speech.push([t, g[0]]); t = Math.max(t, g[1]); }); if (t < d) speech.push([t, d]);
+    var S = speech.reduce(function (a, x) { return a + x[1] - x[0]; }, 0);
+    var w8 = b.words.map(function (w) { return w.textContent.length + 1 + (/[.،,:؛!?]$/.test(w.textContent) ? 3 : 0); }), tot = w8.reduce(function (a, x) { return a + x; }, 0), cum = 0;
+    function real(st) { for (var j = 0; j < speech.length; j++) { var L = speech[j][1] - speech[j][0]; if (st <= L) return speech[j][0] + st; st -= L; } return d; }
+    b.at = w8.map(function (x) { var r = real(cum / tot * S); cum += x; return r; });
   });
-  window.thabitPolicies = { reset: closeAll }; window.POL_MEDIA = { video: VIDEO_SRC, audio: AUDIO_SRC, audioAll: AUDIO_CLIPS.map(function (c) { return c.src; }) };
+  var audio = new Audio(); audio.preload = 'none';
+  var cur = -1, wi = -1, playing = false, btn = document.getElementById('rd-play'), hint = document.getElementById('rd-hint');
+  function mark(bi, on) { if (bi < 0 || !BL[bi]) return; BL[bi].els.forEach(function (e) { e.classList.toggle('rd-on', on); }); }
+  function word(i) { var b = BL[cur]; if (!b) return; if (wi >= 0 && b.words[wi]) b.words[wi].classList.remove('rd-cur'); wi = i; if (i >= 0 && b.words[i]) b.words[i].classList.add('rd-cur'); }
+  function setBtn() { btn.setAttribute('aria-pressed', playing ? 'true' : 'false'); btn.querySelector('span').textContent = playing ? 'إيقاف' : 'اسمعها'; }
+  function play(bi) {
+    word(-1); mark(cur, false); cur = bi; if (!BL[bi]) { stop(); return; }
+    mark(bi, true); audio.src = 'audio/' + BL[bi].k + '.m4a'; audio.currentTime = 0;
+    var el = BL[bi].els[0]; try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { }
+    var pr = audio.play(); playing = true; setBtn(); hint.hidden = false;
+    if (pr && pr.catch) pr.catch(function () { playing = false; setBtn(); });
+  }
+  function stop() { try { audio.pause(); } catch (e) { } playing = false; setBtn(); }
+  audio.addEventListener('timeupdate', function () {
+    var b = BL[cur]; if (!b) return; var t = audio.currentTime, i = wi < 0 ? 0 : wi;
+    if (b.at[i] > t) i = 0; while (i + 1 < b.at.length && b.at[i + 1] <= t) i++;
+    if (i !== wi) { word(i); var w = b.words[i], r = w.getBoundingClientRect(); if (r.top < 70 || r.bottom > innerHeight - 90) try { w.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { } }
+  });
+  audio.addEventListener('ended', function () { word(-1); if (cur + 1 < BL.length) play(cur + 1); else { mark(cur, false); cur = -1; stop(); } });
+  audio.addEventListener('pause', function () { if (!audio.ended) { playing = false; setBtn(); } });
+  audio.addEventListener('play', function () { playing = true; setBtn(); });
+  btn.addEventListener('click', function () { if (playing) stop(); else if (cur >= 0 && audio.src && !audio.ended) audio.play(); else play(0); });
+  body.addEventListener('click', function (e) { var el = e.target.closest('.rd-blk'); if (!el || e.target.closest('a,button,input')) return; play(+el.dataset.rd); });
+  /* starts by itself when the policies screen opens */
+  var scr = document.getElementById('stage1-policies'), auto = false;
+  function onShow() { if (scr && !scr.hidden && !auto) { auto = true; hint.hidden = false; setTimeout(function () { play(0); }, 500); } if (scr && scr.hidden) { stop(); auto = false; } }
+  if (scr) new MutationObserver(onShow).observe(scr, { attributes: true, attributeFilter: ['hidden'] });
+  function reset() { stop(); word(-1); mark(cur, false); cur = -1; }
+  window.thabitPolicies = { reset: reset };
+  window.POL_MEDIA = { video: '', audio: 'audio/policies-1.m4a', audioAll: BL.map(function (b) { return 'audio/' + b.k + '.m4a'; }) };
 })();
 </script>
 
@@ -2553,7 +2549,6 @@ body.pl-closed #ctl,body.pl-closed #logo{z-index:40}
     }, i * 500); });
   }
   document.getElementById('pol-dl-audio').onclick = function () { dl('audio', 'thabit-policies-audio', 'التسجيل الصوتي لسه مش جاهز.'); };
-  document.getElementById('pol-dl-video').onclick = function () { dl('video', 'thabit-policies-video', 'الفيديو لسه مش جاهز.'); };
 })();
 </script>
 
