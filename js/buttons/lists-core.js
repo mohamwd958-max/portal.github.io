@@ -89,7 +89,7 @@
     const tt = () => T[lg()];
     const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     let D = null, wrap = null, root = null, mo = null, lastLang = null, loadId = 0, onResize = null, cmTk = 0;
-    const LISTS = {}, EXTRA = {};
+    const LISTS = {}, EXTRA = {}; let OWN = [], TAB = null;
     const WP = { urls: [], i: 0, a: null, word: '', tk: 0 };
     const tok = () => { try { return localStorage.getItem(TOKEN_KEY); } catch (e) { return null; } };
     const rpc = (fn, body) => fetch(SB + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
@@ -183,8 +183,10 @@
     }
     const EARSVG = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 9a4 4 0 1 1 8 0c0 2.2-1.4 3.1-2.5 4.2-.9.9-1.5 1.7-1.5 3a3.2 3.2 0 0 1-3.2 3.2"/><path d="M13.5 9a.5.5 0 1 1 1 0c0 .8-.6 1.1-1 1.5"/><path d="M4.6 9.2a5.6 5.6 0 0 0 0 5.6M2 7.4a8.8 8.8 0 0 0 0 9.2"/></svg>';
     /* ---- the cards ---- */
-    const entries = d => d.col ? D.rows.slice().reverse().filter(r => r[d.col]).map(r => ({ date: r.supply_date, text: String(r[d.col]) })) : (EXTRA[d.key] || []);
-    const preview = (d, x) => d.preview ? d.preview(x) : plain(x.text).replace(/\s+/g, ' ');
+    const entries0 = d => d.col ? D.rows.slice().reverse().filter(r => r[d.col]).map(r => ({ date: r.supply_date, text: String(r[d.col]) })) : (EXTRA[d.key] || []);
+    /* the student's own cells (written, drawn or a picture) sit with the rest by date, newest first */
+    const entries = d => { const mine = OWN.filter(n => n.list_key === d.key).map(n => ({ date: String(n.entry_date || '').slice(0, 10), own: n })); return mine.concat(entries0(d)).sort((a, b) => String(b.date).localeCompare(String(a.date))); };
+    const preview = (d, x) => x.own ? (x.own.text ? plain(x.own.text.replace(/<[^>]+>/g, ' ')) : '🖼') : d.preview ? d.preview(x) : plain(x.text).replace(/\s+/g, ' ');
     function cap(d) {
       const t = tt(), key = d.key, on = !d.noear && earOn(key), list = LISTS[key] = entries(d);
       const none = (d.none && (d.none[lg()] || d.none.en)) || t.none;
@@ -202,11 +204,68 @@
         l.style.maxHeight = (c[0].offsetHeight + (parseFloat(getComputedStyle(c[0]).marginBottom) || 0) + c[1].offsetHeight * 0.25) + 'px';
       });
     }
+    /* ONE showroom: tabs on top when there is more than one list, the open list fills the page, cells without a frame */
+    function ownHtml(n) {
+      const E = window.ThabitNoteEditor;
+      return '<div class="own">' + (n.text ? '<div class="ownt" dir="auto">' + (E ? E.clean(n.text) : esc(plain(n.text))) + '</div>' : '') + (n.image ? '<img class="owni" src="' + esc(n.image) + '" alt="" loading="lazy">' : '') + '</div>';
+    }
+    function cells(key, by, wx) {
+      const t = tt(), d = REG[key]; if (!d) return '';
+      const on = !d.noear && earOn(key), list = LISTS[key] = entries(d), act = on && !d.body && !window.ThabitRich, tid = act ? recTid(D && D.profile) : null;
+      return list.map((x, i) => {
+        let h; const raw = String(x.text == null ? '' : x.text);
+        if (x.own) h = ownHtml(x.own);
+        else if (d.body) h = d.body(x, esc);
+        else {
+          const rows = tid && by ? by.get(String(x.date || '').slice(0, 10) + '|' + key) : null;
+          if (rows && rows.length) { const p = place(raw, rows); h = mark(rich(p.text, on), p.recs); } else h = rich(raw, on);
+          if (act && wx) h = markWords(h, wx);
+        }
+        return '<div class="ce' + (x.own ? ' mine' : '') + '" data-n="' + i + '"><div class="dt">' + esc(x.date) + '</div>' + h + '</div>';
+      }).join('') || '<div class="sm none">' + esc((d.none && (d.none[lg()] || d.none.en)) || t.none) + '</div>';
+    }
     function paint() {
       if (!root || !D) return;
-      const keep = root.scrollTop, ds = defs();
-      root.innerHTML = '<div class="grid lists' + (ds.length === 1 ? ' one' : ' stack') + '">' + ds.map(cap).join('') + '</div>';
-      root.scrollTop = keep; requestAnimationFrame(fitCaps); setTimeout(fitCaps, 350);
+      const keep = root.scrollTop, ds = defs(), t = tt();
+      if (!TAB || !ds.some(d => d.key === TAB)) TAB = ds[0] && ds[0].key;
+      const d = REG[TAB]; if (!d) return;
+      const on = !d.noear && earOn(TAB), my = ++cmTk;
+      const ear = d.noear ? '' : '<button type="button" class="ear' + (on ? ' on' : '') + '" data-ear="' + TAB + '" aria-pressed="' + on + '" aria-label="' + t.ear + '" title="' + t.ear + '">' + EARSVG + '</button>';
+      const tabs = ds.length > 1 ? '<div class="stabs" role="tablist">' + ds.map(x => '<button type="button" role="tab" class="stab' + (x.key === TAB ? ' on' : '') + '" data-tab="' + x.key + '" aria-selected="' + (x.key === TAB) + '">' + esc(ttl(x)) + '</button>').join('') + '</div>' : '<h4 class="shead">' + esc(ttl(d)) + '</h4>';
+      const act = on && !d.body && !window.ThabitRich, tid = act ? recTid(D && D.profile) : null;
+      const hadV = tid && REC.tid === tid ? REC.by : null, hadW = act ? WI.ix : null;
+      root.innerHTML = '<div class="show"><div class="stop">' + '<div class="searb">' + ear + '</div>' + tabs + '</div><div class="cml sl">' + cells(TAB, hadV, hadW) + '</div></div>';
+      root.scrollTop = keep;
+      if (act) Promise.all([tid ? recGet(tid).catch(() => null) : null, wiGet().catch(() => null)]).then(r => {
+        const by = r[0] || hadV, wx = r[1] || hadW; if ((by === hadV && wx === hadW) || my !== cmTk || !root) return;
+        const cl = root.querySelector('.sl'); if (cl) cl.innerHTML = cells(TAB, by, wx);
+      });
+    }
+    function fab() {
+      if (!wrap || wrap.querySelector('.fab')) return;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'fab'; b.setAttribute('aria-label', '+');
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+      b.onclick = e => { e.stopPropagation(); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); addNew(); };
+      wrap.appendChild(b);
+    }
+    function addNew() {
+      if (TAB === 'qol') {   /* Your Dictionary: words session (the old "+") or a free cell */
+        const t = tt(), m = document.createElement('div'); m.className = 'ov2 fchoose';
+        m.innerHTML = '<div class="fcb"><button type="button" data-k="w">' + esc(t.qPlus) + '</button><button type="button" data-k="n">' + (lg() === 'ar' ? 'خانة جديدة: كتابة أو رسم أو صورة' : 'New cell: write, draw or a picture') + '</button></div>';
+        m.onclick = e => { const k = e.target.closest('[data-k]'); m.remove(); if (!k) return; if (k.dataset.k === 'w') qolOpen(); else editCell(null); };
+        wrap.appendChild(m); return;
+      }
+      editCell(null);
+    }
+    function editCell(n) {
+      const E = window.ThabitNoteEditor; if (!E || !wrap) return;
+      const ar = lg() === 'ar', d = REG[TAB], today = new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);
+      const date = n ? String(n.entry_date).slice(0, 10) : today;
+      E.open(wrap.getRootNode() instanceof ShadowRoot ? wrap.getRootNode() : document.body, {
+        ar: ar, light: !!(ctx.W && ctx.W.classList && ctx.W.classList.contains('light')), title: ttl(d) + ' · ' + date, entry: n || {},
+        onSave: rec => rpc('trainee_note_save', { p_token: tok(), p_id: n ? n.id : null, p_key: TAB, p_date: date, p_text: rec.text, p_image: rec.image, p_base: rec.base, p_ink: rec.ink }).then(id => { if (!id) throw new Error('save'); return load(true); }),
+        onDelete: n ? () => rpc('trainee_note_delete', { p_token: tok(), p_id: n.id }).then(() => load(true)) : null
+      });
     }
     function closeCm() { cmTk++; const e = wrap && wrap.querySelector('.cm'); if (e) e.remove(); }
     function openCm(key, n) {
@@ -251,6 +310,7 @@
       if (id !== loadId) return;
       if (!d || !d.profile) { if (!silent) say(t.login); return; }
       d.rows = (d.rows || []).slice().sort((a, b) => (a.supply_date + String(a.session_number).padStart(5, '0')).localeCompare(b.supply_date + String(b.session_number).padStart(5, '0')));
+      try { const o = await rpc('trainee_note_list', { p_token: tok() }); OWN = Array.isArray(o) ? o : []; } catch (e) { OWN = []; }
       for (const k of keys) { const x = REG[k]; if (x && x.list) { try { EXTRA[k] = await x.list(d, { rpc: rpc, tok: tok }); } catch (e) { EXTRA[k] = []; } } }
       if (id !== loadId) return;
       D = d; paint(); preloadRec();
@@ -471,21 +531,48 @@
 .vsw .lists.stack{display:flex;flex-direction:column;gap:20px;width:100%;max-width:560px;margin:auto}
 .vsw .lists.stack>.card{width:100%;margin:0}
 .vs:has(>.lists.stack){display:flex;flex-direction:column}
-.vsw .sm{font:500 12px/1.5 Cairo,Inter,system-ui,sans-serif;color:var(--ink2)}`;
+.vsw .sm{font:500 12px/1.5 Cairo,Inter,system-ui,sans-serif;color:var(--ink2)}
+.vsw .show{width:min(760px,100%);margin:0 auto;padding:0 2px 110px;box-sizing:border-box}
+.vsw .stop{position:sticky;top:0;z-index:5;display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:2px 0 10px;background:linear-gradient(var(--appbg,#0b0b0f) 75%,transparent)}
+.vsw .searb{display:flex;direction:ltr;justify-content:flex-start;min-height:4px;margin-top:-6px}
+.vsw .stabs{display:flex;gap:4px;padding:4px;border-radius:16px;background:rgba(148,163,184,.12);align-self:center;width:min(460px,100%)}
+.vsw .stab{flex:1;height:38px;border:0;border-radius:12px;background:transparent;color:inherit;opacity:.7;font:800 13.5px Cairo,Inter,sans-serif;cursor:pointer;transition:background .2s,opacity .2s}
+.vsw .stab.on{opacity:1;background:var(--chip,rgba(148,163,184,.22));box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.vsw .shead{margin:0;text-align:center;font-size:15px}
+.vsw .cml.sl{overflow:visible;max-height:none}
+.vsw .sl .ce{margin:0 0 10px;padding:12px 14px;border-radius:18px;background:rgba(148,163,184,.08);border:0}
+.vsw .sl .ce.mine{cursor:pointer}
+.vsw .sl .none{text-align:center;padding:40px 10px}
+.vsw .own .ownt{font:500 15px/1.8 Cairo,Inter,sans-serif;white-space:pre-wrap;word-wrap:break-word}
+.vsw .own .ownt ul,.vsw .own .ownt ol{padding-inline-start:24px;margin:4px 0}
+.vsw .own .ownt ul.ck{list-style:none;padding-inline-start:4px}.vsw .own .ownt ul.ck li::before{content:'☐ '}.vsw .own .ownt ul.ck li.done{text-decoration:line-through;opacity:.6}.vsw .own .ownt ul.ck li.done::before{content:'☑ '}
+.vsw .own .owni{display:block;width:100%;height:auto;border-radius:12px;margin-top:8px}
+.vsw .sl .rp,.vsw .sl .rl,.vsw .sl .cap{background:none;border:0;padding-inline:0}
+.vsw>.fab{position:absolute;z-index:30;bottom:calc(18px + env(safe-area-inset-bottom));inset-inline-end:18px;width:58px;height:58px;border:0;border-radius:20px;padding:0;cursor:pointer;display:grid;place-items:center;color:#06281b;background:linear-gradient(140deg,#6ee7b7,#34d399 55%,#10b981);box-shadow:0 10px 28px rgba(16,185,129,.42),inset 0 1px 0 rgba(255,255,255,.5);transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.vsw>.fab svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;transition:rotate .45s ease}
+.vsw>.fab:active{transform:scale(.9)}.vsw>.fab.pop svg{rotate:90deg}
+@media(hover:hover){.vsw>.fab:hover{transform:translateY(-2px) scale(1.05)}}
+.vsw .fchoose{display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(92px + env(safe-area-inset-bottom))}
+.vsw .fcb{display:flex;flex-direction:column;gap:8px;width:min(360px,100%)}
+.vsw .fcb button{height:50px;border:0;border-radius:16px;background:#1f1f24;color:#ececf1;font:800 14px Cairo,Inter,sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#W.light .vsw .fcb button{background:#fff;color:#16161a}
+@media(max-width:640px){.vsw .show{padding-inline:0}.vsw .sl .ce{margin-inline:auto}}`;
 
     function render(b) {
       stop();
       b.innerHTML = '<style>' + CSS + defs().map(d => d.css || '').join('') + '</style><div class="vsw"><div class="vs"></div></div>';
       wrap = b.querySelector('.vsw'); root = b.querySelector('.vs'); lastLang = lg();
-      if (keys.indexOf('qol') > -1) qolPlus();   /* the "+" exists only on Your Dictionary */
+      fab();   /* one "+" near the thumb on every list */
       wrap.addEventListener('click', e => {
         const q = s => (e.target.closest ? e.target.closest(s) : null);
         let x;
         if ((x = q('.ear'))) {   /* turn the pronunciation on (green + a little shake) or off */
           e.stopPropagation(); const k = x.dataset.ear, on = !earOn(k); earSet(k, on); if (on) preloadRec();
-          x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); x.classList.remove('shk', 'cls'); void x.offsetWidth; x.classList.add(on ? 'shk' : 'cls'); setTimeout(() => x.classList.remove('shk', 'cls'), 1100); return;
+          x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); x.classList.remove('shk', 'cls'); void x.offsetWidth; x.classList.add(on ? 'shk' : 'cls'); setTimeout(() => x.classList.remove('shk', 'cls'), 1100); setTimeout(paint, 450); return;
         }
         if ((x = q('.vx'))) { e.preventDefault(); wpOpen(x.dataset.word, x.dataset.url); return; }
+        if ((x = q('.stab'))) { if (TAB !== x.dataset.tab) { TAB = x.dataset.tab; wpClose(); paint(); if (root) root.scrollTop = 0; } return; }
+        if ((x = q('.sl .ce.mine'))) { const it = (LISTS[TAB] || [])[+x.dataset.n]; if (it && it.own) editCell(it.own); return; }
         if ((x = q('.scrv'))) { x.classList.toggle('scrz'); return; }
         if (q('.cm')) { if (q('.cmx') || !q('.cmb')) closeCm(); else if (!q('.wp')) wpClose(); return; }
         if ((x = q('.earc'))) { const c = q('.cap'); openCm(x.dataset.key, c ? +c.dataset.n : 0); return; }
