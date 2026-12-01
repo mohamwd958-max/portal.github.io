@@ -49,7 +49,8 @@ const viewMode = params.get('mode') === 'view';
 const STUDENT = params.has('student');   /* سبيس الطالب: بيشتغل جوه داشبورد الطالب عن طريق دوال trainee_space_* */
 if (STUDENT) document.body.classList.add('stu');
 if (viewMode) body.classList.add('view');
-const canEdit = () => !viewMode;
+let RO = false;   /* a shared space the student can only look at */
+const canEdit = () => !viewMode && !RO;
 
 /* ---------- theme / toast / status ---------- */
 const ink = () => root.dataset.theme === 'dark' ? '#f3f3f6' : '#1a1a1f';
@@ -915,7 +916,8 @@ function dirty(camOnly) {
   if (!cur) return;
   if (cloud) {
     if (camOnly) { clearTimeout(camT); camT = setTimeout(saveCam, 2500); return; }
-    unsaved = true; status('saving', 'جارٍ الحفظ…');
+    if (RO) return;
+    unsaved = true; status('saving', 'جارٍ الحفظ…'); LIVE.push();
     clearTimeout(saveT); saveT = setTimeout(saveNow, 1200); return;
   }
   status('saving', 'جارٍ الحفظ…');
@@ -923,7 +925,7 @@ function dirty(camOnly) {
 }
 function saveNow() {
   if (!cur) return;
-  if (cloud) { clearTimeout(saveT); if (!viewMode) queueCloud(); return; }
+  if (cloud) { clearTimeout(saveT); if (!viewMode && !RO) queueCloud(); return; }
   const used = {}; objs.forEach(o => { if (o.t === 'i' && imgs[o.ref]) used[o.ref] = imgs[o.ref]; });
   const ok = LS.set('thabit_b_' + cur.id, { objs: JSON.parse(snap()), imgs: used, cam });
   cur.updated = Date.now(); LS.set('thabit_index', boards);
@@ -971,7 +973,7 @@ async function pump() {
   if (!jobs.size && cur && !failed) status('saved', 'تم الحفظ');
 }
 async function saveCam() {
-  if (!cloud || !cur || viewMode) return;
+  if (!cloud || !cur || viewMode || RO) return;
   try { await cloud.fetch('space_boards?id=eq.' + encodeURIComponent(cur.id), { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ cam }) }); } catch {}
 }
 function mapRow(r) { return { id: r.id, name: r.name, kind: r.kind, trainee_id: r.trainee_id, updated: Date.parse(r.updated_at) || 0 }; }
@@ -985,6 +987,7 @@ async function enterCloud(api) {
     const rows = await (await api.fetch('space_boards?select=id,name,kind,trainee_id,updated_at&order=updated_at.desc')).json();
     let list = (Array.isArray(rows) ? rows : []).map(mapRow);
     const MID = mainId();
+    if (!list.some(b => b.id === MID) && !viewMode && api.firstCreate) { SPUI.done(); await SPUI.first(); }
     if (!list.some(b => b.id === MID) && !viewMode) {
       const main = { id: MID, name: api.mainName ? api.mainName() : 'Space', kind: 'main', updated: Date.now() };
       const seed = api.seed ? api.seed() : null;
@@ -1028,7 +1031,13 @@ async function openBoard(id) {
   undo = []; redo = []; sel = null; syncUndo();
   $('#title').value = b.name;
   try { const q = new URLSearchParams(location.search); q.set('b', id); history.replaceState(null, '', '?' + q.toString()); } catch {}
-  status('saved', 'تم الحفظ'); draw(); renderProps();
+  RO = STUDENT && b.kind === 'shared';
+  $('#title').readOnly = viewMode || RO || (STUDENT && (b.kind || '').startsWith('shared'));
+  { const k = $('#kindTag'); const sh = (b.kind || '').startsWith('shared'); k.hidden = !(viewMode || sh); k.textContent = RO || viewMode ? 'عرض فقط' : sh ? 'مشتركة' : ''; }
+  if (cloud && cloud.admin && b.trainee_id) { const k = $('#kindTag'); k.hidden = false; k.textContent = (cloud.names || {})[b.trainee_id] || 'طالب'; }
+  if (RO) { sel = null; setTool('hand'); }
+  { let mb = document.getElementById('memBtn'); if (cloud && cloud.admin && b.kind === 'shared') { if (!mb) { mb = document.createElement('button'); mb.id = 'memBtn'; mb.className = 'pill'; mb.textContent = '👥 Collaborate'; mb.style.cssText = 'margin-inline-start:6px'; mb.onclick = membersPanel; $('#kindTag').after(mb); } mb.hidden = false; } else if (mb) mb.hidden = true; }
+  status('saved', RO ? 'عرض فقط' : 'تم الحفظ'); draw(); renderProps(); SPUI.done(); LIVE.join(b);
 }
 function deleteBoard(id) {
   if (cloud) {
@@ -1043,18 +1052,69 @@ function deleteBoard(id) {
   if (cur && cur.id === id) { cur = null; if (!boards.length) newBoard(); openBoard(boards[0].id); }
 }
 async function flush() { if (cloud && cur && unsaved) saveNow(); while (pumping || jobs.size) await new Promise(r => setTimeout(r, 100)); }
-window.ThabitBoard = { flush, enterCloud, isCloud: () => !!cloud, current: () => cur };
+window.ThabitBoard = { flush, enterCloud, isCloud: () => !!cloud, current: () => cur, reload: () => cur && openBoard(cur.id), boards: () => boards, open: id => openBoard(id) };
 $('#title').addEventListener('input', e => { if (cur) { cur.name = e.target.value; dirty(); } });
 if (viewMode) { $('#title').readOnly = true; const k = $('#kindTag'); k.hidden = false; k.textContent = 'عرض فقط'; }
 
 /* panels */
 const boardsP = $('#boardsPanel'), shareP = $('#sharePanel');
 function renderBoards() {
-  boardsP.innerHTML = '<b>لوحاتي</b>' + boards.map(b => `<div class="row ${cur && b.id === cur.id ? 'on' : ''}" data-id="${b.id}"><span class="grow">${esc(b.name || 'بدون اسم')}</span>${b.id === mainId() ? '' : `<button class="ib" data-del="${b.id}" title="حذف">${ICON_X}</button>`}</div>`).join('') + '<button class="pill dark" id="newBoardBtn">+ لوحة جديدة</button>';
+  const row = b => `<div class="row ${cur && b.id === cur.id ? 'on' : ''}" data-id="${b.id}"><span class="grow">${esc(b.name || 'بدون اسم')}${b.kind === 'shared' || b.kind === 'shared-edit' ? ' <small style="opacity:.6">· مشتركة</small>' : ''}</span>${b.id === mainId() || (b.kind || '').startsWith('shared') && STUDENT ? '' : `<button class="ib" data-del="${b.id}" title="حذف">${ICON_X}</button>`}</div>`;
+  if (cloud && cloud.admin) {
+    const names = cloud.names || {}, mine = boards.filter(b => !b.trainee_id && b.kind !== 'shared'), sh = boards.filter(b => b.kind === 'shared'), st = boards.filter(b => b.trainee_id);
+    const by = {}; st.forEach(b => { const n = names[b.trainee_id] || 'طالب'; (by[n] = by[n] || []).push(b); });
+    boardsP.innerHTML = '<b>مساحاتي</b>' + mine.map(row).join('') + '<button class="pill dark" id="newBoardBtn">+ لوحة جديدة</button>'
+      + '<b style="display:block;margin-top:12px">المساحات المشتركة</b>' + sh.map(row).join('') + '<button class="pill dark" id="newSharedBtn">+ مساحة مشتركة</button>'
+      + '<b style="display:block;margin-top:12px">مساحات الطلاب</b>' + (Object.keys(by).sort().map(n => `<div style="opacity:.7;font-size:12px;margin:8px 4px 2px">${esc(n)}</div>` + by[n].map(row).join('')).join('') || '<div style="opacity:.6;font-size:12px;padding:6px">لسه مفيش طالب عمل مساحة</div>');
+    return;
+  }
+  boardsP.innerHTML = '<b>لوحاتي</b>' + boards.map(row).join('') + '<button class="pill dark" id="newBoardBtn">+ لوحة جديدة</button>';
+}
+/* the admin picks who joins a shared space, and who may edit it (Collaborate) */
+async function membersPanel() {
+  if (!cloud || !cloud.admin || !cur || cur.kind !== 'shared') return;
+  let mem = [];
+  try { mem = await (await cloud.fetch('space_members?select=trainee_id,can_edit&board_id=eq.' + encodeURIComponent(cur.id))).json(); } catch { }
+  const m = {}; (mem || []).forEach(x => m[x.trainee_id] = x.can_edit);
+  const names = cloud.names || {}, ids = Object.keys(names).sort((a, b) => names[a].localeCompare(names[b]));
+  let p = document.getElementById('memPanel');
+  if (!p) { p = document.createElement('div'); p.id = 'memPanel'; p.className = 'panel sheet right'; p.style.cssText = 'max-height:70vh;overflow:auto;min-width:250px'; document.body.appendChild(p); }
+  p.hidden = false;
+  p.innerHTML = '<b>مين في المساحة دي؟</b><div style="font-size:12px;opacity:.65;margin:4px 0 8px">✓ يدخل ويشوف · ✎ يعدّل معاك (Collaborate)</div>'
+    + '<div class="row" style="gap:6px"><button class="pill" data-all="1">الكل يدخل</button><button class="pill" data-all="edit">الكل يعدّل</button><button class="pill" data-all="0">إيقاف التعديل</button></div>'
+    + ids.map(id => `<div class="row" data-tid="${id}"><span class="grow">${esc(names[id])}</span><label title="يدخل"><input type="checkbox" data-k="in" ${id in m ? 'checked' : ''}> ✓</label><label title="يعدّل"><input type="checkbox" data-k="ed" ${m[id] ? 'checked' : ''}> ✎</label></div>`).join('')
+    + '<button class="pill dark" data-close="1" style="margin-top:8px">تم</button>';
+  const put = async (tid, inn, ed) => {
+    try {
+      if (!inn) await cloud.fetch('space_members?board_id=eq.' + encodeURIComponent(cur.id) + '&trainee_id=eq.' + tid, { method: 'DELETE' });
+      else await cloud.fetch('space_members?on_conflict=board_id,trainee_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ board_id: cur.id, trainee_id: tid, can_edit: !!ed }) });
+    } catch (e) { toast('فشل الحفظ: ' + e.message); }
+  };
+  p.onchange = async e => {
+    const r = e.target.closest('[data-tid]'); if (!r) return;
+    const inn = r.querySelector('[data-k=in]'), ed = r.querySelector('[data-k=ed]');
+    if (e.target === ed && ed.checked) inn.checked = true;
+    if (e.target === inn && !inn.checked) ed.checked = false;
+    await put(r.dataset.tid, inn.checked, ed.checked); LIVE.poke();
+  };
+  p.onclick = async e => {
+    if (e.target.closest('[data-close]')) { p.hidden = true; return; }
+    const a = e.target.closest('[data-all]'); if (!a) return;
+    for (const r of p.querySelectorAll('[data-tid]')) {
+      const inn = r.querySelector('[data-k=in]'), ed = r.querySelector('[data-k=ed]');
+      if (a.dataset.all === '1') inn.checked = true; else if (a.dataset.all === 'edit') { inn.checked = true; ed.checked = true; } else { if (!inn.checked) continue; ed.checked = false; }
+      await put(r.dataset.tid, inn.checked, ed.checked);
+    }
+    LIVE.poke(); toast('تم');
+  };
 }
 boardsP.addEventListener('click', e => {
   const del = e.target.closest('[data-del]');
   if (del) { if (confirm('حذف اللوحة نهائياً؟')) { deleteBoard(del.dataset.del); renderBoards(); } return; }
+  if (e.target.closest('#newSharedBtn')) {
+    saveNow(); const d = new Date(); const b = newBoard('Shared · ' + d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }));
+    b.kind = 'shared'; openBoard(b.id).then(() => { saveNow(); setTimeout(membersPanel, 600); }); boardsP.hidden = true; return;
+  }
   if (e.target.closest('#newBoardBtn')) { saveNow(); openBoard(newBoard().id).then(() => { if (cloud) saveNow(); }); boardsP.hidden = true; return; }
   const row = e.target.closest('[data-id]'); if (row) { openBoard(row.dataset.id); boardsP.hidden = true; }
 });
@@ -1123,7 +1183,9 @@ function studentApi() {
   };
   const res = v => ({ ok: true, json: async () => v });
   return {
-    noUpload: true, mainId: 'main', mainName: dayName,
+    noUpload: true, mainId: 'main', mainName: dayName, firstCreate: true,
+    liveKey: id => rpc('trainee_space_live', { p_id: id }),
+    me: () => rpc('trainee_space_me', {}),
     seed: () => ({ objs: [{ id: uid(), t: 'n', x: -150, y: -110, w: 300, h: 220, text: WELCOME[lg()] || WELCOME.en, color: '#fff2a8' }], imgs: {} }),
     newName: list => { const base = dayName(); let n = base, i = 2; while (list.some(b => b.name === n)) n = base + ' (' + (i++) + ')'; return n; },
     fetch: async (path, o = {}) => {
@@ -1138,6 +1200,142 @@ function studentApi() {
     }
   };
 }
+
+
+/* ---------- first open: notice + "Create your first space" + loading skeleton ---------- */
+const SPUI = (() => {
+  const css = document.createElement('style');
+  css.textContent = `
+#spLoad{position:fixed;inset:0;z-index:9000;background:var(--bg,#0f172a);display:flex;align-items:center;justify-content:center;transition:opacity .35s}
+#spLoad.out{opacity:0;pointer-events:none}
+#spLoad img{width:84px;height:84px;border-radius:22px;opacity:.35;animation:spPulse 1.4s ease-in-out infinite;position:relative;z-index:2}
+#spLoad svg{position:absolute;inset:0;width:100%;height:100%;opacity:.22}
+#spLoad svg path,#spLoad svg rect,#spLoad svg ellipse{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:6 7;animation:spDash 2.4s linear infinite}
+@keyframes spPulse{0%,100%{opacity:.25;transform:scale(.96)}50%{opacity:.55;transform:scale(1.03)}}
+@keyframes spDash{to{stroke-dashoffset:-52}}
+.spCard{position:fixed;inset:0;z-index:9100;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,.55);padding:16px}
+.spCard>div{max-width:360px;width:100%;background:var(--panel,#1e293b);color:var(--ink,#e2e8f0);border:1px solid rgba(148,163,184,.25);border-radius:20px;padding:22px 20px;text-align:center;font:600 .95rem/1.7 Cairo,Inter,sans-serif;box-shadow:0 18px 50px rgba(0,0,0,.4)}
+.spCard h3{margin:0 0 8px;font-size:1.1rem}
+.spCard button{margin-top:16px;border:0;border-radius:14px;padding:12px 20px;font:800 .95rem Cairo,Inter,sans-serif;background:linear-gradient(135deg,#2dd4bf,#3b82f6);color:#fff;cursor:pointer;width:100%}
+.spCur{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-50%);transition:left .08s linear,top .08s linear}
+.spCur i{display:block;width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.35)}
+.spCur b{position:absolute;left:12px;top:10px;white-space:nowrap;font:700 11px Cairo,Inter,sans-serif;color:#fff;padding:1px 7px;border-radius:8px}`;
+  document.head.appendChild(css);
+  const ar = (() => { try { return (localStorage.getItem('thabit_lang') || 'en') !== 'en'; } catch { return false; } })();
+  let ld = null;
+  if (STUDENT) {
+    ld = document.createElement('div'); ld.id = 'spLoad';
+    ld.innerHTML = '<svg viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice"><rect x="40" y="90" width="150" height="110" rx="14"/><ellipse cx="300" cy="170" rx="62" ry="44"/><path d="M60 330c40-30 90 30 130 0s90 30 140 0"/><rect x="210" y="420" width="140" height="90" rx="12"/><path d="M70 470l60 50 50-70"/><path d="M90 600c60 10 160-10 230 6"/></svg><img src="icons/icon-192.png" alt="">';
+    document.body.appendChild(ld);
+  }
+  let q = Promise.resolve();   /* one card at a time */
+  const card = (title, text, btn) => (q = q.then(() => new Promise(res => {
+    const c = document.createElement('div'); c.className = 'spCard';
+    c.innerHTML = '<div><h3></h3><p style="margin:0"></p><button type="button"></button></div>';
+    c.querySelector('h3').textContent = title; c.querySelector('p').textContent = text; c.querySelector('button').textContent = btn;
+    c.querySelector('button').onclick = () => { c.remove(); res(); };
+    document.body.appendChild(c);
+  })));
+  return {
+    done() { if (ld) { ld.classList.add('out'); const x = ld; ld = null; setTimeout(() => x.remove(), 400); } this.notice(); },
+    async notice() {
+      if (!STUDENT) return; try { if (localStorage.getItem('thabit_space_notice')) return; localStorage.setItem('thabit_space_notice', '1'); } catch { }
+      await card(ar ? 'تنبيه بسيط' : 'A quick note', ar ? 'المساحات ممكن تتراقب أو تتسجّل عشان نحافظ على جودة التدريب.' : 'Spaces may be monitored or recorded for quality purposes.', ar ? 'تمام' : 'OK');
+    },
+    first() { return card(ar ? 'مساحتك الخاصة' : 'Your own space', ar ? 'هنا تقدر ترسم وتكتب وتحط صور براحتك، وكل حاجة بتتحفظ لوحدها.' : 'Draw, write and drop pictures freely here. Everything saves by itself.', ar ? 'اعمل أول مساحة ليك' : 'Create your first space'); }
+  };
+})();
+
+/* ---------- live: everyone in the same space sees changes and each other's pointer right away ---------- */
+const LIVE = (() => {
+  const SB = 'vkfexceitwjmxncwceqb.supabase.co';
+  const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZrZmV4Y2VpdHdqbXhuY3djZXFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzMzY5MTEsImV4cCI6MjEwNTkxMjkxMX0.6ArXtykrZhdNInphpg_LQTIvULkpwnnlzHA3dKhrNoI';
+  const COLORS = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316'];
+  const me = { id: uid(), name: '', color: COLORS[Math.floor(Math.random() * COLORS.length)] };
+  let ws = null, topic = null, ref = 0, hb = 0, boardId = null, pushT = 0, lastPush = 0, ptT = 0, retry = 0;
+  const peers = new Map();
+  const send = (event, payload) => { if (ws && ws.readyState === 1 && topic) ws.send(JSON.stringify({ topic, event: 'broadcast', payload: { type: 'broadcast', event, payload }, ref: String(++ref) })); };
+  function leave() {
+    clearInterval(hb); hb = 0; topic = null;
+    if (ws) { try { ws.onclose = null; ws.close(); } catch { } ws = null; }
+    peers.forEach(p => p.el.remove()); peers.clear();
+  }
+  function connect(name) {
+    leave(); topic = 'realtime:sp-' + name;
+    ws = new WebSocket(`wss://${SB}/realtime/v1/websocket?apikey=${KEY}&vsn=1.0.0`);
+    ws.onopen = () => {
+      retry = 0;
+      ws.send(JSON.stringify({ topic, event: 'phx_join', payload: { config: { broadcast: { self: false, ack: false }, presence: { key: '' }, private: false } }, ref: String(++ref) }));
+      hb = setInterval(() => { try { ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++ref) })); } catch { } }, 25000);
+      send('hello', { from: me.id });
+    };
+    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } if (m.event === 'broadcast' && m.payload) onMsg(m.payload.event, m.payload.payload || {}); };
+    ws.onclose = () => { clearInterval(hb); if (topic && boardId) setTimeout(() => { if (topic === 'realtime:sp-' + name) connect(name); }, Math.min(8000, 500 * 2 ** retry++)); };
+  }
+  function peerEl(p) {
+    let x = peers.get(p.from);
+    if (!x) { const el = document.createElement('div'); el.className = 'spCur'; el.innerHTML = '<i></i><b></b>'; document.body.appendChild(el); x = { el, t: 0 }; peers.set(p.from, x); }
+    x.el.querySelector('i').style.background = p.color || '#3b82f6'; const b = x.el.querySelector('b'); b.style.background = p.color || '#3b82f6'; b.textContent = p.name || ''; b.hidden = !p.name;
+    x.t = Date.now(); return x;
+  }
+  function placeAll() { peers.forEach(x => { if (x.w) { x.el.style.left = (cam.x + x.w.x * cam.z) + 'px'; x.el.style.top = (cam.y + x.w.y * cam.z) + 'px'; } }); }
+  setInterval(() => { const now = Date.now(); peers.forEach((x, k) => { if (now - x.t > 15000) { x.el.remove(); peers.delete(k); } }); }, 5000);
+  let needImg = 0;
+  function onMsg(ev, p) {
+    if (p.from === me.id) return;
+    if (ev === 'pt') { const x = peerEl(p); x.w = { x: p.x, y: p.y }; placeAll(); return; }
+    if (ev === 'hello') { if (cur && cur.id === boardId) push(true); return; }
+    if (ev === 'rights' && STUDENT && cloud) { refreshRights(); return; }
+    if (ev === 'bye') { const x = peers.get(p.from); if (x) { x.el.remove(); peers.delete(p.from); } return; }
+    if (ev === 'objs' && cur && cur.id === boardId && Array.isArray(p.objs)) {
+      if (g && g.k) { setTimeout(() => onMsg(ev, p), 250); return; }   /* finish my own stroke first */
+      if (p.at && p.at < lastPush) return;
+      objs = p.objs; Object.assign(imgs, p.imgs || {});
+      if (objs.some(o => o.t === 'i' && !imgs[o.ref])) { clearTimeout(needImg); needImg = setTimeout(() => { if (cur) openBoard(cur.id); }, 1800); }
+      if (sel && !objs.some(o => o.id === sel.id)) sel = null; else if (sel) sel = objs.find(o => o.id === sel.id);
+      draw();
+    }
+  }
+  async function refreshRights() {
+    try {
+      const rows = await (await cloud.fetch('space_boards?select=id,name,kind,trainee_id,updated_at')).json();
+      const r = (rows || []).find(x => cur && x.id === cur.id); if (!r || !cur) return;
+      if (r.kind !== cur.kind) { cur.kind = r.kind; await openBoard(cur.id); toast(r.kind === 'shared-edit' ? 'تقدر تعدّل دلوقتي ✎' : 'التعديل اتقفل، عرض بس'); }
+    } catch { }
+  }
+  function push(now) {
+    if (!topic || RO) return;
+    const go = () => {
+      lastPush = Date.now(); const urls = {};
+      objs.forEach(o => { if (o.t === 'i' && imgs[o.ref] && /^https?:/.test(imgs[o.ref])) urls[o.ref] = imgs[o.ref]; });
+      send('objs', { from: me.id, at: lastPush, objs: JSON.parse(snap()), imgs: urls });
+    };
+    clearTimeout(pushT); if (now || Date.now() - lastPush > 120) go(); else pushT = setTimeout(go, 120);
+  }
+  addEventListener('pointermove', e => {
+    if (!topic) return; const t = Date.now(); if (t - ptT < 45) return; ptT = t;
+    const w = toWorld(e.clientX, e.clientY); send('pt', { from: me.id, x: w.x, y: w.y, name: me.name, color: me.color });
+  }, { passive: true });
+  addEventListener('pagehide', () => send('bye', { from: me.id }));
+  const loop = () => { placeAll(); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+  return {
+    me,
+    async join(b) {
+      if (!cloud || !b) return; if (boardId === b.id && topic) return;
+      boardId = b.id; leave();
+      try {
+        if (cloud.me && !me.name) { const m = await cloud.me(); if (m && m.name) me.name = m.name.split(' ')[0]; }
+        let k = null;
+        if (cloud.liveKey) k = await cloud.liveKey(b.id);
+        else { const r = await (await cloud.fetch('space_boards?select=live_key&id=eq.' + encodeURIComponent(b.id))).json(); k = r && r[0] && r[0].live_key; if (!me.name) me.name = 'Admin'; }
+        if (k && boardId === b.id) connect(k);
+        else if (!k && !b._lr) { b._lr = 1; setTimeout(() => { if (boardId === b.id) { boardId = null; LIVE.join(b); } }, 2500); }   /* a brand-new space: its row is still being saved */
+      } catch { }
+    },
+    push: () => push(false),
+    poke: () => send('rights', { from: me.id })
+  };
+})();
 
 /* ---------- init ---------- */
 addEventListener('resize', resize);

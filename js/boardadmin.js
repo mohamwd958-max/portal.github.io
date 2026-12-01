@@ -156,6 +156,8 @@
     if (started) return; started = true;
     buildControls();
     if (frame && !(frame.contentWindow && frame.contentWindow.ThabitBoard)) await new Promise(r => frame.addEventListener('load', r, { once: true }));
+    try { const r = await (await api.fetch('trainee_credentials?select=trainee_id,who')).json(); api.names = {}; (r || []).forEach(x => { if (x.trainee_id) api.names[x.trainee_id] = x.who; }); } catch { api.names = {}; }
+    api.admin = true;
     TB().enterCloud(api);
     await loadLayout();
   }
