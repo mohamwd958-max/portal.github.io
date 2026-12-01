@@ -691,9 +691,48 @@ function dsView(){
   +'<div class="card"><h4>Title</h4><input class="in" id="ds_title" dir="auto" placeholder="Title"><h4 style="margin-top:12px">Subtitle</h4><input class="in" id="ds_sub" dir="auto" placeholder="Subtitle"></div>'
   +box('ds_notes','Notes','word - معنى (سطر لكل كلمة)',1)+box('ds_task','Tasks','سطر لكل task جديد').replace('<div id="ds_task_list"></div>','<div id="ds_task_list"></div><div id="tk_ui">'+tkList()+'</div>')+box('ds_tefl','TFL','TFL')+box('ds_qol','QOL','QOL')+box('ds_dandana','دندنة','سطر لكل عنصر جديد: English | العربي')
   +'<div class="card"><h4>توقيت الـ Tasks والدندنة الجديدة</h4><div class="g2"><div><h4>Range (ساعات)</h4><input type="number" class="in" id="ds_range" min="0.5" max="720" step="0.5" value="12"></div><div><h4>التكرار (1–5)</h4><input type="number" class="in" id="ds_rep" min="1" max="5" step="1" value="1"></div></div><p class="hint">بيبدأ من لحظة الحفظ.</p></div>'
+  +'<div class="card" id="ds_cells"><h4>خلايا الطالب · Student cells</h4><div id="dc_body" class="hint">…</div></div>'
   +time('end','End')
   +'<div class="row"><button class="btn ghost" data-act="part">+ Session today</button><button class="btn ghost" data-act="copy">Copy last</button><button class="btn ac" data-act="save" id="ds_save">Save</button></div></fieldset></div>';
 }
+
+/* ---- student cells (same editor as the student app); admin can add / edit, sees original + final + deleted ---- */
+const DC={tab:'qol',rows:[],keys:[['qol','Words · قاموسك'],['tefl','TFL'],['notes','Notes'],['scrib','Scribbles']]};
+async function dcLoad(){
+  const d=D,b=$('dc_body');if(!b)return;
+  try{const r=await getJ('trainee_notes?select=*&trainee_id=eq.'+encodeURIComponent(d.id)+'&order=entry_date.desc,id.desc&limit=300');if(d!==D||page!=='ds')return;DC.rows=r;dcPaint()}
+  catch(e){b.textContent='❌ '+e.message}
+}
+function dcVer(n,lab){return '<div class="dcv"><small>'+lab+'</small>'+ThabitNoteEditor.view(n,'auto')+'</div>'}
+function dcPaint(){
+  const b=$('dc_body');if(!b||!window.ThabitNoteEditor)return;
+  const ro=DC.rows.filter(r=>r.list_key===DC.tab);
+  const st='<style>'+ThabitNoteEditor.VCSS+'.dct{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.dcc{border:1px solid var(--line,#8884);border-radius:12px;padding:8px;margin:8px 0}.dcc.del{opacity:.6;border-style:dashed}.dch{display:flex;gap:8px;align-items:center;font-size:12px;flex-wrap:wrap;margin-bottom:6px}.dcv small{display:block;opacity:.65;margin:6px 0 2px}.dcb{font-weight:700;padding:1px 8px;border-radius:999px;background:#8882}</style>';
+  b.innerHTML=st+'<div class="dct">'+DC.keys.map(k=>'<button class="btn ghost'+(k[0]===DC.tab?' ac':'')+'" data-dctab="'+k[0]+'">'+k[1]+' ('+DC.rows.filter(r=>r.list_key===k[0]&&!r.deleted_at).length+')</button>').join('')+'</div>'
+   +'<button class="btn ac" data-dcadd="1">+ إضافة خلية</button>'
+   +(ro.length?ro.map(r=>{const orig=r.original&&JSON.stringify(r.original)!==JSON.stringify({text:r.text,base:r.base,ink:r.ink,page_w:r.page_w});
+     return '<div class="dcc'+(r.deleted_at?' del':'')+'" data-id="'+r.id+'"><div class="dch"><span>'+String(r.entry_date||'').slice(0,10)+'</span><span class="dcb">'+(r.author==='trainer'?'Trainer':'Trainee')+'</span>'+(r.deleted_at?'<b style="color:#ef4444">اتمسحت</b>':'')+'<span style="flex:1"></span>'+(r.deleted_at?'':'<button class="btn ghost" data-dcedit="'+r.id+'">تعديل</button>')+'</div>'
+      +dcVer(r,r.deleted_at?'آخر نسخة قبل المسح':'النسخة النهائية')+(orig?dcVer(r.original,'النسخة الأصلية'):'')+'</div>'}).join(''):'<p class="hint">مفيش خلايا هنا.</p>');
+  ThabitNoteEditor.fit(b,box=>{const c=box.closest('.dcc'),v=box.closest('.dcv');if(!c)return null;const r=DC.rows.find(x=>x.id==c.dataset.id);return v&&v.querySelector('small').textContent==='النسخة الأصلية'?r.original:r});
+}
+function dcOpen(row){
+  const k=DC.keys.find(x=>x[0]===DC.tab);
+  ThabitNoteEditor.open(document.body,{ar:true,light:true,title:k[1]+' · '+(row?'تعديل':'خلية جديدة'),entry:row||{},
+   onSave:async rec=>{
+    const body={text:rec.text,image:null,base:rec.base,ink:rec.ink,page_w:rec.page_w,updated_at:new Date().toISOString()};
+    if(row){if(!row.original)body.original={text:row.text,base:row.base,ink:row.ink,page_w:row.page_w};
+      await sb('trainee_notes?id=eq.'+row.id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify(body)})}
+    else{Object.assign(body,{trainee_id:D.id,list_key:DC.tab,entry_date:D.date,author:'trainer',original:{text:rec.text,base:rec.base,ink:rec.ink,page_w:rec.page_w}});
+      await sb('trainee_notes',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(body)})}
+    await dcLoad()},
+   onDelete:row?async()=>{await sb('trainee_notes?id=eq.'+row.id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({deleted_at:new Date().toISOString()})});await dcLoad()}:null});
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-dctab],[data-dcadd],[data-dcedit]');if(!t||!$('dc_body')||!$('dc_body').contains(t))return;
+  if(t.dataset.dctab){DC.tab=t.dataset.dctab;dcPaint()}
+  else if(t.dataset.dcadd)dcOpen(null);
+  else dcOpen(DC.rows.find(x=>x.id==t.dataset.dcedit));
+});
 function dsSay(m){const e=$('ds_msg');if(e)e.textContent=m}
 function dsInit(date){
   D={id:ST[cur][2].id,date:date||cairoDate(),rec:null,parts:[],items:[],prev:null,type:'mono',part:1,drafts:{},touched:new Set(),dirty:false,busy:false};
@@ -712,7 +751,7 @@ async function dsLoad(){
     if(seq!==dsSeq||d!==D||page!=='ds')return;
     d.rec=recs[0]||null;d.count=recs.length;d.parts=parts;d.items=items;
     d.prev=[prev[0],arc[0]].filter(Boolean).sort((a,b)=>String(b.supply_date).localeCompare(String(a.supply_date))||(b.session_number||0)-(a.session_number||0))[0]||null;
-    dsFill();$('ds_form').disabled=false;
+    dsFill();$('ds_form').disabled=false;dcLoad();
   }catch(e){if(seq===dsSeq&&d===D&&page==='ds'){dsSay('❌ التحميل فشل، فالحفظ مقفول: '+e.message);$('ds_retry').hidden=false}}
 }
 /* the saved start / end / notes of one part (part 1 falls back to the old mono values) */
@@ -1204,6 +1243,7 @@ renderAcc();renderSide();if(sess.get())boot();
 </script>
 <script>/* keep the open profile in step after the curriculum window saves */
 window.addEventListener('thabit-path-saved',e=>{const i=ST.findIndex(s=>s[2].id===e.detail.id);if(i<0)return;Object.assign(ST[i][2],{level:e.detail.level,path:e.detail.path});const n=document.getElementById('path_lbl');if(n&&page==='dash'&&DB.prof===i)n.textContent=pathLbl(ST[i][2])});</script>
+<script src="js/buttons/note-editor.js"></script>
 <script src="js/buttons/btn-messenger.js"></script>
 <script src="js/thabit-admin.js"></script>
 <script src="js/adminsupport.js"></script>
