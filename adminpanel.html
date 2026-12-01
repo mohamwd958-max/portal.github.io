@@ -908,7 +908,8 @@ async function lbLoad(){
 }
 function lbGroups(){
   const g=new Map();
-  LB.items.forEach(x=>{const k=x.n==null?0:x.n;if(!g.has(k))g.set(k,{n:k,at:x.created_at,pass:null,ph:[],au:[]});const o=g.get(k);if(x.created_at<o.at)o.at=x.created_at;
+  const ps=LB.items.filter(x=>x.kind==='passage'),near=x=>{let b=null,d=1e9;ps.forEach(q=>{const t=Math.abs(new Date(x.created_at)-new Date(q.created_at));if(t<d&&t<=120000){d=t;b=q}});return b?b.n:0};
+  LB.items.forEach(x=>{const k=x.n!=null?x.n:(x.kind==='photo'?near(x):0);if(!g.has(k))g.set(k,{n:k,at:x.created_at,pass:null,ph:[],au:[]});const o=g.get(k);if(x.created_at<o.at)o.at=x.created_at;
     if(x.kind==='passage')o.pass=x;else if(x.kind==='photo'&&x.path)o.ph.push(x);else if(x.kind==='audio'&&x.path)o.au.push(x)});
   return [...g.values()].filter(o=>o.pass||o.ph.length||o.au.length).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
 }
@@ -924,9 +925,10 @@ function lbPaint(loading){
       +(o.pass?'<small>النص</small><textarea class="in" dir="auto" data-lbb="'+o.pass.id+'">'+esc(o.pass.body||'')+'</textarea><small>إجابة الطالب</small><textarea class="in" dir="auto" data-lba="'+o.pass.id+'">'+esc(o.pass.answer||'')+'</textarea><button class="btn ghost" data-lbsave="'+o.pass.id+'"'+(LB.busy?' disabled':'')+'>حفظ التعديل</button>':'')
       +o.ph.map(x=>'<a href="'+esc(lbUrl(x.path))+'" target="_blank" rel="noopener"><img loading="lazy" alt="" src="'+esc(lbUrl(x.path))+'"></a>').join('')
       +o.au.map(x=>'<audio controls preload="none" src="'+esc(lbUrl(x.path))+'"></audio>'+(x.answer?'<p class="hint" dir="auto">'+esc(x.answer)+'</p>':'')).join('')
-      +'<div class="lbr"><b>التقييم</b><select class="in" data-lbs>'+Array.from({length:11},(_,i)=>'<option value="'+i+'"'+(r&&r.score===i?' selected':'')+'>'+i+' / 10</option>').join('')+'</select></div>'
+      +(o.n?('<div class="lbr"><b>التقييم</b><select class="in" data-lbs>'+Array.from({length:11},(_,i)=>'<option value="'+i+'"'+(r&&r.score===i?' selected':'')+'>'+i+' / 10</option>').join('')+'</select></div>'
       +'<textarea class="in" dir="auto" data-lbf maxlength="1500" placeholder="الحاجات اللي المفروض يركّز عليها">'+esc(r&&r.focus||'')+'</textarea>'
-      +'<button class="btn ac" data-lbrate="'+o.n+'"'+(LB.busy?' disabled':'')+'>'+(r?'تحديث التقييم وإبلاغ الطالب':'إرسال التقييم للطالب')+'</button>'+(r?'<small> · آخر تقييم: '+ibWhen(r.updated_at)+'</small>':'')+'</div>'}).join(''):'<div class="pcard">مفيش وسائط للطالب ده لسه.</div>')
+      +'<button class="btn ac" data-lbrate="'+o.n+'"'+(LB.busy?' disabled':'')+'>'+(r?'تحديث التقييم وإبلاغ الطالب':'إرسال التقييم للطالب')+'</button>'+(r?'<small> · آخر تقييم: '+ibWhen(r.updated_at)+'</small>':'')):'<small>صور من غير رقم قطعة — مفيش تقييم هنا.</small>')
+      +'</div>'}).join(''):'<div class="pcard">مفيش وسائط للطالب ده لسه.</div>')
    +'</div>';
 }
 async function lbClick(e){
