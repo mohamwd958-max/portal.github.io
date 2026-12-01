@@ -48,7 +48,7 @@ async function dbLoad(force) {
     const tk = lTok(); if (!tk) throw new Error('no token');
     const j = await lRpc('trainee_lib_list', { p_token: tk });
     if (!j || !j.tid) throw new Error('auth');
-    DB = { tid: j.tid, items: j.items || [], t: Date.now() };
+    DB = { tid: j.tid, items: j.items || [], reviews: j.reviews || [], t: Date.now() };
     return DB;
   }
 function dataUrlToBlob(d) { const m = /^data:([^;,]+)(;base64)?,(.*)$/.exec(d || ''); if (!m) throw new Error('bad data'); const bin = m[2] ? atob(m[3]) : decodeURIComponent(m[3]), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: m[1] }); }
@@ -173,11 +173,12 @@ function renderLib(b) {
       const a = taskPh();
       phB.innerHTML = a.length ? '<div class="dgrid" style="--cols:' + libCols + '">' + a.map(p => p.s ? '<figure class="lfig"><img alt="" draggable="false" loading="lazy" src="' + thx.esc(p.src) + '"><figcaption>' + thx.esc(thx.MOD.dict.sessName(p.n)) + '</figcaption></figure>' : '<img alt="" draggable="false" loading="lazy" src="' + thx.esc(p.src) + '">').join('') + '</div>' : empty(T.libEmpty);
     };
+    const rvHtml = n => { const r = (DB.reviews || []).find(x => x.n === n); return r ? '<div class="lrv"><b>' + r.score + '<small>/10</small></b>' + (r.focus ? '<span dir="auto">' + thx.esc(r.focus) + '</span>' : '') + '</div>' : ''; };
     const drawPass = () => {
       const box = b.querySelector('.lppb'); if (!box || !box.isConnected) return;
       const dbp = DB.items.filter(x => x.kind === 'passage').map(x => ({ n: x.n, text: x.body, answer: x.answer, manual: !!(x.meta && x.meta.manual) })), have = new Set(dbp.map(p => p.n));
       const ps = dbp.concat(passList().filter(p => !have.has(p.n))).sort((x, y) => x.n - y.n);
-      box.innerHTML = ps.length ? '<div class="lcol">' + ps.map(p => '<div class="lpc"><b>' + (p.manual ? thx.MOD.dict.sessName(p.n) : T.passage + ' #' + p.n) + '</b>' + (p.text ? '<p>' + thx.esc(p.text) + '</p>' : '') + (p.answer ? '<p class="la" dir="auto">' + thx.esc(p.answer) + '</p>' : '') + '</div>').join('') + '</div>' : empty(T.passEmpty);
+      box.innerHTML = ps.length ? '<div class="lcol">' + ps.map(p => '<div class="lpc"><b>' + (p.manual ? thx.MOD.dict.sessName(p.n) : T.passage + ' #' + p.n) + '</b>' + (p.text ? '<p>' + thx.esc(p.text) + '</p>' : '') + (p.answer ? '<p class="la" dir="auto">' + thx.esc(p.answer) + '</p>' : '') + rvHtml(p.n) + '</div>').join('') + '</div>' : empty(T.passEmpty);
     };
     const showPh = async k => {
       phK = k; ph.querySelectorAll('.lsw button').forEach(x => x.classList.toggle('on', x.dataset.a === k));
@@ -207,7 +208,7 @@ function renderLib(b) {
         const g = {}; DB.items.filter(x => x.kind === 'audio' && x.path).sort((x, y) => (x.meta && x.meta.part || 0) - (y.meta && y.meta.part || 0)).forEach(x => { (g[x.n] = g[x.n] || { n: x.n, urls: [], text: '' }).urls.push(pubUrl(x.path)); if (x.answer) g[x.n].text = x.answer; });
         const all = Object.values(g).map(x => ({ n: x.n, html: x.urls.map(u => '<audio controls preload="none" src="' + thx.esc(u) + '"></audio>').join(''), text: x.text }))
           .concat(loc.filter(x => !g[x.n]).map(x => ({ n: x.n, html: libAud(x), text: x.text }))).sort((x, y) => y.n - x.n);
-        lab.innerHTML = all.length ? '<div class="lcol">' + all.map(x => '<div class="lpc"><b>' + T.sessN + ' #' + x.n + '</b>' + x.html + (x.text ? '<p class="la">' + thx.esc(x.text) + '</p>' : '') + '</div>').join('') + '</div>' : empty(T.taskEmpty);
+        lab.innerHTML = all.length ? '<div class="lcol">' + all.map(x => '<div class="lpc"><b>' + T.sessN + ' #' + x.n + '</b>' + x.html + (x.text ? '<p class="la">' + thx.esc(x.text) + '</p>' : '') + rvHtml(x.n) + '</div>').join('') + '</div>' : empty(T.taskEmpty);
       };
       pa._show = show;
       pa.querySelector('.lsw').addEventListener('click', e => { const x = e.target.closest('button'); if (x) show(x.dataset.a); });
