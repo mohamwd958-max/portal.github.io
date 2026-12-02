@@ -890,7 +890,7 @@ function openPage(p){
   TK.key=null;$('lbody').innerHTML=p==='ds'?dsView():p==='cal'?'<div id="ac_ui"></div>':p==='lib'?'<div id="lb_ui"></div>':p==='prof'?'<div id="pf_ui"></div>':p==='prot'?'<div id="pt_ui"></div>':p==='wav'?'<div id="wv_ui"></div>':p==='wavs'?'<div id="ws_ui"></div>':p==='tt'?'<div id="tt_ui"></div>':p==='rep'?'<div id="ib_ui"></div>':p==='sup'?'<div id="sp_ui"></div>':p==='mo'?'<div id="mo_ui"></div>':p==='msg'?'<div class="pcard">جاري التحميل…</div>':p==='ann'?annList():p==='task'?taskView():p==='dash'?(dashReset(),dashView()):'<div class="pcard">'+t[1]+'<br>الشكل الداخلي بتاع الأداة دي هييجي في الخطوة الجاية.</div>';
   if(p==='sup')setTimeout(()=>window.ThabitSupportAdmin?ThabitSupportAdmin.mount($('sp_ui'),{sb,esc}):($('sp_ui').innerHTML='<div class="pcard">ملف js/adminsupport.js مش متحمّل.</div>'),0);
   $('layer').classList.toggle('mg',p==='msg');
-  $('layer').classList.add('on');paintLt();addTab(p);if(p==='ds')dsInit();if(p==='msg')mgInit();if(p==='ds'||p==='task')tkLoad();if(p==='dash')statInit();if(p==='wavs')wsInit();if(p==='tt')ttInit();if(p==='task'||p==='mo'||p==='wavs')$('lbody').insertAdjacentHTML('afterbegin',utab(p));if(p==='cal')acInit();if(p==='lib')lbInit();if(p==='prof')pfInit();if(p==='prot')ptInit();if(p==='wav')wvInit();if(p==='rep')ibInit();if(p==='mo')moLoad();
+  $('layer').classList.add('on');paintLt();addTab(p);if(p==='ds')dsInit();if(p==='msg')mgInit();if(p==='ds'||p==='task')tkLoad();if(p==='dash'){statInit();dwInit()}if(p==='wavs')wsInit();if(p==='tt')ttInit();if(p==='task'||p==='mo'||p==='wavs')$('lbody').insertAdjacentHTML('afterbegin',utab(p));if(p==='cal')acInit();if(p==='lib')lbInit();if(p==='prof')pfInit();if(p==='prot')ptInit();if(p==='wav')wvInit();if(p==='rep')ibInit();if(p==='mo')moLoad();
 }
 function closePage(){if(dsBusy()||(page==='ds'&&!canLeave()))return;D=null;MG.open=null;const was=page;page=null;$('layer').classList.remove('on');OPEN=OPEN.filter(t=>!(t.p===was&&(!NEEDS[was]||t.c===cur)));renderTabs();renderSide()}
 
@@ -927,6 +927,72 @@ async function wsClick(e){
 }
 async function wsInit2(){try{WS.waves=await getJ('waves?select=*&order=starts_on.asc.nullsfirst,id.asc')}catch(e){WS.err=e.message}wsPaint()}
 
+
+
+/* ===== Waves of trainees (Dashboard -> Waves) + adding a trainee with a ready login ===== */
+const DW={waves:null,err:'',msg:'',addTo:null,rename:null,newT:false,cred:null,pend:null,busy:false};
+const dwOf=r=>r&&r.wave_id!=null?r.wave_id:null;
+const dwName=id=>{const w=(DW.waves||[]).find(x=>x.id===id);return w?w.name:'Wave '+id};
+const dwBadge=r=>{const w=dwOf(r);return'<small style="margin-inline-start:auto;margin-inline-end:8px;padding:2px 9px;border-radius:99px;border:1px solid var(--gbd);color:var(--ink2);font-size:11px;white-space:nowrap">'+(w==null?'بدون Wave':esc(dwName(w)))+'</small>'};
+async function dwInit(){DW.err='';try{DW.waves=await getJ('waves?select=id,name&order=id.asc')}catch(e){DW.err=e.message}dwPaint()}
+function dwPaint(){if(page!=='dash')return;const e=$('dw_ui');if(DB.tab==='wv'&&e)e.innerHTML=dwHtml();else if(DB.tab==='stu'){const o=$('dw_new');if(o)o.innerHTML=dwNewInner();const l=$('dlist');if(l)l.innerHTML=dashList()}}
+const dwMembers=id=>ST.map((s,i)=>[s,i]).filter(x=>dwOf(x[0][2])===id);
+function dwHtml(){
+  if(DW.err)return'<div class="pcard">❌ '+esc(DW.err)+'<br><button class="btn ghost" data-dw="retry">حاول تاني</button></div>';
+  if(!DW.waves)return'<div class="pcard">جاري التحميل…</div>';
+  const un=ST.map((s,i)=>[s,i]).filter(x=>dwOf(x[0][2])==null);
+  let h='<button class="btn ac" data-dw="addwave">+ Add wave</button>'+(DW.msg?'<p class="hint" role="status">'+esc(DW.msg)+'</p>':'');
+  const panel=id=>{if(DW.addTo!==id)return'';const free=ST.map((s,i)=>[s,i]).filter(x=>dwOf(x[0][2])==null);
+    return'<div class="card" style="margin:8px 0"><h4>اختار المتدربين</h4>'+(free.length?free.map(x=>'<label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="checkbox" data-dwc="'+x[1]+'"><span dir="auto">'+esc(x[0][0])+'</span></label>').join('')+'<div class="row"><button class="btn ac" data-dw="addsel" data-w="'+id+'">إضافة المحدّدين</button><button class="btn ghost" data-dw="cancel">إلغاء</button></div>':'<p class="hint">كل المتدربين متوزّعين على waves بالفعل. شيل واحد من wave علشان تقدر تضيفه هنا.</p><button class="btn ghost" data-dw="cancel">قفل</button>')+'</div>'};
+  if(un.length)h+='<div class="tkg">بدون Wave ('+un.length+')</div><div class="card">'+un.map(x=>'<div dir="auto" style="padding:4px 0">'+esc(x[0][0])+'</div>').join('')+'</div>';
+  h+=DW.waves.map(w=>{const m=dwMembers(w.id);
+    return'<div class="card"><h4 style="display:flex;gap:8px;align-items:center;justify-content:space-between">'+(DW.rename===w.id?'<input class="in" dir="auto" data-dwn value="'+esc(w.name)+'"><button class="btn ac" data-dw="rensave" data-w="'+w.id+'">حفظ</button>':'<span dir="auto">'+esc(w.name)+' <small style="opacity:.6">('+m.length+')</small></span><button class="btn ghost" data-dw="ren" data-w="'+w.id+'">تعديل الاسم</button>')+'</h4>'
+      +(m.length?m.map(x=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--gbd)"><span dir="auto">'+esc(x[0][0])+' <small style="opacity:.6">'+esc(GROUPS[x[0][1]]?GROUPS[x[0][1]][1].split(' · ')[0]:'')+'</small></span><button class="btn ghost" data-dw="rm" data-i="'+x[1]+'" title="شيل من الـwave">✕</button></div>').join(''):'<p class="hint">مفيش متدربين هنا لسه.</p>')
+      +'<button class="btn ghost" data-dw="add" data-w="'+w.id+'" style="margin-top:8px">+ إضافة متدربين</button>'+panel(w.id)+'</div>'}).join('');
+  return h;
+}
+function dwNewInner(){
+  const c=DW.cred;
+  if(c)return'<div class="card" style="border-color:#16a34a"><h4>اتعمل الحساب ✓</h4><div>الاسم: <b dir="auto">'+esc(c.name)+'</b></div><div>اسم المستخدم: <b dir="ltr">'+esc(c.username)+'</b></div><div>الباسورد: <b dir="ltr" id="dw_pw">••••••••••</b> <button class="btn ghost" data-dw="showpw">إظهار</button></div><div class="row"><button class="btn ac" data-dw="copymsg">انسخ رسالة جاهزة للإرسال</button><button class="btn ghost" data-dw="credclose">تم</button></div><p class="hint">الباسورد بيظهر هنا بس. ابعته للمتدرب برسالة خاصة (مش في جروب)، وهو يقدر يغيّره بعد أول دخول.</p></div>';
+  if(!DW.newT)return'';
+  const p=DW.pend;
+  return'<div class="card"><h4>متدرب جديد</h4>'+(p?'<p class="hint">البروفايل اتعمل لـ <b dir="auto">'+esc(p.name)+'</b> لكن الحساب لسه. '+esc(DW.msg)+'</p>':'<label class="hint">الاسم</label><input class="in" dir="auto" id="dw_name" placeholder="Name">')+'<label class="hint">اسم المستخدم (بدون @thabit.com)</label><input class="in" dir="ltr" id="dw_user" placeholder="ahmed.ali" value="'+esc(p?p.user:'')+'">'+(p?'':'<label class="hint">الـ Wave (اختياري)</label><select class="in" id="dw_wave"><option value="">بدون Wave</option>'+(DW.waves||[]).map(w=>'<option value="'+w.id+'">'+esc(w.name)+'</option>').join('')+'</select>')+(DW.msg&&!p?'<p class="hint" role="alert">'+esc(DW.msg)+'</p>':'')+'<div class="row"><button class="btn ac" data-dw="create"'+(DW.busy?' disabled':'')+'>'+(p?'اعمل الحساب':'إنشاء الحساب')+'</button><button class="btn ghost" data-dw="newclose">إلغاء</button></div><p class="hint">تاريخ الانضمام = النهارده. تقدر تعدّله بعدين.</p></div>';
+}
+function dwNewHtml(){return'<button class="btn ac" data-dw="new" style="margin-bottom:10px">+ متدرب جديد</button><div id="dw_new">'+dwNewInner()+'</div>'}
+const dwToday=()=>new Date(Date.now()+2*3600e3).toISOString().slice(0,10);
+async function dwSetWave(i,w){await sb('basic_info?id=eq.'+encodeURIComponent(ST[i][2].id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({wave_id:w})});ST[i][2].wave_id=w}
+function dwClick(e){
+  const t=e.target.closest('[data-dw]');if(!t)return false;const a=t.dataset.dw;
+  (async()=>{try{
+    if(a==='retry'){dwInit();return}
+    if(a==='cancel'){DW.addTo=null;dwPaint();return}
+    if(a==='add'){DW.addTo=+t.dataset.w;DW.msg='';dwPaint();return}
+    if(a==='ren'){DW.rename=+t.dataset.w;dwPaint();return}
+    if(a==='rensave'){const v=(document.querySelector('[data-dwn]').value||'').trim();if(!v)return;await sb('waves?id=eq.'+t.dataset.w,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({name:v})});DW.rename=null;await dwInit();return}
+    if(a==='addwave'){const id=Math.max(-1,...(DW.waves||[]).map(w=>w.id))+1;await sb('waves',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({id,name:'Wave '+id,seats:11,visible:false})});DW.msg='اتضافت Wave '+id+' (مش ظاهرة للمتقدمين لحد ما تفعّلها من Updates ← Wave)';await dwInit();return}
+    if(a==='addsel'){const ids=[...document.querySelectorAll('[data-dwc]:checked')].map(x=>+x.dataset.dwc);if(!ids.length)return;for(const i of ids)await dwSetWave(i,+t.dataset.w);DW.addTo=null;DW.msg='اتضاف '+ids.length+' ✓';dwPaint();return}
+    if(a==='rm'){const i=+t.dataset.i;await dwSetWave(i,null);dwPaint();return}
+    if(a==='new'){DW.newT=!DW.newT;DW.cred=null;DW.pend=null;DW.msg='';if(!DW.waves)await dwInit();dwPaint();return}
+    if(a==='newclose'){DW.newT=false;DW.pend=null;DW.msg='';dwPaint();return}
+    if(a==='credclose'){DW.cred=null;DW.newT=false;dwPaint();return}
+    if(a==='showpw'){const el=$('dw_pw');if(el)el.textContent=el.textContent.includes('•')?DW.cred.password:'••••••••••';return}
+    if(a==='copymsg'){const c=DW.cred,m='أهلاً '+c.name+'،\nده حسابك على منصة ثابت:\nالرابط: https://mohamwd958-max.github.io/portal.github.io/\nاسم المستخدم: '+c.username+'\nالباسورد: '+c.password+'\nمن فضلك ما تشاركش الباسورد مع أي حد.';try{await navigator.clipboard.writeText(m);t.textContent='اتنسخت ✓'}catch(x){prompt('انسخ الرسالة:',m)}return}
+    if(a==='create'){
+      if(DW.busy)return;let p=DW.pend,name=$('dw_name')?($('dw_name').value||'').trim():'',user=($('dw_user').value||'').trim(),wv=$('dw_wave')?$('dw_wave').value:'';
+      if(!user){DW.msg='اكتب اسم المستخدم';dwPaint();return}
+      DW.busy=true;DW.msg='';
+      try{
+        if(!p){if(!name){DW.busy=false;DW.msg='اكتب الاسم';dwPaint();return}
+          const rows=await write('basic_info','POST',{trainee:name,status_as_of_today:'Active',joining_date:dwToday(),wave_id:wv===''?null:+wv});
+          p={id:rows[0].id,name,user}}
+        p.user=user;DW.pend=p;
+        const r=await(await sb('rpc/admin_create_trainee_login',{method:'POST',body:JSON.stringify({p_trainee_id:String(p.id),p_username:user})})).json();
+        DW.cred={name:p.name,username:r.username,password:r.password};DW.pend=null;DW.newT=false;DW.msg='';
+        await loadStudents();
+      }catch(x){DW.msg=/username_taken/.test(x.message)?'اسم المستخدم ده موجود، جرّب غيره':/bad_username/.test(x.message)?'اسم المستخدم لازم حروف إنجليزي وأرقام (. _ -) بس':x.message}
+      DW.busy=false;$('lbody').innerHTML=dashView();return}
+  }catch(x){DW.msg='❌ '+x.message;DW.busy=false;dwPaint()}})();
+  return true}
 
 /* ===== Timeline (trainer's weekly schedule): one week is the template, every other week of the month is a copy of it ===== */
 const TT={week:null,day:0,tab:'cur',view:'week',ed:null,msg:'',err:'',timer:0};
@@ -1394,10 +1460,10 @@ const DB={view:'list',open:null,prof:null,q:'',msg:'',busy:false};
 const rpcA=async(n,b)=>(await sb('rpc/'+n,{method:'POST',body:JSON.stringify(b||{})})).json();
 const attSeg=i=>{const t=ST[i][3];return '<div class="seg"><button data-dat="full" data-i="'+i+'" class="'+(t==='full'?'on':'')+'">Full-timer</button><button data-dat="part" data-i="'+i+'" class="'+(t==='part'?'on':'')+'">Part-timer</button></div>'};
 function dashReset(){DB.view='list';DB.open=null;DB.prof=null;DB.q='';DB.msg='';DB.tab=DB.tab||'all'}
-const dashSeg=()=>'<div class="seg utab">'+[['all','Overall'],['stu','Students'],['gen','Storage · عام']].map(x=>'<button type="button" data-dtab="'+x[0]+'"'+(DB.tab===x[0]?' class="on"':'')+'>'+x[1]+'</button>').join('')+'</div>';
-const dashView=()=>'<div class="wrap">'+dashSeg()+(DB.tab==='stu'?'<input class="in" id="dq" placeholder="Search · بحث" dir="auto" value="'+esc(DB.q)+'"><p id="dmsg" class="hint" role="status"></p><div id="dlist">'+dashList()+'</div>':'<div id="st_body"></div>')+'</div>';
+const dashSeg=()=>'<div class="seg utab">'+[['all','Overall'],['stu','Trainees'],['wv','Waves'],['gen','Storage · عام']].map(x=>'<button type="button" data-dtab="'+x[0]+'"'+(DB.tab===x[0]?' class="on"':'')+'>'+x[1]+'</button>').join('')+'</div>';
+const dashView=()=>'<div class="wrap">'+dashSeg()+(DB.tab==='wv'?'<div id="dw_ui">'+dwHtml()+'</div>':DB.tab==='stu'?dwNewHtml()+'<input class="in" id="dq" placeholder="Search · بحث" dir="auto" value="'+esc(DB.q)+'"><p id="dmsg" class="hint" role="status"></p><div id="dlist">'+dashList()+'</div>':'<div id="st_body"></div>')+'</div>';
 function dashRow(s,i){
-  let h='<button class="st" data-di="'+i+'"><span class="av">'+esc(s[0].trim().charAt(0).toUpperCase())+'</span><span dir="auto">'+esc(s[0])+'</span><i class="td" style="background:'+FL[s[3]||'all'][1]+'"></i></button>';
+  let h='<button class="st" data-di="'+i+'"><span class="av">'+esc(s[0].trim().charAt(0).toUpperCase())+'</span><span dir="auto">'+esc(s[0])+'</span>'+dwBadge(s[2])+'<i class="td" style="background:'+FL[s[3]||'all'][1]+'"></i></button>';
   if(DB.open===i)h+='<div class="card" style="margin:4px 0 10px;padding:10px">'+attSeg(i)
     +'<div class="row" style="margin-top:10px"><button class="btn ghost" data-dact="prof" data-i="'+i+'">Profile</button><button class="btn ghost" data-dact="view" data-i="'+i+'">View page</button><button class="btn ghost" data-dact="del" data-i="'+i+'" style="color:#ef4444">Delete account</button></div></div>';
   return h;
@@ -1505,12 +1571,13 @@ $('back').onclick=()=>{
 $('lbody').onclick=e=>{
   if(page==='dash'){
     if(DB.view==='profile'&&lsClick(e))return;
+    if(dwClick(e))return;
     const dt=e.target.closest('[data-dat]');if(dt){dbSetType(+dt.dataset.i,dt.dataset.dat);return}
     const da=e.target.closest('[data-dact]');if(da){dashAct(da.dataset.dact,+da.dataset.i);return}
     const dr=e.target.closest('[data-di]');if(dr){const k=+dr.dataset.di;DB.open=DB.open===k?null:k;DB.msg='';dashPaint();return}
   }
   if(page==='dash'){
-    const t=e.target.closest('[data-dtab]');if(t){DB.tab=t.dataset.dtab;DB.view='list';DB.msg='';$('lbody').innerHTML=dashView();statPaint();return}
+    const t=e.target.closest('[data-dtab]');if(t){DB.tab=t.dataset.dtab;DB.view='list';DB.msg='';$('lbody').innerHTML=dashView();statPaint();if(DB.tab==='wv')dwInit();return}
     if(e.target.closest('[data-sretry]')){statInit();return}
   }
   const ut=e.target.closest('[data-ut]');if(ut){if(ut.dataset.ut!==page){if(ut.dataset.ut==='ann'&&typeof annReset==='function')annReset();openPage(ut.dataset.ut)}return}
