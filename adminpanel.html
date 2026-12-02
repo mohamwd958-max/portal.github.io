@@ -930,7 +930,7 @@ async function wsInit2(){try{WS.waves=await getJ('waves?select=*&order=starts_on
 
 
 /* ===== Waves of trainees (Dashboard -> Waves) + adding a trainee with a ready login ===== */
-const DW={waves:null,err:'',msg:'',addTo:null,rename:null,newT:false,cred:null,pend:null,busy:false};
+const DW={open:{},log:{},logOn:{},waves:null,err:'',msg:'',addTo:null,rename:null,newT:false,cred:null,pend:null,busy:false};
 const dwOf=r=>r&&r.wave_id!=null?r.wave_id:null;
 const dwName=id=>{const w=(DW.waves||[]).find(x=>x.id===id);return w?w.name:'Wave '+id};
 const dwBadge=r=>{const w=dwOf(r);return'<small style="margin-inline-start:auto;margin-inline-end:8px;padding:2px 9px;border-radius:99px;border:1px solid var(--gbd);color:var(--ink2);font-size:11px;white-space:nowrap">'+(w==null?'بدون Wave':esc(dwName(w)))+'</small>'};
@@ -943,12 +943,15 @@ function dwHtml(){
   const un=ST.map((s,i)=>[s,i]).filter(x=>dwOf(x[0][2])==null);
   let h='<button class="btn ac" data-dw="addwave">+ Add wave</button>'+(DW.msg?'<p class="hint" role="status">'+esc(DW.msg)+'</p>':'');
   const panel=id=>{if(DW.addTo!==id)return'';const free=ST.map((s,i)=>[s,i]).filter(x=>dwOf(x[0][2])==null);
-    return'<div class="card" style="margin:8px 0"><h4>اختار المتدربين</h4>'+(free.length?free.map(x=>'<label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="checkbox" data-dwc="'+x[1]+'"><span dir="auto">'+esc(x[0][0])+'</span></label>').join('')+'<div class="row"><button class="btn ac" data-dw="addsel" data-w="'+id+'">إضافة المحدّدين</button><button class="btn ghost" data-dw="cancel">إلغاء</button></div>':'<p class="hint">كل المتدربين متوزّعين على waves بالفعل. شيل واحد من wave علشان تقدر تضيفه هنا.</p><button class="btn ghost" data-dw="cancel">قفل</button>')+'</div>'};
+    return'<div class="card" style="margin:8px 0"><h4>اختار المتدربين</h4>'+(free.length?free.map(x=>'<label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="checkbox" data-dwc="'+x[1]+'"><span dir="auto">'+esc(x[0][0])+'</span></label>').join('')+'<input class="in" dir="auto" data-dwcm maxlength="300" placeholder="تعليق (اختياري)" style="margin:8px 0"><div class="row"><button class="btn ac" data-dw="addsel" data-w="'+id+'">إضافة المحدّدين</button><button class="btn ghost" data-dw="cancel">إلغاء</button></div>':'<p class="hint">كل المتدربين متوزّعين على waves بالفعل. شيل واحد من wave علشان تقدر تضيفه هنا.</p><button class="btn ghost" data-dw="cancel">قفل</button>')+'</div>'};
   if(un.length)h+='<div class="tkg">بدون Wave ('+un.length+')</div><div class="card">'+un.map(x=>'<div dir="auto" style="padding:4px 0">'+esc(x[0][0])+'</div>').join('')+'</div>';
-  h+=DW.waves.map(w=>{const m=dwMembers(w.id);
-    return'<div class="card"><h4 style="display:flex;gap:8px;align-items:center;justify-content:space-between">'+(DW.rename===w.id?'<input class="in" dir="auto" data-dwn value="'+esc(w.name)+'"><button class="btn ac" data-dw="rensave" data-w="'+w.id+'">حفظ</button>':'<span dir="auto">'+esc(w.name)+' <small style="opacity:.6">('+m.length+')</small></span><button class="btn ghost" data-dw="ren" data-w="'+w.id+'">تعديل الاسم</button>')+'</h4>'
+  const AL={add:'➕ اتضاف',remove:'➖ اتشال',create:'🆕 اتعمل وانضاف',rename:'✏️ تغيير اسم',note:'📝 ملاحظة'};
+  h+=DW.waves.map(w=>{const m=dwMembers(w.id),op=!!DW.open[w.id];
+    const lg=DW.logOn[w.id]?'<div class="card" style="margin:8px 0"><h4>Log · '+esc(w.name)+'</h4>'+(DW.log[w.id]?(DW.log[w.id].length?DW.log[w.id].map(l=>'<div style="padding:7px 0;border-top:1px solid var(--gbd)"><div dir="auto"><b>'+(AL[l.action]||l.action)+'</b> '+(l.trainee_name?esc(l.trainee_name):'')+'</div><small style="opacity:.7">'+ibWhen(l.at)+(l.before_n!=null&&l.after_n!=null&&l.action!=='note'&&l.action!=='rename'?' · كان '+l.before_n+' ← بقى '+l.after_n:'')+'</small>'+(l.comment?'<div dir="auto" class="hint" style="margin-top:3px">💬 '+esc(l.comment)+'</div>':'')+'</div>').join(''):'<p class="hint">مفيش حاجة اتسجلت لسه.</p>'):'<p class="hint">جاري التحميل…</p>')+'</div>':'';
+    return'<div class="card"><h4 style="display:flex;gap:8px;align-items:center;justify-content:space-between;cursor:pointer" data-dw="fold" data-w="'+w.id+'"><span dir="auto">'+(op?'▾ ':'▸ ')+esc(w.name)+' <small style="opacity:.6">('+m.length+')</small></span></h4>'
+     +(op?((DW.rename===w.id?'<div class="row"><input class="in" dir="auto" data-dwn value="'+esc(w.name)+'"><button class="btn ac" data-dw="rensave" data-w="'+w.id+'">حفظ</button></div>':'')
       +(m.length?m.map(x=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--gbd)"><span dir="auto">'+esc(x[0][0])+' <small style="opacity:.6">'+esc(GROUPS[x[0][1]]?GROUPS[x[0][1]][1].split(' · ')[0]:'')+'</small></span><button class="btn ghost" data-dw="rm" data-i="'+x[1]+'" title="شيل من الـwave">✕</button></div>').join(''):'<p class="hint">مفيش متدربين هنا لسه.</p>')
-      +'<button class="btn ghost" data-dw="add" data-w="'+w.id+'" style="margin-top:8px">+ إضافة متدربين</button>'+panel(w.id)+'</div>'}).join('');
+      +'<div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="btn ghost" data-dw="add" data-w="'+w.id+'">+ إضافة متدربين</button><button class="btn ghost" data-dw="ren" data-w="'+w.id+'">تعديل الاسم</button><button class="btn ghost" data-dw="note" data-w="'+w.id+'">+ ملاحظة</button><button class="btn '+(DW.logOn[w.id]?'ac':'ghost')+'" data-dw="log" data-w="'+w.id+'">Log</button></div>'+panel(w.id)+lg):'')+'</div>'}).join('');
   return h;
 }
 function dwNewInner(){
@@ -960,7 +963,12 @@ function dwNewInner(){
 }
 function dwNewHtml(){return'<button class="btn ac" data-dw="new" style="margin-bottom:10px">+ متدرب جديد</button><div id="dw_new">'+dwNewInner()+'</div>'}
 const dwToday=()=>new Date(Date.now()+2*3600e3).toISOString().slice(0,10);
-async function dwSetWave(i,w){await sb('basic_info?id=eq.'+encodeURIComponent(ST[i][2].id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({wave_id:w})});ST[i][2].wave_id=w}
+async function dwLog(wave,action,r,comment,before,after){try{await sb('wave_log',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({wave_id:wave,action,trainee_id:r?r.id:null,trainee_name:r?r.trainee:null,comment:comment||null,before_n:before,after_n:after})});delete DW.log[wave]}catch(e){}}
+async function dwSetWave(i,w,comment){const r=ST[i][2],old=dwOf(r);
+  const bN=x=>x==null?null:ST.filter(s=>dwOf(s[2])===x).length;const b0=bN(w!=null?w:old);
+  await sb('basic_info?id=eq.'+encodeURIComponent(r.id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({wave_id:w})});r.wave_id=w;
+  if(w!=null)await dwLog(w,'add',r,comment,b0,b0+1);else if(old!=null)await dwLog(old,'remove',r,comment,b0,b0-1)}
+async function dwLoadLog(id){try{DW.log[id]=await getJ('wave_log?select=*&wave_id=eq.'+id+'&order=at.desc,id.desc&limit=300')}catch(e){DW.log[id]=[]}dwPaint()}
 function dwClick(e){
   const t=e.target.closest('[data-dw]');if(!t)return false;const a=t.dataset.dw;
   (async()=>{try{
@@ -968,10 +976,13 @@ function dwClick(e){
     if(a==='cancel'){DW.addTo=null;dwPaint();return}
     if(a==='add'){DW.addTo=+t.dataset.w;DW.msg='';dwPaint();return}
     if(a==='ren'){DW.rename=+t.dataset.w;dwPaint();return}
-    if(a==='rensave'){const v=(document.querySelector('[data-dwn]').value||'').trim();if(!v)return;await sb('waves?id=eq.'+t.dataset.w,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({name:v})});DW.rename=null;await dwInit();return}
+    if(a==='rensave'){const v=(document.querySelector('[data-dwn]').value||'').trim();if(!v)return;await sb('waves?id=eq.'+t.dataset.w,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({name:v})});await dwLog(+t.dataset.w,'rename',null,'الاسم الجديد: '+v,dwMembers(+t.dataset.w).length,dwMembers(+t.dataset.w).length);DW.rename=null;await dwInit();return}
     if(a==='addwave'){const id=Math.max(-1,...(DW.waves||[]).map(w=>w.id))+1;await sb('waves',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({id,name:'Wave '+id,seats:11,visible:false})});DW.msg='اتضافت Wave '+id+' (مش ظاهرة للمتقدمين لحد ما تفعّلها من Updates ← Wave)';await dwInit();return}
-    if(a==='addsel'){const ids=[...document.querySelectorAll('[data-dwc]:checked')].map(x=>+x.dataset.dwc);if(!ids.length)return;for(const i of ids)await dwSetWave(i,+t.dataset.w);DW.addTo=null;DW.msg='اتضاف '+ids.length+' ✓';dwPaint();return}
-    if(a==='rm'){const i=+t.dataset.i;await dwSetWave(i,null);dwPaint();return}
+    if(a==='addsel'){const ids=[...document.querySelectorAll('[data-dwc]:checked')].map(x=>+x.dataset.dwc);if(!ids.length)return;const cm=(document.querySelector('[data-dwcm]')||{}).value||'';for(const i of ids)await dwSetWave(i,+t.dataset.w,cm.trim());DW.addTo=null;DW.msg='اتضاف '+ids.length+' ✓';dwPaint();return}
+    if(a==='rm'){const i=+t.dataset.i;const cm=prompt('تشيل «'+ST[i][0]+'» من الـWave. تعليق (اختياري):','');if(cm===null)return;await dwSetWave(i,null,cm.trim());dwPaint();return}
+    if(a==='fold'){const w=+t.dataset.w;DW.open[w]=!DW.open[w];dwPaint();return}
+    if(a==='log'){const w=+t.dataset.w;DW.logOn[w]=!DW.logOn[w];DW.open[w]=true;if(DW.logOn[w]&&!DW.log[w])await dwLoadLog(w);dwPaint();return}
+    if(a==='note'){const w=+t.dataset.w;const cm=prompt('ملاحظة على الـWave:','');if(!cm||!cm.trim())return;await dwLog(w,'note',null,cm.trim(),dwMembers(w).length,dwMembers(w).length);if(DW.logOn[w])await dwLoadLog(w);dwPaint();return}
     if(a==='new'){DW.newT=!DW.newT;DW.cred=null;DW.pend=null;DW.msg='';if(!DW.waves)await dwInit();dwPaint();return}
     if(a==='newclose'){DW.newT=false;DW.pend=null;DW.msg='';dwPaint();return}
     if(a==='credclose'){DW.cred=null;DW.newT=false;dwPaint();return}
@@ -984,7 +995,7 @@ function dwClick(e){
       try{
         if(!p){if(!name){DW.busy=false;DW.msg='اكتب الاسم';dwPaint();return}
           const rows=await write('basic_info','POST',{trainee:name,status_as_of_today:'Active',joining_date:dwToday(),wave_id:wv===''?null:+wv});
-          p={id:rows[0].id,name,user}}
+          p={id:rows[0].id,name,user};if(wv!=='')dwLog(+wv,'create',{id:p.id,trainee:name},'متدرب جديد',null,null)}
         p.user=user;DW.pend=p;
         const r=await(await sb('rpc/admin_create_trainee_login',{method:'POST',body:JSON.stringify({p_trainee_id:String(p.id),p_username:user})})).json();
         DW.cred={name:p.name,username:r.username,password:r.password};DW.pend=null;DW.newT=false;DW.msg='';
