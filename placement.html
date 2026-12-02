@@ -887,6 +887,7 @@ body.pol-open #swipe .stage>.scr:first-child,body.pol-open #trainer-path{display
 .sys-back li{margin-bottom:clamp(8px,1.4vh,12px)}
 .pay-num button{background:#fff;color:#000;border:1px solid #fff;font-weight:800}
 .wa-gap{margin:0 0 clamp(18px,3vh,26px)!important}
+#waves-pub{max-width:656px;margin:0 auto 28px}.wp-h{margin:0 0 12px;font-weight:900;font-size:1.15rem;text-align:center}.wp-g{margin:14px 0 6px;font-weight:800;font-size:.85em;opacity:.7}.wp-c{padding:12px 14px;margin-bottom:8px;border-radius:14px;border:1px solid rgba(148,163,184,.3);background:rgba(148,163,184,.08);line-height:1.7}.wp-c.cur{border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.1)}.wp-c b{font-weight:800}.wp-c small{display:block;opacity:.75}
 .wave-pub{margin:0 0 12px;padding:8px 14px;border-radius:999px;font-weight:800;font-size:.9em;background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.4)}
 #wave-mine{font-weight:800}
 #wa-thanks h4{margin-bottom:clamp(16px,3vh,24px)}
@@ -969,7 +970,7 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
 <div class="grp" id="plans-grp">
 <div class="grp-t" id="plans-t"><h2>الأنظمة والخطط</h2></div>
 
-<div class="scr"><section id="details">
+<div class="scr"><section id="waves-pub" hidden><h3 class="wp-h">مواعيد الدفعات</h3><div id="wp-list"></div></section><section id="details">
   <h4 class="plans-sub plans-sub-first">لو انت طالب</h4>
 
   <div class="systems">
@@ -2861,6 +2862,26 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
         : 'إنت رقم ' + (r.position - r.seats) + ' في قائمة الانتظار لـ ' + r.wave + '.'; el.hidden = false;
     });
   }
+  /* public wave schedule (current / next / past), edited by hand from the admin panel -> Updates -> Wave */
+  function waveSchedule() {
+    rpcPub('wave_list', {}).then(function (a) {
+      var box = document.getElementById('waves-pub'), l = document.getElementById('wp-list'); if (!box || !l || !Array.isArray(a) || !a.length) return;
+      var t = new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);
+      function kind(w) { if (w.ends_on && w.ends_on < t) return 'past'; if (w.starts_on && w.starts_on > t) return 'next'; if (!w.starts_on && w.id !== 0) return 'next'; return 'cur'; }
+      var G = [['cur', 'الدفعة الحالية'], ['next', 'الدفعات القادمة'], ['past', 'الدفعات السابقة']], h = '';
+      function esc(v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+      G.forEach(function (g) {
+        var x = a.filter(function (w) { return kind(w) === g[0]; }); if (g[0] === 'past') x.reverse(); if (!x.length) return;
+        h += '<div class="wp-g">' + g[1] + '</div>' + x.map(function (w) {
+          return '<div class="wp-c ' + g[0] + '"><b>' + esc(w.name) + '</b><small>' + (w.starts_on ? 'تبدأ: ' + waveDate(w.starts_on) : 'الموعد لم يُحدَّد بعد') + (w.ends_on ? ' · تنتهي: ' + waveDate(w.ends_on) : '') + '</small>'
+            + '<small>' + (w.joined != null ? 'المنضمون: ' + w.joined : '') + (w.joined != null && w.seats != null ? ' من ' + w.seats + ' مقعد' : (w.seats != null ? 'المقاعد: ' + w.seats : '')) + (w.trainer ? ' · المدرب: ' + esc(w.trainer) : '') + '</small>'
+            + (w.note ? '<small>' + esc(w.note) + '</small>' : '') + '</div>';
+        }).join('');
+      });
+      if (h) { l.innerHTML = h; box.hidden = false; }
+    });
+  }
+  waveSchedule();
   waveLines(); document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#wa-paid,#wa-open')) setTimeout(waveLines, 600); });
   var opened = false;
   document.getElementById('wa-open').addEventListener('click', sendWa);
