@@ -1186,7 +1186,7 @@ function THApp(cfg) {
       pushTheme(W.classList.contains('light'));
       if (PERS.cur === k) { persPost(k, { type: 'thabit-page-show' }); if (k === 'messenger' && PG.quote) { persPost(k, { type: 'thabit-messenger-quote', quote: PG.quote }); PG.quote = null; } }
     });
-    if (MOD[k] && MOD[k].srcdoc) { let h = MOD[k].srcdoc({ hash: location.hash }); if (window.__thViewMode) h = h.replace(/<head[^>]*>/i, m => m + '<script src="' + new URL('js/viewguard.js', location.href).href + '"></script>'); f.srcdoc = h; } else f.src = PAGES[k] + '?pre=1'; persBox().appendChild(f); PERS.f[k] = f; return f;
+    if (MOD[k] && MOD[k].srcdoc) { let h = MOD[k].srcdoc({ hash: location.hash }); if (window.__thViewMode) h = h.replace(/<head[^>]*>/i, m => m + '<script src="' + new URL('js/viewguard.js', location.href).href + '"><\/script>'); f.srcdoc = h; } else f.src = PAGES[k] + '?pre=1'; persBox().appendChild(f); PERS.f[k] = f; return f;
   }
   function persHide(keepBox) {
     if (PERS.cur) persPost(PERS.cur, { type: 'thabit-page-hide' });
