@@ -143,76 +143,79 @@ function wordFilter(f){let q='';if(f.kind)q+='&kind=eq.'+f.kind;if(f.track)q+='&
   if(f.text.trim()){const v=like(f.text);q+='&or=(term.ilike.'+v+',ar.ilike.'+v+',family.ilike.'+v+')'}return q}
 async function words(){
   $('login').hidden=true;$('app').hidden=false;$('ttl').textContent='مستودع الكلمات';const v=$('view');v.textContent='';dirty=false;
-  const f={kind:'',track:'',horizon:'',field:'',topic:'',text:''};let page=0,seq=0;const SIZE=50;
-  const sel=(p,list,val,on)=>{const s=el('select',p);opts(s,list,val);s.onchange=()=>on(s.value);return s};
-  const inp=(p,ph,val,on,cls='g')=>el('input',p,{placeholder:ph,value:val||'',className:cls,dir:'auto',oninput:e=>on(e.target.value)});
-  const bar=el('div',v,{className:'r'});
-  const panel=el('div',v);
-  const show=(name,fn)=>{if(panel.dataset.open===name){panel.textContent='';panel.dataset.open='';return}panel.textContent='';panel.dataset.open=name;fn(el('div',panel,{className:'box'}))};
-  el('button',bar,{className:'p',textContent:'+ إضافة',onclick:()=>show('add',b=>form(b,null))});
-  el('button',bar,{textContent:'إضافة كتير / رفع ملف',onclick:()=>show('bulk',bulk)});
+  const LV=[['easy','سهل'],['medium','وسط'],['pro','صعب']],LVN=Object.fromEntries(LV);
+  const f={text:'',level:'',norec:false};let SEC=[],W=[],REC=new Set(),open=new Set(),editing=null,adding=null;
+  const bar=el('div',v,{className:'r'}),fr=el('div',v,{className:'r'}),panel=el('div',v),out=el('div',v);
+  const css=el('style',v,{textContent:'.wsec{margin:0 0 10px}.wsec>summary{position:sticky;top:0;z-index:3;background:var(--c1,#0f172a);padding:10px 12px;border-radius:12px;cursor:pointer;font-weight:800;display:flex;gap:8px;align-items:center;border:1px solid rgba(255,255,255,.14)}.wsec>summary small{opacity:.7;font-weight:600}.wgrp{position:sticky;top:0;z-index:4;font-weight:900;padding:6px 4px;opacity:.9}.wlv{font-weight:800;opacity:.85;margin:10px 4px 2px}.wrow{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.05);margin:4px 0}.wrow .t{flex:1;min-width:0}.wrow .t small{display:block;opacity:.65}.wnr{color:#f59e0b}'});
+  el('button',bar,{className:'p',textContent:'+ إضافة',onclick:()=>{adding={term:'',ar:'',extra:'',level:'easy',section_id:(SEC[0]||{}).id};editing=null;draw()}});
+  el('button',bar,{textContent:'إضافة كتير',onclick:()=>bulk()});
   el('button',bar,{textContent:'تنزيل CSV',onclick:exportCsv});
-  el('button',bar,{textContent:'المصادر',onclick:()=>show('src',b=>{el('p',b,{textContent:'نزّل القايمة من موقعها وبعدين ارفعها من «إضافة كتير»، واكتب اسمها في خانة المصدر. راجع رخصة كل مصدر قبل ما تعرض منه حاجة للطلبة.'});WSOURCES.forEach(([n,u])=>el('a',el('p',b),{textContent:n,href:u,target:'_blank',rel:'noopener'}))})});
-  const fr=el('div',v,{className:'r'});let wait;const refresh=()=>{page=0;clearTimeout(wait);wait=setTimeout(list,300)};
-  inp(fr,'دوّر: كلمة أو معنى أو عيلة','',x=>{f.text=x;refresh()});
-  sel(fr,[['','كل الأنواع'],...KINDS],'',x=>{f.kind=x;refresh()});
-  sel(fr,[['','كل المسارات'],...TRACKS],'',x=>{f.track=x;refresh()});
-  sel(fr,HORIZ,'',x=>{f.horizon=x;refresh()});
-  inp(fr,'المجال (هندسة، طب...)','',x=>{f.field=x;refresh()});inp(fr,'الموضوع','',x=>{f.topic=x;refresh()});
-  const out=el('div',v), nav=el('div',v,{className:'r'});
+  el('button',bar,{textContent:'نسخ الكلمات اللي من غير تسجيل',onclick:()=>copy(W.filter(w=>!REC.has(w.term_key)).map(w=>w.term).join('\n'),'اتنسخت الكلمات اللي من غير تسجيل')});
+  let wait;const inp=el('input',fr,{placeholder:'دوّر: كلمة أو معنى',className:'g',dir:'auto',oninput:e=>{f.text=e.target.value;clearTimeout(wait);wait=setTimeout(draw,200)}});
+  const ls=el('select',fr);opts(ls,[['','كل المستويات'],...LV],'');ls.onchange=()=>{f.level=ls.value;draw()};
+  const nl=el('label',fr);const nc=el('input',nl,{type:'checkbox',onchange:()=>{f.norec=nc.checked;draw()}});nl.append(' من غير تسجيل صوتي');
+  async function copy(t,m){try{await navigator.clipboard.writeText(t);say(m)}catch(e){const ta=el('textarea',document.body,{value:t});ta.select();document.execCommand('copy');ta.remove();say(m)}}
+  async function load(){
+    try{const [a,b,c]=await Promise.all([api('/rest/v1/thabit_word_sections?select=*&order=position'),api('/rest/v1/thabit_words?select=*&order=term_key&limit=5000'),api('/rest/v1/words_table?select=word_key&limit=10000')]);
+      SEC=a;W=b;REC=new Set(c.map(x=>x.word_key));draw()}catch(e){say(e.message)}
+  }
+  const match=w=>{if(f.level&&w.level!==f.level)return false;if(f.norec&&REC.has(w.term_key))return false;const q=f.text.trim().toLowerCase();return !q||(w.term||'').toLowerCase().includes(q)||(w.ar||'').includes(q)};
   function form(box,w){
-    const d=w?{...w}:{term:'',kind:f.kind||'other',field:'',family:'',topic:'',ar:'',track:'general',horizon:'',source:'',note:''};box.textContent='';
-    let r=el('div',box,{className:'r'});const first=inp(r,'الكلمة أو التعبير',d.term,x=>d.term=x);inp(r,'المعنى (اختياري)',d.ar,x=>d.ar=x);
-    r=el('div',box,{className:'r'});sel(r,KINDS,d.kind,x=>d.kind=x);sel(r,TRACKS,d.track,x=>d.track=x);sel(r,HORIZ,d.horizon,x=>d.horizon=x);
-    r=el('div',box,{className:'r'});inp(r,'المجال',d.field,x=>d.field=x);inp(r,'عيلة الكلمة',d.family,x=>d.family=x);inp(r,'الموضوع',d.topic,x=>d.topic=x);
-    r=el('div',box,{className:'r'});inp(r,'المصدر',d.source,x=>d.source=x);inp(r,'ملاحظة',d.note,x=>d.note=x);
+    const d={...w};box.textContent='';
+    let r=el('div',box,{className:'r'});el('input',r,{placeholder:'الكلمة',value:d.term||'',className:'g',dir:'auto',oninput:e=>d.term=e.target.value});el('input',r,{placeholder:'المعنى',value:d.ar||'',className:'g',dir:'auto',oninput:e=>d.ar=e.target.value});
+    r=el('div',box,{className:'r'});const sl=el('select',r);opts(sl,SEC.map(x=>[String(x.id),x.name]),String(d.section_id));sl.onchange=()=>d.section_id=+sl.value;
+    const lv=el('select',r);opts(lv,LV,d.level||'easy');lv.onchange=()=>d.level=lv.value;
+    const sec=()=>SEC.find(x=>x.id===d.section_id);el('input',r,{placeholder:'إضافي (جمع/مثال…)',value:d.extra||'',className:'g',dir:'auto',oninput:e=>d.extra=e.target.value});
     r=el('div',box,{className:'r'});
     const ok=el('button',r,{className:'p',textContent:'حفظ',onclick:async()=>{
-      const body={};COLS.forEach(k=>body[k]=String(d[k]||'').trim());if(!body.term)return say('اكتب الكلمة الأول');ok.disabled=true;
-      try{const res=await api('/rest/v1/thabit_words'+(w?'?id=eq.'+w.id:''),{method:w?'PATCH':'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(body)});if(!res.length)throw new Error('مفيش صلاحية');say('اتحفظت ✓');if(w)list();else{d.term=d.ar='';first.value='';r.parentNode.querySelectorAll('input')[1].value='';first.focus();list()}}
-      catch(e){say(/^409/.test(e.message)?'الكلمة دي موجودة بنفس النوع والمجال':e.message)}ok.disabled=false}});
-    if(w){el('button',r,{textContent:'امسح الكلمة',onclick:async()=>{if(!confirm('تمسح «'+w.term+'» من المستودع؟'))return;try{await api('/rest/v1/thabit_words?id=eq.'+w.id,{method:'DELETE'});say('اتمسحت');list()}catch(e){say(e.message)}}});el('button',r,{textContent:'إلغاء',onclick:list})}
+      const body={term:String(d.term||'').trim(),ar:String(d.ar||'').trim(),extra:String(d.extra||'').trim(),level:d.level||'easy',section_id:d.section_id};if(!body.term)return say('اكتب الكلمة الأول');ok.disabled=true;
+      try{const res=await api('/rest/v1/thabit_words'+(w.id?'?id=eq.'+w.id:''),{method:w.id?'PATCH':'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(body)});if(!res.length)throw new Error('مفيش صلاحية');say('اتحفظت ✓');editing=adding=null;load()}
+      catch(e){say(/^409/.test(e.message)?'الكلمة دي موجودة':e.message);ok.disabled=false}}});
+    el('button',r,{textContent:'إلغاء',onclick:()=>{editing=adding=null;draw()}});
+    if(w.id)el('button',r,{textContent:'امسح الكلمة',onclick:async()=>{if(!confirm('تمسح «'+w.term+'» من المستودع؟'))return;try{await api('/rest/v1/thabit_words?id=eq.'+w.id,{method:'DELETE'});say('اتمسحت');editing=null;load()}catch(e){say(e.message)}}});
   }
-  function bulk(box){
-    const def={kind:'other',field:'',topic:'',track:'general',horizon:'',source:''};
-    el('p',box,{textContent:'كلمة في كل سطر. أو أعمدة: الكلمة، المعنى، العيلة. أو ملف CSV أول سطر فيه أسماء الأعمدة (word, pos, ar, family, topic, field, note). الاختيارات اللي تحت بتتطبق على أي كلمة الملف مش محدد لها.'});
-    let r=el('div',box,{className:'r'});sel(r,KINDS,def.kind,x=>{def.kind=x;count()});sel(r,TRACKS,def.track,x=>def.track=x);sel(r,HORIZ,def.horizon,x=>def.horizon=x);
-    r=el('div',box,{className:'r'});inp(r,'المجال',"",x=>def.field=x);inp(r,'الموضوع','',x=>def.topic=x);inp(r,'المصدر (مهم)','',x=>def.source=x);
-    const ta=el('textarea',box,{className:'w',rows:8,dir:'auto',placeholder:'engineer\nhospital\nbreak the ice',oninput:()=>count()});
-    const file=el('input',box,{type:'file',accept:'.csv,.tsv,.txt'});
-    file.onchange=async()=>{const x=file.files[0];if(!x)return;if(x.size>4e6)return say('الملف أكبر من 4 ميجا، قسّمه');ta.value=await x.text();count()};
-    const one=el('input',el('label',el('div',box,{className:'r'})),{type:'checkbox',onchange:()=>count()});one.parentNode.append(' كل سطر تعبير كامل (ما تقسمش عند الفاصلة)');
-    const info=el('small',box);
-    const parsed=()=>toWords(ta.value,def,one.checked);
-    function count(){const p=parsed();info.textContent=p.length?'هيتقرا '+p.length+' عنصر. أول 3: '+p.slice(0,3).map(w=>w.term+(w.ar?' = '+w.ar:'')).join(' | '):''}
+  function draw(){
+    panel.textContent='';out.textContent='';
+    if(adding)form(el('div',panel,{className:'box'}),adding);
+    const searching=!!(f.text.trim()||f.level||f.norec);
+    const groups=[...new Set(SEC.map(s=>s.grp))];let shown=0;
+    groups.forEach(g=>{
+      const secs=SEC.filter(s=>s.grp===g).map(s=>[s,W.filter(w=>w.section_id===s.id)]).filter(([s,ws])=>!searching||ws.some(match));
+      if(!secs.length)return;
+      el('div',out,{className:'wgrp',textContent:g});
+      secs.forEach(([s,all])=>{
+        const ws=all.filter(match),nr=all.filter(w=>!REC.has(w.term_key)).length;shown+=ws.length;
+        const d=el('details',out,{className:'wsec',open:searching||open.has(s.id)});d.ontoggle=()=>{d.open?open.add(s.id):open.delete(s.id)};
+        const sm=el('summary',d);el('span',sm,{textContent:s.name});el('small',sm,{textContent:all.length+' كلمة'+(nr?' · '+nr+' من غير تسجيل':'')});
+        el('button',sm,{textContent:'نسخ للتعديل',style:'margin-inline-start:auto',onclick:e=>{e.preventDefault();e.stopPropagation();copy(all.map(w=>[w.term,w.ar,w.extra,w.level].join(' | ')).join('\n'),'اتنسخ «'+s.name+'»: كلمة | معنى | إضافي | مستوى')}});
+        LV.forEach(([lk,ln])=>{const l=ws.filter(w=>w.level===lk);if(!l.length)return;
+          el('div',d,{className:'wlv',textContent:ln+' · '+l.length});
+          l.forEach(w=>{
+            if(editing===w.id){form(el('div',d,{className:'box'}),w);return}
+            const r=el('div',d,{className:'wrow'});const t=el('div',r,{className:'t'});el('b',t,{textContent:w.term,dir:'auto'});
+            if(w.ar)el('div',t,{textContent:w.ar,dir:'auto'});if(w.extra)el('small',t,{textContent:(s.extra_label?s.extra_label+': ':'')+w.extra,dir:'auto'});
+            el('span',r,{textContent:REC.has(w.term_key)?'🔊':'🔇',title:REC.has(w.term_key)?'له تسجيل':'من غير تسجيل',className:REC.has(w.term_key)?'':'wnr'});
+            el('button',r,{textContent:'تعديل',onclick:()=>{editing=w.id;adding=null;draw()}})})});
+      })});
+    if(!shown)el('p',out,{textContent:searching?'مفيش نتيجة.':'المستودع لسه فاضي.'});
+  }
+  function bulk(){
+    panel.textContent='';const box=el('div',panel,{className:'box'});
+    el('p',box,{textContent:'سطر لكل كلمة: الكلمة | المعنى | إضافي (اختياري). كلها هتتضاف في القسم والمستوى اللي تختارهم.'});
+    let r=el('div',box,{className:'r'});const sl=el('select',r);opts(sl,SEC.map(x=>[String(x.id),x.name]),String((SEC[0]||{}).id));const lv=el('select',r);opts(lv,LV,'easy');
+    const ta=el('textarea',box,{className:'w',rows:8,dir:'auto',placeholder:'engineer | مهندس\nhospital | مستشفى | hospitals'});const info=el('small',box);
     const go=el('button',el('div',box,{className:'r'}),{className:'p',textContent:'ضيفهم',onclick:async()=>{
-      const p=parsed();if(!p.length)return say('مفيش حاجة تتضاف');if(!confirm('تضيف '+p.length+' عنصر؟ المكرر هيتساب زي ما هو.'))return;go.disabled=true;let added=0,done=0;
-      try{for(;done<p.length;done+=500){const res=await api('/rest/v1/thabit_words?on_conflict=term_key,kind,field&select=id',{method:'POST',headers:{Prefer:'resolution=ignore-duplicates,return=representation'},body:JSON.stringify(p.slice(done,done+500))});added+=res.length;info.textContent='اتضاف '+added+'...'}
-        info.textContent='اتضاف '+added+' · مكرر واتساب '+(p.length-added);ta.value='';file.value='';list()}
-      catch(e){info.textContent='وقف بعد '+added+' عنصر. '+e.message+' · تقدر تعيد الرفع، المكرر مش هيتضاف تاني.'}go.disabled=false}});
-  }
-  async function list(){
-    const mine=++seq;
-    try{
-      const rows=await api('/rest/v1/thabit_words?select=*&order=term_key,id&limit='+(SIZE+1)+'&offset='+page*SIZE+wordFilter(f));if(mine!==seq)return;
-      out.textContent='';nav.textContent='';
-      if(!rows.length)el('p',out,{textContent:Object.values(f).some(Boolean)||page?'مفيش نتيجة.':'المستودع لسه فاضي. ضيف كلمات أو ارفع قايمة من «المصادر».'});
-      rows.slice(0,SIZE).forEach(w=>{const c=el('div',out,{className:'box'});const r=el('div',c,{className:'r'});const t=el('div',r,{className:'g'});
-        el('b',el('div',t),{textContent:w.term,dir:'auto'});if(w.ar)el('div',t,{textContent:w.ar,dir:'auto'});
-        el('small',t,{textContent:[KINDS.find(k=>k[0]===w.kind)[1],w.track==='specialist'?'متخصص':'',w.field,w.family&&'عيلة: '+w.family,w.topic,w.horizon&&HORIZ.find(h=>h[0]===w.horizon)[1],w.source&&'المصدر: '+w.source,w.note].filter(Boolean).join(' · ')});
-        el('button',r,{textContent:'تعديل',onclick:()=>form(c,w)})});
-      if(page)el('button',nav,{textContent:'السابق',onclick:()=>{page--;list()}});
-      if(page||rows.length>SIZE)el('small',nav,{textContent:'صفحة '+(page+1)});
-      if(rows.length>SIZE)el('button',nav,{textContent:'التالي',onclick:()=>{page++;list()}});
-    }catch(e){if(mine===seq)say(e.message)}
+      const rows=ta.value.split('\n').map(x=>x.split('|').map(y=>y.trim())).filter(x=>x[0]).map(x=>({term:x[0].slice(0,300),ar:x[1]||'',extra:x[2]||'',level:lv.value,section_id:+sl.value}));
+      if(!rows.length)return say('مفيش حاجة تتضاف');if(!confirm('تضيف '+rows.length+' كلمة؟'))return;go.disabled=true;
+      try{const res=await api('/rest/v1/thabit_words?on_conflict=section_id,term_key,field&select=id',{method:'POST',headers:{Prefer:'resolution=ignore-duplicates,return=representation'},body:JSON.stringify(rows)});info.textContent='اتضاف '+res.length+' · مكرر واتساب '+(rows.length-res.length);ta.value='';load()}
+      catch(e){info.textContent=e.message}go.disabled=false}});
   }
   async function exportCsv(){
-    try{const all=[];for(let o=0;;){const r=await api('/rest/v1/thabit_words?select='+COLS.join()+'&order=term_key,id&limit=1000&offset='+o+wordFilter(f));all.push(...r);if(!r.length)break;o+=r.length;say('بجهّز '+all.length+'...')}
-      if(!all.length)return say('مفيش كلمات تتنزل');
-      const a=el('a',null,{href:URL.createObjectURL(new Blob(['\ufeff'+[COLS.join(),...all.map(w=>COLS.map(k=>csvCell(w[k])).join())].join('\r\n')],{type:'text/csv'})),download:'thabit-words.csv'});a.click();say('نزّلت '+all.length+' عنصر (حسب الفلتر)')}
-    catch(e){say(e.message)}
+    const cols=['term','ar','extra','level','section'],sn=Object.fromEntries(SEC.map(x=>[x.id,x.name]));
+    const rows=W.filter(match);if(!rows.length)return say('مفيش كلمات تتنزل');
+    const a=el('a',null,{href:URL.createObjectURL(new Blob(['﻿'+[cols.join(),...rows.map(w=>cols.map(k=>csvCell(k==='section'?sn[w.section_id]:w[k])).join())].join('\r\n')],{type:'text/csv'})),download:'thabit-words.csv'});a.click();say('نزّلت '+rows.length+' كلمة (حسب الفلتر)');
   }
-  list();
+  load();
 }
 
 const openWords=()=>{$('ov').hidden=false;$('msg').textContent='';$('view').textContent='';if(typeof window.token!=='function'&&!panelToken()&&!tok)return needLogin();words()};
