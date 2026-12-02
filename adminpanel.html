@@ -103,7 +103,7 @@ fieldset{border:0;padding:0;margin:0;min-width:0}fieldset:disabled{opacity:.5}
 .ibn{margin:0 0 0 auto!important}
 .acnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.acnav b{font:800 15px Inter,Cairo,sans-serif}.acnav .btn{width:44px;padding:0}
 .acg{display:grid;grid-template-columns:repeat(7,1fr);gap:9px 7px;padding:4px 2px;direction:ltr}.acg i{font:700 10px Inter,sans-serif;font-style:normal;text-align:center;color:var(--ink2)}
-.acd{position:relative;height:38px;padding:0;border-radius:10px;border:1px solid var(--gbd);background:var(--gbg);color:var(--ink);font:700 14px Inter,sans-serif;cursor:pointer}
+.acd{touch-action:none;user-select:none;-webkit-user-select:none;position:relative;height:38px;padding:0;border-radius:10px;border:1px solid var(--gbd);background:var(--gbg);color:var(--ink);font:700 14px Inter,sans-serif;cursor:pointer}
 .acd small{display:block;font:700 9px Inter,sans-serif;opacity:.85}
 .acd.att,.ack.att{background:#16a34a;color:#fff}.acd.abs,.ack.abs{background:#dc2626;color:#fff}.acd.lv,.ack.lv{background:#2563eb;color:#fff}.acd.pnd,.ack.pnd{border:2px dashed #2563eb}.acd.off,.ack.off{background:#f59e0b;color:#111}
 .acd.hol::after,.ack.hol::after{content:"";position:absolute;top:4px;right:5px;width:7px;height:7px;border-radius:50%;background:#f59e0b}
@@ -1305,7 +1305,7 @@ async function ibClick(e){
   IB.busy=0;ibPaint();renderSide();
 }
 /* ===== Student calendar (rpc admin_calendar; writes: trainee_absences, holidays) ===== */
-const AC={id:null,ym:'',data:null,sel:null,msg:'',busy:0,seq:0};
+const AC={id:null,ym:'',data:null,sel:null,multi:null,drag:null,noclick:0,msg:'',busy:0,seq:0};
 const pad=n=>String(n).padStart(2,'0');
 const acBounds=ym=>{const [y,m]=ym.split('-').map(Number);return[ym+'-01',ym+'-'+pad(new Date(Date.UTC(y,m,0)).getUTCDate())]};
 function acInit(){const id=ST[cur][2].id;if(AC.id!==id||!AC.ym){AC.id=id;AC.ym=cairoDate().slice(0,7);AC.sel=cairoDate()}AC.data=null;AC.msg='';acLoad()}
@@ -1330,10 +1330,17 @@ function acPaint(){
     const d=AC.ym+'-'+pad(k),q=acDay(d);if(q.abs)nx++;else if(q.att)na++;
     const c=q.abs?' abs':q.att?' att':q.lv?' lv':q.hol&&q.hol.definite_off?' off':'';
     const nos=q.ses.filter(s=>s.attended&&s.no!=null).map(s=>s.no);
-    cells+='<button class="acd'+c+(q.pnd?' pnd':'')+(q.hol?' hol':'')+(d===AC.data.today?' today':'')+(d===AC.sel?' sel':'')+'" data-acd="'+d+'">'+k+(nos.length?'<small>#'+nos.join(' #')+'</small>':'')+'</button>';
+    cells+='<button class="acd'+c+(q.pnd?' pnd':'')+(q.hol?' hol':'')+(d===AC.data.today?' today':'')+((AC.multi?AC.multi.includes(d):d===AC.sel)?' sel':'')+'" data-acd="'+d+'">'+k+(nos.length?'<small>#'+nos.join(' #')+'</small>':'')+'</button>';
   }
   const leg=[['att','حضر'],['abs','ما جاش'],['lv','Planned leave'],['pnd','طلب مستني'],['off','إجازة أكيدة'],['hol','أجازة رسمية']].map(x=>'<span><i class="ack '+x[0]+'"></i>'+x[1]+'</span>').join('');
-  e.innerHTML='<div class="wrap"><div class="card">'+nav+'<div class="acg">'+cells+'</div><div class="acleg" dir="rtl">'+leg+'</div><p class="hint">الشهر ده: حضر '+na+' · ما جاش '+nx+'</p></div>'+acPanel()+'</div>';
+  e.innerHTML='<div class="wrap"><div class="card">'+nav+'<div class="acg">'+cells+'</div><div class="acleg" dir="rtl">'+leg+'</div><p class="hint">الشهر ده: حضر '+na+' · ما جاش '+nx+'</p><p class="hint">اسحب صباعك على الأيام علشان تحدّد كذا يوم مرة واحدة.</p></div>'+(AC.multi&&AC.multi.length>1?acMulti():acPanel())+'</div>';
+}
+function acMulti(){
+  const m=AC.multi,dis=AC.busy?' disabled':'';
+  return'<div class="card ibc"><h4><span>'+m.length+' أيام محددة</span></h4><p class="hint">'+dayLbl(m[0])+' ← '+dayLbl(m[m.length-1])+'</p><p class="hint" role="status" dir="auto">'+esc(AC.msg)+'</p>'
+   +'<button class="btn ac" data-acmk="leave" style="width:100%;margin-top:6px"'+dis+'>🌴 إدّيهم إجازة (Planned leave)</button>'
+   +'<button class="btn ghost" data-acmk="absent" style="width:100%;margin-top:8px"'+dis+'>❌ ما جاش (غياب)</button>'
+   +'<button class="btn ghost" data-acmk="clear" style="width:100%;margin-top:8px"'+dis+'>🧹 شيل العلامات من الأيام دي</button><button class="btn ghost" data-acmx style="width:100%;margin-top:8px">إلغاء التحديد</button></div>';
 }
 function acPanel(){
   const d=AC.sel;if(!d||d.slice(0,7)!==AC.ym)return'';
@@ -1343,6 +1350,7 @@ function acPanel(){
   if(tags.length)h+='<div class="chips">'+tags.map(x=>'<span>'+x+'</span>').join('')+'</div>';
   h+=q.ses.map(s=>'<div class="acs" dir="auto"><b>'+(s.no!=null?'Session #'+esc(s.no):'Session')+'</b> '+esc(s.title||'')+(s.sub?' · '+esc(s.sub):'')+'<br><small>'+(s.start?t5(s.start)+(s.end?' – '+t5(s.end):''):s.attended?'':'مفيش وقت بداية متسجل')+'</small></div>').join('');
   if(q.ses.length)h+='<button class="btn ghost" data-acds style="width:100%;margin-top:6px">تفاصيل اليوم في Daily supply</button>';
+  h+='<button class="btn '+(q.lv?'ghost':'ac')+'" data-acmk1="'+(q.lv?'clear':'leave')+'" dir="rtl" style="width:100%;margin-top:10px"'+dis+'>'+(q.lv?'إلغاء الإجازة':'🌴 إدّيته إجازة (Planned leave)')+'</button><p class="hint" style="margin:4px 0 0">الإجازة دي محسوبة ومخطّط لها، مش غياب.</p>';
   if(past)h+='<button class="btn '+(q.abs?'ghost':'ac')+'" data-acabs dir="rtl" style="width:100%;margin-top:10px"'+dis+'>'+(q.abs?'إلغاء علامة «ما جاش»':'❌ ما جاش اليوم ده')+'</button>';
   const o=q.hol;
   h+='<details class="acs" style="margin-top:12px"'+(o?' open':'')+'><summary>'+(o?'🎌 أجازة رسمية':'+ أضف أجازة رسمية')+' <small>(لكل الطلاب)</small></summary><input class="in" id="ac_hn" dir="auto" maxlength="120" placeholder="اسم الأجازة" value="'+esc(o?o.name:'')+'" style="margin-top:8px"><label class="acchk"><input type="checkbox" id="ac_hd"'+(o&&o.definite_off?' checked':'')+'> إجازة أكيدة (هناخدها)</label>'+(o&&o.tentative?'<small>التاريخ متوقع، ولسه مستني الإعلان الرسمي.</small>':'')+'<div class="row"><button class="btn ghost" data-achs'+dis+'>حفظ</button>'+(o?'<button class="btn ghost" data-achx'+dis+'>مسح الأجازة</button>':'')+'</div></details>';
@@ -1358,7 +1366,11 @@ function acClick(e){
   if(b=t('[data-acm]')){const [y,m]=AC.ym.split('-').map(Number),x=new Date(Date.UTC(y,m-1+ +b.dataset.acm,1));AC.ym=x.getUTCFullYear()+'-'+pad(x.getUTCMonth()+1);AC.sel=null;AC.data=null;AC.msg='';acLoad();return}
   if(t('[data-acretry]')){AC.data=null;acLoad();return}
   if(!AC.data||AC.data.err||AC.busy)return;
-  if(b=t('[data-acd]')){AC.sel=b.dataset.acd;AC.msg='';acPaint();return}
+  if(t('[data-acmx]')){AC.multi=null;acPaint();return}
+  if(b=t('[data-acmk]')){const days=AC.multi.slice(),mk=b.dataset.acmk,id=AC.id;acWrite(async()=>{await rpcA('admin_cal_mark',{p_tid:id,p_days:days,p_mark:mk});AC.multi=null});return}
+  if(b=t('[data-acmk1]')){const d=AC.sel,mk=b.dataset.acmk1,id=AC.id;acWrite(()=>rpcA('admin_cal_mark',{p_tid:id,p_days:[d],p_mark:mk}));return}
+  if(AC.noclick){AC.noclick=0;return}
+  if(b=t('[data-acd]')){AC.sel=b.dataset.acd;AC.multi=null;AC.msg='';acPaint();return}
   const d=AC.sel;if(!d)return;
   if(t('[data-acds]')){openPage('ds');dsInit(d);return}
   if(t('[data-acabs]')){const has=acDay(d).abs,id=AC.id;acWrite(()=>has?write('trainee_absences?trainee_id=eq.'+encodeURIComponent(id)+'&day=eq.'+d,'DELETE'):write('trainee_absences','POST',{trainee_id:id,day:d}));return}
@@ -1367,6 +1379,16 @@ function acClick(e){
     acWrite(()=>old?write('holidays?day=eq.'+d,'PATCH',{name,definite_off:off}):write('holidays','POST',{day:d,name,definite_off:off}));return}
   if(t('[data-achx]')&&old&&confirm('تمسح «'+old.name+'» من كاليندر كل الطلاب؟'))acWrite(()=>write('holidays?day=eq.'+d,'DELETE'));
 }
+
+/* drag across days to select many at once */
+(function(){
+  const dayAt=(x,y)=>{const el=document.elementFromPoint(x,y),b=el&&el.closest&&el.closest('[data-acd]');return b?b.dataset.acd:null};
+  const mark=()=>document.querySelectorAll('#ac_ui [data-acd]').forEach(b=>b.classList.toggle('sel',AC.drag.set.has(b.dataset.acd)));
+  document.addEventListener('pointerdown',e=>{if(page!=='cal'||AC.busy||!AC.data||AC.data.err)return;const d=e.target.closest&&e.target.closest('#ac_ui [data-acd]');if(!d)return;AC.drag={start:d.dataset.acd,set:new Set([d.dataset.acd]),moved:false}});
+  document.addEventListener('pointermove',e=>{if(!AC.drag)return;const d=dayAt(e.clientX,e.clientY);if(!d||AC.drag.set.has(d))return;AC.drag.moved=true;AC.drag.set.add(d);mark()});
+  const end=()=>{const g=AC.drag;AC.drag=null;if(!g||!g.moved)return;AC.noclick=1;setTimeout(()=>{AC.noclick=0},400);AC.multi=[...g.set].sort();AC.sel=AC.multi[0];AC.msg='';acPaint()};
+  document.addEventListener('pointerup',end);document.addEventListener('pointercancel',()=>{AC.drag=null});
+})();
 
 /* ===== Statistics (replaces Database): Trainers (empty) / Students / General. Data from rpc admin_stats + admin_stats_detail (admin only) ===== */
 const fB=n=>{n=+n||0;const u=['B','KB','MB','GB','TB'];let i=0;while(n>=1024&&i<4){n/=1024;i++}return(i?n.toFixed(n<10?2:1):Math.round(n))+' '+u[i]};
