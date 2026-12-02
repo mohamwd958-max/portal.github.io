@@ -135,7 +135,7 @@ if (BADGE_ONLY) {
 .mgr-rec i{color:#ef4444;font-size:10px;animation:mgrBlink 1s infinite}@keyframes mgrBlink{50%{opacity:.2}}
 .mgr-comp.rec .mgr-in,.mgr-comp.rec [data-clip],.mgr-comp.rec [data-send]{display:none}.mgr-comp.rec [data-mic]{background:#ef4444;color:#fff}
 .mgr-file{display:flex;align-items:center;gap:10px;padding:6px 2px;color:inherit;text-decoration:none;font-weight:600}.mgr-file i{font-size:26px;color:#ef4444}
-.mgr-iv{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);touch-action:none}.mgr-iv.on{display:flex}.mgr-ivc{display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px;border-radius:16px;background:#111b21;box-shadow:0 10px 40px rgba(0,0,0,.5);max-width:86vw}.mgr-ivc .im{overflow:hidden;border-radius:10px;touch-action:none}.mgr-ivr{display:flex;align-items:center;gap:8px;padding:9px 26px;border:0;border-radius:999px;background:#005c4b;color:#e9edef;font:600 14px inherit;cursor:pointer}
+.mgr-iv{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);touch-action:none}.mgr-iv.on{display:flex}.mgr-ivc{display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px;border-radius:16px;background:#111b21;box-shadow:0 10px 40px rgba(0,0,0,.5);max-width:86vw}.mgr-ivc .im{overflow:hidden;border-radius:10px;touch-action:none}.mgr-ivb{display:flex;align-items:center;gap:10px}.mgr-ivz{width:38px;height:38px;border:0;border-radius:50%;background:#2a3942;color:#e9edef;font:700 22px/1 inherit;cursor:pointer}.mgr-ivr{display:flex;align-items:center;gap:8px;padding:9px 26px;border:0;border-radius:999px;background:#005c4b;color:#e9edef;font:600 14px inherit;cursor:pointer}
 .mgr-iv img{display:block;max-width:80vw;max-height:66vh;object-fit:contain;border-radius:10px;transform-origin:center;touch-action:none;user-select:none;-webkit-user-drag:none}
 .mgr-img{display:block;max-width:min(240px,60vw);max-height:300px;border-radius:12px;object-fit:cover}
 .mgr-in{flex:1;min-width:0;height:40px;border-radius:20px;border:0;outline:0;padding:0 14px;background:rgba(148,163,184,.22);color:inherit;font:inherit;font-size:14px}
@@ -246,7 +246,7 @@ if (BADGE_ONLY) {
     try { return new Date(iso).toLocaleDateString(mLoc(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: mTz() }); } catch (e) { return k; }
   }
   const mTime = iso => { try { return new Date(iso).toLocaleTimeString(mLoc(), { hour: '2-digit', minute: '2-digit', timeZone: mTz() }); } catch (e) { return ''; } };
-  (function () { const s = document.createElement('style'); s.textContent = '.mgr-b.in{align-self:flex-start;background:#202c33;border-radius:10px 10px 10px 2px}.mgr-b a{color:#53bdeb;text-decoration:underline;overflow-wrap:anywhere}.mgr-send:disabled{opacity:.5}'; document.head.appendChild(s); })();
+  (function () { const s = document.createElement('style'); s.textContent = '.emj{width:1.2em;height:1.2em;vertical-align:-.22em;display:inline-block;margin:0 .02em;-webkit-user-drag:none;user-select:none}.mgr-pk .emj{width:26px;height:26px;vertical-align:middle}.mgr-eri .emj{width:28px;height:28px}.mgr-b.in{align-self:flex-start;background:#202c33;border-radius:10px 10px 10px 2px}.mgr-b a{color:#53bdeb;text-decoration:underline;overflow-wrap:anywhere}.mgr-send:disabled{opacity:.5}'; document.head.appendChild(s); })();
   (function () {
     const s = document.createElement('style'); s.id = 'mgrCss2'; s.textContent = `
 .mgr-pop [hidden]{display:none}
@@ -379,6 +379,24 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
     if (ch) { mkSave(); mRender(); lRender(); }
   }
   const EMO = '😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😋 😎 🤩 🥳 😏 😒 😔 😢 😭 😤 😡 🤯 😱 😮 😴 🤔 🙄 😬 🤗 🤝 👍 👎 👏 🙌 🙏 💪 👌 ✌️ 🤞 👀 ❤️ 🧡 💛 💚 💙 💜 🖤 💔 💯 🔥 ✨ ⭐ 🎉 ✅ ❌ ❓ ❗ 💡 📌 📚 📝 ⏰ 🎯 🚀 ☕ 🌹'.split(' ');
+  /* WhatsApp-style (Apple artwork) emoji pictures instead of the phone's own set; if a picture cannot load, the normal emoji character is shown */
+  const EMRX = /(?:\p{Regional_Indicator}{2}|[#*0-9]️?⃣|\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier})?(?:‍\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier})?)*)/gu;
+  const EMU = ch => Array.from(ch).map(c => c.codePointAt(0).toString(16)).join('-');
+  function emImg(ch) {
+    const im = document.createElement('img'); im.className = 'emj'; im.alt = ch; im.draggable = false; let tried = 0;
+    const base = 'https://cdn.jsdelivr.net/npm/emoji-datasource-apple@15.0.1/img/apple/64/';
+    const u = EMU(ch); const alt = u.replace(/-fe0f/g, '');
+    im.src = base + u + '.png';
+    im.onerror = () => { if (!tried++ && alt !== u) im.src = base + alt + '.png'; else im.replaceWith(document.createTextNode(ch)); };
+    return im;
+  }
+  function emojify(root) {
+    if (!root) return; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), list = []; let n;
+    while ((n = w.nextNode())) { if (n.nodeValue && /[^\x00- ]/.test(n.nodeValue) && !(n.parentNode && n.parentNode.closest && n.parentNode.closest('textarea,script,style'))) list.push(n); }
+    list.forEach(t => { const txt = t.nodeValue; EMRX.lastIndex = 0; if (!EMRX.test(txt)) return; EMRX.lastIndex = 0;
+      const f = document.createDocumentFragment(); let i = 0, m; while ((m = EMRX.exec(txt))) { if (/^[#*0-9]/.test(m[0]) && !/⃣/.test(m[0])) continue; if (m.index > i) f.appendChild(document.createTextNode(txt.slice(i, m.index))); f.appendChild(emImg(m[0])); i = m.index + m[0].length; }
+      if (i < txt.length) f.appendChild(document.createTextNode(txt.slice(i))); t.replaceWith(f); });
+  }
   function closeOv() { const o = el.pop && el.pop.querySelector('.mgr-ov'); if (o) o.remove(); }
   function ovNew() { closeOv(); const ov = document.createElement('div'); ov.className = 'mgr-ov'; ov.addEventListener('pointerdown', e => { if (e.target === ov) closeOv(); }); el.pop.appendChild(ov); return ov; }
   function mkClose() { closeOv(); const tb = el.pop && el.pop.querySelector('.mgr-tb'); if (tb) tb.remove(); document.body.classList.remove('thb-act'); const had = M.erId != null || M.selId != null; M.erId = null; M.selId = null; if (had) mRender(); }
@@ -399,14 +417,14 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
     const ov = ovNew();
     const pk = document.createElement('div'); pk.className = 'mgr-pk';
     EMO.forEach(e => { const b = document.createElement('button'); b.type = 'button'; b.textContent = e; b.onclick = () => mkReact(m, e); pk.appendChild(b); });
-    ov.appendChild(pk);
+    emojify(pk); ov.appendChild(pk);
   }
   /* tap = the reactions bar right under that message (no blur, the messages below simply move down) */
   function mkBar(m) {
     const mine = m.sender !== 'trainer', mk = mkOf(m.id), bar = document.createElement('div'); bar.className = 'mgr-eri'; bar.style.alignSelf = mine ? 'flex-end' : 'flex-start';
     ['👍', '❤️', '😂', '😮', '😢', '🙏'].forEach(e => { const x = document.createElement('button'); x.type = 'button'; x.textContent = e; if (mk.rt === e) x.className = 'on'; x.onclick = ev => { ev.stopPropagation(); mkReact(m, e); }; bar.appendChild(x); });
     const pl = document.createElement('button'); pl.type = 'button'; pl.className = 'pl'; pl.innerHTML = '<i class="fa-solid fa-plus"></i>'; pl.onclick = ev => { ev.stopPropagation(); mkPicker(m); }; bar.appendChild(pl);
-    return bar;
+    emojify(bar); return bar;
   }
   /* long press = the top bar: a pencil (edit, only your own messages) and a bin */
   function mkTop(m) {
@@ -522,7 +540,7 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
       l.appendChild(mBubble(m));
       if (String(M.erId) === String(m.id)) l.appendChild(mkBar(m));
     });
-    M.loaded = true; if (atEnd) l.scrollTop = l.scrollHeight; updatePill();
+    emojify(l); M.loaded = true; if (atEnd) l.scrollTop = l.scrollHeight; updatePill();
   }
   /* the number on the Messenger button = how many PEOPLE sent something not read yet (not how many messages) */
   function mBadge() {
@@ -641,7 +659,7 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
   }
   function setQuote(s) {
     if (!s && M.editId) { M.editId = null; if (M.prevDraft != null) { el.in.value = M.prevDraft; M.prevDraft = null; fitIn(); el.send.hidden = !el.in.value.trim(); } }
-    M.quote = s || ''; el.quote.hidden = !M.quote; el.quote.querySelector('span').textContent = M.quote;
+    M.quote = s || ''; el.quote.hidden = !M.quote; el.quote.querySelector('span').textContent = M.quote; emojify(el.quote.querySelector('span'));
   }
   async function mPost(tmp) {
     const media = tmp.kind === 'audio' || tmp.kind === 'image' || tmp.kind === 'file', who = tok();
@@ -702,9 +720,10 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
   function ivApply() { IV.el.querySelector('img').style.transform = `translate(${IV.x}px,${IV.y}px) scale(${IV.s})`; }
   function ivOpen(url, m) {
     if (!IV.el) {
-      IV.el = document.createElement('div'); IV.el.className = 'mgr-iv'; IV.el.innerHTML = '<div class="mgr-ivc"><div class="im"><img alt=""></div><button type="button" class="mgr-ivr"><i class="fa-solid fa-reply"></i><span></span></button></div>'; document.body.appendChild(IV.el);
+      IV.el = document.createElement('div'); IV.el.className = 'mgr-iv'; IV.el.innerHTML = '<div class="mgr-ivc"><div class="im"><img alt=""></div><div class="mgr-ivb"><button type="button" class="mgr-ivz" data-z="-" aria-label="zoom out">−</button><button type="button" class="mgr-ivr"><i class="fa-solid fa-reply"></i><span></span></button><button type="button" class="mgr-ivz" data-z="+" aria-label="zoom in">+</button></div></div>'; document.body.appendChild(IV.el);
       const im = IV.el.querySelector('img'), pts = new Map(); let d0 = 0, s0 = 1, lx = 0, ly = 0, moved = false, lastTap = 0;
       IV.el.addEventListener('click', e => { if (!e.target.closest('.mgr-ivc') && !moved) ivClose(true); });
+      IV.el.querySelectorAll('.mgr-ivz').forEach(b => { b.onclick = () => { IV.s = Math.min(6, Math.max(1, IV.s * (b.dataset.z === '+' ? 1.4 : 0.71))); if (IV.s < 1.05) { IV.s = 1; IV.x = IV.y = 0; } ivApply(); }; });
       IV.el.querySelector('.mgr-ivr').onclick = () => { const mm = IV.m; ivClose(true); if (mm) mkReply(mm); };
       IV.el.addEventListener('wheel', e => { e.preventDefault(); IV.s = Math.min(6, Math.max(1, IV.s * (e.deltaY < 0 ? 1.15 : 0.87))); if (IV.s === 1) IV.x = IV.y = 0; ivApply(); }, { passive: false });
       im.addEventListener('pointerdown', e => { try { im.setPointerCapture(e.pointerId); } catch (x) { } pts.set(e.pointerId, [e.clientX, e.clientY]); moved = false; lx = e.clientX; ly = e.clientY; if (pts.size === 2) { const [a, b] = [...pts.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); s0 = IV.s; } });

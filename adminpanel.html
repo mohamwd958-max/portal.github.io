@@ -930,7 +930,7 @@ async function wsInit2(){try{WS.waves=await getJ('waves?select=*&order=starts_on
 /* ===== Waves: Wave 0 = current trainees; Wave 1+ = intake from placement (accepted fill seats in order, the rest wait) ===== */
 const WV={tab:1,waves:[],reqs:[],msg:'',busy:0,err:'',ed:false,draft:{}};
 async function wvInit(){WV.msg='';WV.err='';WV.ed=false;wvPaint();await wvLoad()}
-async function wvLoad(){try{const[w,r]=await Promise.all([getJ('waves?select=*&order=id.asc'),rpcA('admin_placement')]);WV.waves=w;WV.reqs=Array.isArray(r)?r:[];WV.err=''}catch(e){WV.err=e.message}wvPaint()}
+async function wvLoad(){try{const[w,r]=await Promise.all([getJ('waves?select=*&order=id.asc'),rpcA('admin_placement')]);WV.waves=w;WV.reqs=Array.isArray(r)?r:[];WV.err='';try{const pv=await getJ('pl_view?select=sid,sec,ms,n&limit=50000');WV.pv=Array.isArray(pv)?pv:[]}catch(x){WV.pv=[]}}catch(e){WV.err=e.message}wvPaint()}
 const wvMN={vodafone:'Vodafone Cash',instapay:'InstaPay'};
 function wvPaint(){
   const e=$('wv_ui');if(!e||page!=='wav')return;
@@ -952,7 +952,31 @@ function wvPaint(){
         +(r.proof_path?'<button class="btn ghost" data-wvproof="'+esc(r.proof_path)+'">عرض الإيصال</button>':'')
         +(r.status==='pending'?'<textarea class="in" data-wvr="'+r.id+'" dir="auto" maxlength="1500" placeholder="رد (اختياري)" style="min-height:44px;margin:8px 0"></textarea><div class="row"><button class="btn ac" data-wvd="1" data-id="'+r.id+'">قبول</button><button class="btn ghost" data-wvd="0" data-id="'+r.id+'">رفض</button></div>':(r.admin_reply?'<small>الرد: '+esc(r.admin_reply)+'</small>':''))+'</div>'}).join(''):'<div class="pcard">مفيش طلبات في الـ Wave ده لسه.</div>');
   }
-  e.innerHTML='<div class="wrap">'+tabs+h+'</div>';
+  e.innerHTML='<div class="wrap">'+tabs+h+wvStats()+'</div>';
+}
+
+/* placement-page visit stats (anonymous; filled by the tracker at the bottom of placement.html) */
+const WVSEC=[['waves-pub','الدفعة المفتوحة'],['plans-grp','الأنظمة والخطط'],['about-p1','من نحن ١'],['about-p2','من نحن ٢'],['about-p3','من نحن ٣'],['about-p4','من نحن ٤'],['exp-duration','المدة'],['exp-money','الفلوس'],['exp-sessions','الجلسات'],['exp-from-me','المتوقع من المدرب'],['exp-from-you','المتوقع منك'],['policies-entry','مدخل السياسات'],['wrapup','الخاتمة'],['pol-card','قراءة السياسات'],['pl-done','شاشة الإنهاء']];
+const WVACT=[['act:flip1','قلب الخطة الأولى'],['act:flip2','قلب الخطة الثانية'],['act:flip3','قلب الخطة الثالثة'],['act:audio','تشغيل الصوت'],['act:pdf','تحميل PDF السياسات'],['act:whatsapp','زرار واتساب'],['act:lookagain','"أبُصّ بصّة كمان"']];
+const wvDur=ms=>{const s=Math.round(ms/1000);return s<60?s+' ث':Math.floor(s/60)+' د '+(s%60)+' ث'};
+function wvStats(){
+  const pv=WV.pv||[],by={},sids=new Set();pv.forEach(r=>{(by[r.sec]=by[r.sec]||[]).push(r)});
+  const opened=new Set((by.open||[]).map(r=>r.sid)).size;
+  let h='<div class="tkg">إحصائيات صفحة التسجيل</div>';
+  if(!opened){return h+'<div class="pcard">لسه مفيش زيارات متسجّلة. الأرقام بتبدأ تتجمّع من أول زيارة بعد التحديث.</div>'}
+  const seen=id=>new Set((by['v:'+id]||[]).map(r=>r.sid));
+  const rows=WVSEC.map(([id,l],i)=>{const v=seen(id),ms=(by[id]||[]).reduce((a,r)=>a+(+r.ms||0),0);return{id,l,i,v:v.size,set:v,ms}});
+  const far={};const all=new Set(pv.map(r=>r.sid));
+  all.forEach(sid=>{let m=-1;rows.forEach(r=>{if(r.set.has(sid))m=Math.max(m,r.i)});const k=m<0?'فتح الصفحة بس':rows[m].l;far[k]=(far[k]||0)+1});
+  const done=new Set((by.done||[]).map(r=>r.sid)).size,sub=WV.reqs.length;
+  h+='<div class="card"><h4>الأرقام الأساسية</h4><div>فتحوا الصفحة: <b>'+opened+'</b></div><div>أرسلوا الطلب (دفع + توقعات): <b>'+sub+'</b></div><div>وصلوا لشاشة الإنهاء: <b>'+done+'</b> ('+Math.round(done/opened*100)+'%)</div></div>';
+  h+='<div class="card"><h4>وقفوا فين (آخر قسم وصلوا له)</h4>'+Object.entries(far).sort((a,b)=>b[1]-a[1]).map(([k,n])=>'<div>'+esc(k)+': <b>'+n+'</b></div>').join('')+'</div>';
+  h+='<div class="card"><h4>كل قسم: كام واحد شافه ومتوسط الوقت</h4>'+rows.map(r=>'<div>'+esc(r.l)+': <b>'+r.v+'</b> ('+Math.round(r.v/opened*100)+'%)'+(r.v?' · متوسط '+wvDur(r.ms/r.v):'')+'</div>').join('')+'</div>';
+  const top=rows.filter(r=>r.ms).sort((a,b)=>b.ms-a.ms).slice(0,3);
+  h+='<div class="card"><h4>أكتر حاجة قعدوا عندها</h4>'+(top.length?top.map(r=>'<div>'+esc(r.l)+': <b>'+wvDur(r.ms)+'</b> إجمالي</div>').join(''):'—')+'</div>';
+  const ac=WVACT.map(([k,l])=>{const a=by[k]||[];return{l,n:a.reduce((x,r)=>x+(+r.n||0),0),p:new Set(a.map(r=>r.sid)).size}}).filter(x=>x.n).sort((a,b)=>b.n-a.n);
+  h+='<div class="card"><h4>أكتر حاجة استخدموها</h4>'+(ac.length?ac.map(x=>'<div>'+esc(x.l)+': <b>'+x.n+'</b> مرة · '+x.p+' شخص</div>').join(''):'—')+'</div>';
+  return h;
 }
 async function wvClick(e){
   const g=k=>e.target.closest('['+k+']');let t;if(WV.busy)return;

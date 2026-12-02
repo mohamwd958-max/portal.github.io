@@ -887,7 +887,7 @@ body.pol-open #swipe .stage>.scr:first-child,body.pol-open #trainer-path{display
 .sys-back li{margin-bottom:clamp(8px,1.4vh,12px)}
 .pay-num button{background:#fff;color:#000;border:1px solid #fff;font-weight:800}
 .wa-gap{margin:0 0 clamp(18px,3vh,26px)!important}
-#waves-pub{max-width:656px;margin:0 auto 28px}.wp-h{margin:0 0 12px;font-weight:900;font-size:1.15rem;text-align:center}.wp-g{margin:14px 0 6px;font-weight:800;font-size:.85em;opacity:.7}.wp-c{padding:12px 14px;margin-bottom:8px;border-radius:14px;border:1px solid rgba(148,163,184,.3);background:rgba(148,163,184,.08);line-height:1.7}.wp-c.cur{border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.1)}.wp-c b{font-weight:800}.wp-c small{display:block;opacity:.75}
+#waves-pub{max-width:656px;margin:0 auto 72px}.wp-h{margin:0 0 12px;font-weight:900;font-size:1.15rem;text-align:center}.wp-g{margin:14px 0 6px;font-weight:800;font-size:.85em;opacity:.7}.wp-c{padding:12px 14px;margin-bottom:8px;border-radius:14px;border:1px solid rgba(148,163,184,.3);background:rgba(148,163,184,.08);line-height:1.7}.wp-c.cur{border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.1)}.wp-c b{font-weight:800}.wp-c small{display:block;opacity:.75}
 .wave-pub{margin:0 0 12px;padding:8px 14px;border-radius:999px;font-weight:800;font-size:.9em;background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.4)}
 #wave-mine{font-weight:800}
 #wa-thanks h4{margin-bottom:clamp(16px,3vh,24px)}
@@ -970,7 +970,7 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
 <div class="grp" id="plans-grp">
 <div class="grp-t" id="plans-t"><h2>الأنظمة والخطط</h2></div>
 
-<div class="scr"><section id="waves-pub" hidden><h3 class="wp-h">مواعيد الدفعات</h3><div id="wp-list"></div></section><section id="details">
+<div class="scr"><section id="waves-pub" hidden><h3 class="wp-h">الدفعة المفتوحة للتسجيل</h3><div id="wp-list"></div></section><section id="details">
   <h4 class="plans-sub plans-sub-first">لو انت طالب</h4>
 
   <div class="systems">
@@ -1983,6 +1983,20 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
     });
     c.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); } });
   });
+  /* when the visitor stops at the plans, the first card turns over and back by itself so they know the cards flip */
+  (function () {
+    var c0 = cards.filter(function (c) { var n = c.querySelector('.sys-no'); return n && /الأولى/.test(n.textContent) && c.closest('#details'); })[0], timer = null, back = null, shown = false, touched = false;
+    if (!c0 || !('IntersectionObserver' in window)) return;
+    cards.forEach(function (c) { c.addEventListener('click', function () { touched = true; clearTimeout(timer); clearTimeout(back); }, true); });
+    new IntersectionObserver(function (es) {
+      es.forEach(function (en) {
+        clearTimeout(timer);
+        if ((en.intersectionRatio >= 0.6 || en.intersectionRect.height >= innerHeight * 0.5) && !shown && !touched) timer = setTimeout(function () {
+          shown = true; setFlip(c0, true); back = setTimeout(function () { if (!touched) setFlip(c0, false); }, 1900);
+        }, 1100);
+      });
+    }, { threshold: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1] }).observe(wrap);
+  })();
   ['touchstart', 'touchmove', 'touchend', 'pointerdown', 'pointermove', 'pointerup'].forEach(function (ev) { wrap.addEventListener(ev, function (e) { if (wrap.scrollWidth > wrap.clientWidth + 2) e.stopPropagation(); }, { passive: true }); });
 })();
 </script>
@@ -2865,20 +2879,16 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
   /* public wave schedule (current / next / past), edited by hand from the admin panel -> Updates -> Wave */
   function waveSchedule() {
     rpcPub('wave_list', {}).then(function (a) {
-      var box = document.getElementById('waves-pub'), l = document.getElementById('wp-list'); if (!box || !l || !Array.isArray(a) || !a.length) return;
+      var box = document.getElementById('waves-pub'), l = document.getElementById('wp-list'); if (!box || !l || !Array.isArray(a)) return;
       var t = new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);
-      function kind(w) { if (w.ends_on && w.ends_on < t) return 'past'; if (w.starts_on && w.starts_on > t) return 'next'; if (!w.starts_on && w.id !== 0) return 'next'; return 'cur'; }
-      var G = [['cur', 'الدفعة الحالية'], ['next', 'الدفعات القادمة'], ['past', 'الدفعات السابقة']], h = '';
+      /* only the wave that is open for applications: the next one that has not ended (Wave 0 = current trainees and past waves never show) */
+      var w = a.filter(function (x) { return x.id > 0 && !(x.ends_on && x.ends_on < t); })[0]; if (!w) return;
       function esc(v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-      G.forEach(function (g) {
-        var x = a.filter(function (w) { return kind(w) === g[0]; }); if (g[0] === 'past') x.reverse(); if (!x.length) return;
-        h += '<div class="wp-g">' + g[1] + '</div>' + x.map(function (w) {
-          return '<div class="wp-c ' + g[0] + '"><b>' + esc(w.name) + '</b><small>' + (w.starts_on ? 'تبدأ: ' + waveDate(w.starts_on) : 'الموعد لم يُحدَّد بعد') + (w.ends_on ? ' · تنتهي: ' + waveDate(w.ends_on) : '') + '</small>'
-            + '<small>' + (w.joined != null ? 'المنضمون: ' + w.joined : '') + (w.joined != null && w.seats != null ? ' من ' + w.seats + ' مقعد' : (w.seats != null ? 'المقاعد: ' + w.seats : '')) + (w.trainer ? ' · المدرب: ' + esc(w.trainer) : '') + '</small>'
-            + (w.note ? '<small>' + esc(w.note) + '</small>' : '') + '</div>';
-        }).join('');
-      });
-      if (h) { l.innerHTML = h; box.hidden = false; }
+      var seats = w.seats == null ? 11 : w.seats, free = Math.max(seats - (w.taken || 0), 0);
+      l.innerHTML = '<div class="wp-c cur"><b>الدفعة رقم ' + w.id + '</b><small>' + (w.starts_on ? 'تبدأ: ' + waveDate(w.starts_on) : 'موعد البداية لم يُحدَّد بعد') + '</small>'
+        + '<small>المقاعد المتاحة: ' + free + ' من ' + seats + '</small>'
+        + '<small>' + (w.trainer ? 'المدرب: ' + esc(w.trainer) : 'المدرب: لم يُحدَّد بعد، ونبحث عن الأنسب لك') + '</small></div>';
+      box.hidden = false;
     });
   }
   waveSchedule();
@@ -2954,6 +2964,48 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
     var dim = new Date(o.year, o.month, 0).getDate();
     if (o.day > dim - 7) { document.body.classList.add('pl-closed'); document.getElementById('pl-closed').hidden = false; }
   } catch (e) {}
+})();
+</script>
+<script>
+/* anonymous visit stats for the admin: how long each part of this page stays on screen + what was tapped. No personal data. */
+(function () {
+  var SBU = 'https://vkfexceitwjmxncwceqb.supabase.co', KEYA = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZrZmV4Y2VpdHdqbXhuY3djZXFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzMzY5MTEsImV4cCI6MjEwNTkxMjkxMX0.6ArXtykrZhdNInphpg_LQTIvULkpwnnlzHA3dKhrNoI';
+  var sid; try { sid = localStorage.getItem('thabit_pl_sid'); if (!sid) { sid = 's' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36); localStorage.setItem('thabit_pl_sid', sid); } } catch (e) { sid = 's' + Math.random().toString(36).slice(2, 14); }
+  var acc = {}, vis = {};
+  function add(sec, ms, n) { var o = acc[sec] || (acc[sec] = { ms: 0, n: 0 }); o.ms += ms || 0; o.n += n || 0; }
+  function act(sec) { add(sec, 0, 1); }
+  function flush(final) {
+    var now = Date.now(); Object.keys(vis).forEach(function (k) { if (vis[k]) { add(k, now - vis[k]); vis[k] = now; } });
+    var out = {}, any = false; Object.keys(acc).forEach(function (k) { if (acc[k].ms > 300 || acc[k].n) { out[k] = { ms: Math.round(acc[k].ms), n: acc[k].n }; any = true; } }); acc = {};
+    if (!any) return;
+    try { fetch(SBU + '/rest/v1/rpc/pl_track', { method: 'POST', keepalive: true, headers: { apikey: KEYA, Authorization: 'Bearer ' + KEYA, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_sid: sid, p_secs: out }) }).catch(function () { }); } catch (e) { }
+  }
+  act('open');
+  var IDS = ['waves-pub', 'plans-grp', 'about-p1', 'about-p2', 'about-p3', 'about-p4', 'exp-duration', 'exp-money', 'exp-sessions', 'exp-from-me', 'exp-from-you', 'policies-entry', 'wrapup', 'pol-card', 'pl-done'];
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (en) {
+        var id = en.target.id, on = en.intersectionRatio >= 0.4 || (en.isIntersecting && en.intersectionRect.height > innerHeight * 0.4);
+        if (on && !vis[id]) { vis[id] = Date.now(); if (!acc['v:' + id]) add('v:' + id, 0, 1); }
+        else if (!on && vis[id]) { add(id, Date.now() - vis[id]); vis[id] = 0; }
+      });
+    }, { threshold: [0, 0.4, 0.8] });
+    IDS.forEach(function (id) { var e = document.getElementById(id); if (e) io.observe(e); });
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target; if (!t.closest) return;
+    var sy = t.closest('.sys'); if (sy) { var k = [].indexOf.call(document.querySelectorAll('.sys'), sy) + 1; act('act:flip' + k); }
+    if (t.closest('#pd-wa,#wa-open,#wa-paid')) act('act:whatsapp');
+    if (t.closest('#pol-pdf,#pd-terms')) act('act:pdf');
+    if (t.closest('#pd-look')) act('act:lookagain');
+  }, true);
+  document.addEventListener('play', function () { act('act:audio'); }, true);
+  var pd = document.getElementById('pl-done');
+  if (pd && 'MutationObserver' in window) { var dn = false; new MutationObserver(function () { if (!pd.hidden && !dn) { dn = true; act('done'); } }).observe(pd, { attributes: true, attributeFilter: ['hidden'] }); if (!pd.hidden) { dn = true; act('done'); } }
+  setInterval(flush, 20000);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) flush(); });
+  window.addEventListener('pagehide', function () { flush(true); });
+  setTimeout(flush, 4000);
 })();
 </script>
 </body>
