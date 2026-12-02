@@ -341,7 +341,7 @@ $('sbtn').innerHTML=svg('menu');$('back').innerHTML=svg('back');
 function pdot(){const t=cur!==null&&ST[cur]?ST[cur][3]:'';return t?'<i class="pdot" style="background:'+FL[t][1]+'" role="img" aria-label="'+FL[t][0]+'" title="'+FL[t][0]+'"></i>':''}
 function paintLt(){if(page==='ds'&&ST[cur])$('lt').parentNode.querySelectorAll('.pdot').forEach(x=>x.remove()),$('lt').parentNode.insertAdjacentHTML('beforeend',pdot());else $('lt').parentNode.querySelectorAll('.pdot').forEach(x=>x.remove())}
 function renderAcc(){renderTabs()}
-const BAR=[['dash','Dashboard','grid'],['g:stu','Trainee','user'],['msg','Messenger','chat'],['ann','Updates','bell'],['g:bk','Buckets','box'],['voi','Upload voices','up'],['rep','Inbound','flag'],['wav','Waves','cal'],['arc','Archive','star'],['gen','Generator','key'],['space','Space','sq'],['ai','Assistant','bot']];
+const BAR=[['dash','Dashboard','grid'],['g:stu','Trainee','user'],['msg','Messenger','chat'],['ann','Updates','bell'],['g:bk','Buckets','box'],['voi','Upload voices','up'],['rep','Inbound','flag'],['wav','Waves','cal'],['tt','Timeline','cal'],['arc','Archive','star'],['gen','Generator','key'],['space','Space','sq'],['ai','Assistant','bot']];
 const BGRP={stu:['Trainee',[['ds','Daily supply','pen'],['cal','Timeline','cal'],['stu','المنهج','flag'],['lib','الوسائط المتعددة','box'],['prof','Profile','user']]],bk:['Buckets',[['path:cur','المسار والمنهج','grid'],['path:words','مستودع الكلمات','grid'],['sup','Support resources','help'],['prot','Protocols','flag']]]};
 const UPD=['ann','task','mo','wavs'];
 function renderSide(){
@@ -886,11 +886,11 @@ function openPage(p){
   if(dsBusy()||(page==='ds'&&!canLeave()))return;D=null;
   page=p;side(false);renderSide();
   const t=TOOLS.find(x=>x[0]===p);
-  $('lt').textContent=p==='ds'?'Daily supply · '+ST[cur][0]:p==='cal'?'Timeline · '+ST[cur][0]:p==='lib'?'الوسائط · '+ST[cur][0]:p==='prof'?'Profile · '+ST[cur][0]:p==='prot'?'Protocols':p==='wav'?'Waves':p==='wavs'?'Updates · Wave':p==='task'?'Updates · Tasks'+(tkStu()!==null?' · '+ST[cur][0]:''):p==='mo'?'Updates · Monthly obligations':t[1];
-  TK.key=null;$('lbody').innerHTML=p==='ds'?dsView():p==='cal'?'<div id="ac_ui"></div>':p==='lib'?'<div id="lb_ui"></div>':p==='prof'?'<div id="pf_ui"></div>':p==='prot'?'<div id="pt_ui"></div>':p==='wav'?'<div id="wv_ui"></div>':p==='wavs'?'<div id="ws_ui"></div>':p==='rep'?'<div id="ib_ui"></div>':p==='sup'?'<div id="sp_ui"></div>':p==='mo'?'<div id="mo_ui"></div>':p==='msg'?'<div class="pcard">جاري التحميل…</div>':p==='ann'?annList():p==='task'?taskView():p==='dash'?(dashReset(),dashView()):'<div class="pcard">'+t[1]+'<br>الشكل الداخلي بتاع الأداة دي هييجي في الخطوة الجاية.</div>';
+  $('lt').textContent=p==='ds'?'Daily supply · '+ST[cur][0]:p==='cal'?'Timeline · '+ST[cur][0]:p==='lib'?'الوسائط · '+ST[cur][0]:p==='prof'?'Profile · '+ST[cur][0]:p==='prot'?'Protocols':p==='wav'?'Waves':p==='wavs'?'Updates · Wave':p==='tt'?'Timeline':p==='task'?'Updates · Tasks'+(tkStu()!==null?' · '+ST[cur][0]:''):p==='mo'?'Updates · Monthly obligations':t[1];
+  TK.key=null;$('lbody').innerHTML=p==='ds'?dsView():p==='cal'?'<div id="ac_ui"></div>':p==='lib'?'<div id="lb_ui"></div>':p==='prof'?'<div id="pf_ui"></div>':p==='prot'?'<div id="pt_ui"></div>':p==='wav'?'<div id="wv_ui"></div>':p==='wavs'?'<div id="ws_ui"></div>':p==='tt'?'<div id="tt_ui"></div>':p==='rep'?'<div id="ib_ui"></div>':p==='sup'?'<div id="sp_ui"></div>':p==='mo'?'<div id="mo_ui"></div>':p==='msg'?'<div class="pcard">جاري التحميل…</div>':p==='ann'?annList():p==='task'?taskView():p==='dash'?(dashReset(),dashView()):'<div class="pcard">'+t[1]+'<br>الشكل الداخلي بتاع الأداة دي هييجي في الخطوة الجاية.</div>';
   if(p==='sup')setTimeout(()=>window.ThabitSupportAdmin?ThabitSupportAdmin.mount($('sp_ui'),{sb,esc}):($('sp_ui').innerHTML='<div class="pcard">ملف js/adminsupport.js مش متحمّل.</div>'),0);
   $('layer').classList.toggle('mg',p==='msg');
-  $('layer').classList.add('on');paintLt();addTab(p);if(p==='ds')dsInit();if(p==='msg')mgInit();if(p==='ds'||p==='task')tkLoad();if(p==='dash')statInit();if(p==='wavs')wsInit();if(p==='task'||p==='mo'||p==='wavs')$('lbody').insertAdjacentHTML('afterbegin',utab(p));if(p==='cal')acInit();if(p==='lib')lbInit();if(p==='prof')pfInit();if(p==='prot')ptInit();if(p==='wav')wvInit();if(p==='rep')ibInit();if(p==='mo')moLoad();
+  $('layer').classList.add('on');paintLt();addTab(p);if(p==='ds')dsInit();if(p==='msg')mgInit();if(p==='ds'||p==='task')tkLoad();if(p==='dash')statInit();if(p==='wavs')wsInit();if(p==='tt')ttInit();if(p==='task'||p==='mo'||p==='wavs')$('lbody').insertAdjacentHTML('afterbegin',utab(p));if(p==='cal')acInit();if(p==='lib')lbInit();if(p==='prof')pfInit();if(p==='prot')ptInit();if(p==='wav')wvInit();if(p==='rep')ibInit();if(p==='mo')moLoad();
 }
 function closePage(){if(dsBusy()||(page==='ds'&&!canLeave()))return;D=null;MG.open=null;const was=page;page=null;$('layer').classList.remove('on');OPEN=OPEN.filter(t=>!(t.p===was&&(!NEEDS[was]||t.c===cur)));renderTabs();renderSide()}
 
@@ -926,6 +926,80 @@ async function wsClick(e){
   }catch(x){WS.busy=0;WS.msg='❌ '+x.message;wsPaint()}
 }
 async function wsInit2(){try{WS.waves=await getJ('waves?select=*&order=starts_on.asc.nullsfirst,id.asc')}catch(e){WS.err=e.message}wsPaint()}
+
+
+/* ===== Timeline (trainer's weekly schedule): one week is the template, every other week of the month is a copy of it ===== */
+const TT={week:null,day:0,tab:'cur',view:'week',ed:null,msg:'',err:'',timer:0};
+const TTD=['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'];
+const TTK={group:['جروب','#2563eb'],private:['برايفت','#7c3aed'],free:['متاح','#16a34a'],busy:['مشغول (حاجة تانية)','#dc2626'],break:['استراحة','#d97706'],off:['خارج الشغل','#64748b']};
+const ttHM=m=>{m=((m%1440)+1440)%1440;const h=Math.floor(m/60),mm=m%60,ap=h<12?'AM':'PM',h12=h%12||12;return h12+(mm?':'+String(mm).padStart(2,'0'):'')+' '+ap};
+const ttEnd=m=>m>=1440?'12 AM':ttHM(m);
+function ttStat(b){if(b.k==='free')return{st:'free',lbl:'متاح'};
+  if(b.k==='group'){const n=Math.min(2,+b.n||0);return n>=2?{st:'busy',lbl:'مشغول'}:{st:'free',lbl:'جروب · '+(2-n===2?'مكانين فاضيين':'مكان فاضي')}}
+  if(b.k==='private')return b.occ?{st:'busy',lbl:'مشغول'}:{st:'free',lbl:'برايفت · متاح'};
+  if(b.k==='break')return{st:'break',lbl:'استراحة'};if(b.k==='off')return{st:'off',lbl:'خارج الشغل'};return{st:'busy',lbl:'مشغول'}}
+const TTC={free:['#16a34a','#dcfce7','#14532d'],busy:['#dc2626','#fee2e2','#7f1d1d'],break:['#d97706','#fef3c7','#78350f'],off:['#64748b','#e2e8f0','#334155']};
+const ttDay=d=>(TT.week&&TT.week.days&&TT.week.days[d])||[];
+function ttSet(d,list){TT.week=TT.week||{};TT.week.days=TT.week.days||{};TT.week.days[d]=list.sort((a,b)=>a.s-b.s)}
+/* put a block over [s,e): whatever was there in that range is replaced */
+function ttPut(d,b){const out=[];ttDay(d).forEach(x=>{if(x.e<=b.s||x.s>=b.e){out.push(x);return}if(x.s<b.s)out.push({...x,e:b.s});if(x.e>b.e)out.push({...x,s:b.e})});out.push(b);ttSet(d,out)}
+function ttCuts(d){/* what the day looks like in the end: gaps count as not working */
+  const l=ttDay(d).slice().sort((a,b)=>a.s-b.s),r=[];let t=0;
+  l.forEach(b=>{if(b.s>t)r.push({s:t,e:b.s,k:'off'});r.push(b);t=Math.max(t,b.e)});if(t<1440)r.push({s:t,e:1440,k:'off'});
+  const m=[];r.forEach(b=>{const x=ttStat(b),p=m[m.length-1];if(p&&p.st===x.st&&p.lbl===x.lbl&&p.e===b.s)p.e=b.e;else m.push({s:b.s,e:b.e,st:x.st,lbl:x.lbl})});return m}
+async function ttInit(){TT.msg='';TT.err='';TT.ed=null;ttPaint();try{const r=await getJ('trainer_timeline?id=eq.1&select=week');TT.week=(r[0]&&r[0].week)||{};if(!TT.week.days)TT.week.days={}}catch(e){TT.err=e.message}ttPaint()}
+function ttSave(){clearTimeout(TT.timer);TT.msg='بيتحفظ…';TT.timer=setTimeout(async()=>{try{await write('trainer_timeline?id=eq.1','PATCH',{week:TT.week,updated_at:new Date().toISOString()});TT.msg='اتحفظ ✓'}catch(e){TT.msg='❌ '+e.message}if(page==='tt')ttPaint(true)},500)}
+const ttOpts=(v,end)=>{let o='';for(let m=end?30:0;m<=(end?1440:1410);m+=30)o+='<option value="'+m+'"'+(m===v?' selected':'')+'>'+(end?ttEnd(m):ttHM(m))+'</option>';return o};
+function ttEditor(){
+  const d=TT.day,H=44,list=ttDay(d);
+  let rows='';for(let h=0;h<24;h++)rows+='<div class="ttr" style="top:'+h*H+'px;height:'+H+'px" data-tth="'+h+'"><span>'+ttHM(h*60)+'</span></div>';
+  const blocks=list.map((b,i)=>{const x=ttStat(b),c=TTC[x.st],nm=TTK[b.k][0];return'<button type="button" class="ttb" data-ttb="'+i+'" style="top:'+(b.s/60*H)+'px;height:'+Math.max(18,(b.e-b.s)/60*H-2)+'px;background:'+c[1]+';border-color:'+c[0]+';color:'+c[2]+'"><b>'+nm+'</b> <span dir="ltr">'+ttHM(b.s)+' – '+ttEnd(b.e)+'</span>'+(b.k==='group'?' · '+Math.min(2,+b.n||0)+'/2':b.k==='private'?(b.occ?' · محجوز':' · فاضي'):'')+(b.note?' · '+esc(b.note):'')+'</button>'}).join('');
+  const eb=TT.ed!=null&&list[TT.ed]?list[TT.ed]:null,fb=eb||TT.form||{s:600,e:660,k:'free',n:0,occ:false};
+  const form='<div class="card"><h4>'+(eb?'تعديل البلوك':'إضافة / ضبط فترة')+' · '+TTD[d]+'</h4><label class="hint">النوع</label><select class="in" data-ttf="k">'+Object.keys(TTK).map(k=>'<option value="'+k+'"'+(fb.k===k?' selected':'')+'>'+TTK[k][0]+'</option>').join('')+'</select><label class="hint">من</label><select class="in" data-ttf="s">'+ttOpts(fb.s)+'</select><label class="hint">إلى</label><select class="in" data-ttf="e">'+ttOpts(fb.e,1)+'</select><div data-ttg="group"'+(fb.k==='group'?'':' hidden')+'><label class="hint">عدد الطلبة في الجروب دلوقتي (الحد الأقصى 2)</label><select class="in" data-ttf="n">'+[0,1,2].map(n=>'<option'+((+fb.n||0)===n?' selected':'')+'>'+n+'</option>').join('')+'</select></div><div data-ttg="private"'+(fb.k==='private'?'':' hidden')+'><label class="hint" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" data-ttf="occ"'+(fb.occ?' checked':'')+'> محجوزة (فيها طالب)</label></div><label class="hint">ملاحظة (اختياري، ما بتظهرش في المعاينة)</label><input class="in" dir="auto" data-ttf="note" value="'+esc(fb.note||'')+'"><div class="row"><button class="btn ac" data-ttsave>'+(eb?'حفظ التعديل':'طبّق على الفترة')+'</button>'+(eb?'<button class="btn ghost" data-ttdel>مسح البلوك</button><button class="btn ghost" data-ttcancel>إلغاء</button>':'')+'</div><p class="hint">الفترة اللي بتختارها بتحلّ محل أي حاجة كانت فيها. مثال: من 10 AM لـ 9 PM نوع "متاح" يعني كل اليوم ده متاح.</p></div>';
+  const copy='<div class="card"><h4>انسخ '+TTD[d]+' لأيام تانية</h4><div class="ttcp">'+TTD.map((n,i)=>i===d?'':'<label><input type="checkbox" data-ttcp="'+i+'"> '+n+'</label>').join('')+'</div><div class="row"><button class="btn ac" data-ttcopy>انسخ</button><button class="btn ghost" data-ttclear>امسح اليوم ده</button></div></div>';
+  return'<div class="seg ttdays">'+TTD.map((n,i)=>'<button type="button" data-ttd="'+i+'"'+(i===d?' class="on"':'')+'>'+n+'</button>').join('')+'</div><div class="ttcol" style="height:'+24*H+'px">'+rows+'<div class="ttbl">'+blocks+'</div></div>'+form+copy;
+}
+function ttDayRow(d,small){
+  const cuts=ttCuts(d),from=Math.min(...cuts.filter(c=>c.st!=='off').map(c=>c.s),1440),to=Math.max(...cuts.filter(c=>c.st!=='off').map(c=>c.e),0);
+  if(from>=to)return'<div class="ttd"><b>'+TTD[d]+'</b><div class="tto">مفيش شغل</div></div>';
+  const span=to-from,bar=cuts.filter(c=>c.e>from&&c.s<to).map(c=>{const s=Math.max(c.s,from),e=Math.min(c.e,to);return'<i style="width:'+((e-s)/span*100)+'%;background:'+TTC[c.st][0]+'"></i>'}).join('');
+  const line=cuts.filter(c=>c.e>from&&c.s<to).map(c=>{const s=Math.max(c.s,from),e=Math.min(c.e,to),k=TTC[c.st];return'<div class="ttl" style="background:'+k[1]+';color:'+k[2]+';border-inline-start:4px solid '+k[0]+'"><span dir="ltr">'+ttHM(s)+' – '+ttEnd(e)+'</span><b>'+c.lbl+'</b></div>'}).join('');
+  return'<div class="ttd"><b>'+TTD[d]+'</b><div class="ttbar">'+bar+'</div>'+line+'</div>';
+}
+function ttPreview(){
+  const leg=['free','busy','break','off'].map(k=>'<span><i style="background:'+TTC[k][0]+'"></i>'+{free:'متاح',busy:'مشغول',break:'استراحة',off:'خارج الشغل'}[k]+'</span>').join('');
+  const now=new Date(Date.now()+2*3600e3),dow=(now.getUTCDay()+1)%7,start=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()-dow));
+  const fmt=d=>d.getUTCDate()+' '+['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][d.getUTCMonth()];
+  const weeks=TT.view==='month'?4:1;let h='';
+  for(let w=0;w<weeks;w++){const a=new Date(start.getTime()+w*7*864e5),b=new Date(a.getTime()+6*864e5);h+='<div class="ttw"><h3>مواعيد المدرب'+(weeks>1?' · الأسبوع '+(w+1):'')+'</h3><div class="hint">'+fmt(a)+' – '+fmt(b)+'</div>'+TTD.map((_,d)=>ttDayRow(d)).join('')+'<div class="ttlg">'+leg+'</div></div>'}
+  return'<div class="seg"><button type="button" data-ttv="week"'+(TT.view==='week'?' class="on"':'')+'>أسبوع</button><button type="button" data-ttv="month"'+(TT.view==='month'?' class="on"':'')+'>شهر</button></div><p class="hint">المحجوز بيظهر "مشغول" بس من غير ما نقول مين. صوّر الشاشة وابعتها.</p>'+h;
+}
+function ttPaint(keep){
+  const e=$('tt_ui');if(!e||page!=='tt')return;
+  if(TT.err){e.innerHTML='<div class="wrap"><div class="pcard">❌ '+esc(TT.err)+'<br><button class="btn ghost" data-ttretry>حاول تاني</button></div></div>';return}
+  const sy=keep?($('lbody')||{}).scrollTop:0;
+  e.innerHTML='<style>.ttr{position:absolute;inset-inline:0;border-top:1px solid var(--gbd);font-size:11px;color:var(--ink2)}.ttr span{position:absolute;inset-inline-start:0;top:2px;width:58px;text-align:center}.ttcol{position:relative;margin:12px 0;border-radius:14px;background:var(--gbg)}.ttbl{position:absolute;inset:0 0 0 64px}[dir=rtl] .ttbl,html[dir=rtl] .ttbl{inset:0 64px 0 0}.ttb{position:absolute;inset-inline:2px;border:1px solid;border-radius:8px;padding:2px 8px;font-size:12px;text-align:start;overflow:hidden;cursor:pointer}.ttdays{overflow-x:auto}.ttdays button{flex:1 0 auto;padding:0 10px}.ttcp{display:flex;flex-wrap:wrap;gap:10px 16px;margin:8px 0}.ttw{background:#fff;color:#0f172a;border-radius:18px;padding:16px;margin:12px 0}.ttw h3{margin:0}.ttd{margin:12px 0}.ttbar{display:flex;height:10px;border-radius:99px;overflow:hidden;margin:6px 0}.ttbar i{display:block;height:100%}.ttl{display:flex;justify-content:space-between;gap:8px;padding:5px 10px;border-radius:8px;margin:3px 0;font-size:13px}.tto{font-size:13px;opacity:.6}.ttlg{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px;font-size:12px}.ttlg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:5px}</style><div class="wrap"><div class="seg"><button type="button" data-ttt="cur"'+(TT.tab==='cur'?' class="on"':'')+'>Current</button><button type="button" data-ttt="pre"'+(TT.tab==='pre'?' class="on"':'')+'>Preview</button></div>'+(TT.msg?'<p class="hint" role="status">'+esc(TT.msg)+'</p>':'')+(TT.week?(TT.tab==='cur'?ttEditor():ttPreview()):'<div class="pcard">جاري التحميل…</div>')+'</div>';
+  if(sy&&$('lbody'))$('lbody').scrollTop=sy;
+}
+function ttForm(){const g=k=>{const i=document.querySelector('#tt_ui [data-ttf="'+k+'"]');return i};const k=g('k').value;return{k,s:+g('s').value,e:+g('e').value,n:k==='group'?+g('n').value:0,occ:k==='private'&&g('occ').checked,note:g('note').value.trim()||undefined}}
+function ttClick(e){
+  const g=k=>e.target.closest('['+k+']');let t;
+  if(g('data-ttretry')){ttInit();return}
+  if(t=g('data-ttt')){TT.tab=t.dataset.ttt;ttPaint();return}
+  if(t=g('data-ttv')){TT.view=t.dataset.ttv;ttPaint();return}
+  if(t=g('data-ttd')){TT.day=+t.dataset.ttd;TT.ed=null;TT.form=null;ttPaint();return}
+  if(t=g('data-ttb')){TT.ed=+t.dataset.ttb;ttPaint();return}
+  if(g('data-ttcancel')){TT.ed=null;ttPaint();return}
+  if(t=g('data-tth')){const h=+t.dataset.tth;TT.ed=null;TT.form={s:h*60,e:Math.min(1440,h*60+60),k:'free',n:0,occ:false};ttPaint(true);return}
+  if(g('data-ttsave')){const b=ttForm();if(b.e<=b.s){TT.msg='❌ "إلى" لازم يبقى بعد "من"';ttPaint(true);return}
+    if(TT.ed!=null){const l=ttDay(TT.day).slice();l.splice(TT.ed,1);ttSet(TT.day,l);TT.ed=null}
+    ttPut(TT.day,b);TT.form=null;ttSave();ttPaint(true);return}
+  if(g('data-ttdel')){const l=ttDay(TT.day).slice();l.splice(TT.ed,1);ttSet(TT.day,l);TT.ed=null;ttSave();ttPaint(true);return}
+  if(g('data-ttclear')){ttSet(TT.day,[]);TT.ed=null;ttSave();ttPaint(true);return}
+  if(g('data-ttcopy')){const to=[...document.querySelectorAll('#tt_ui [data-ttcp]:checked')].map(i=>+i.dataset.ttcp);if(!to.length){TT.msg='اختار يوم أو أكتر الأول';ttPaint(true);return}
+    to.forEach(d=>ttSet(d,ttDay(TT.day).map(b=>({...b}))));TT.msg='اتنسخ ✓ ('+to.map(d=>TTD[d]).join('، ')+')';ttSave();ttPaint(true);return}
+}
+document.addEventListener('change',e=>{if(page==='tt'&&e.target.matches('[data-ttf="k"]')){const k=e.target.value;document.querySelectorAll('#tt_ui [data-ttg]').forEach(x=>x.hidden=x.dataset.ttg!==k)}});
 
 /* ===== Waves: Wave 0 = current trainees; Wave 1+ = intake from placement (accepted fill seats in order, the rest wait) ===== */
 const WV={tab:1,waves:[],reqs:[],msg:'',busy:0,err:'',ed:false,draft:{}};
@@ -1447,6 +1521,7 @@ $('lbody').onclick=e=>{
   if(page==='lib'){lbClick(e);return}
   if(page==='prof'){pfClick(e);return}
   if(page==='prot'){ptClick(e);return}
+  if(page==='tt'){ttClick(e);return}
   if(page==='wavs'){wsClick(e);return}
   if(page==='wav'){wvClick(e);return}
   if(page==='cal'){acClick(e);return}
