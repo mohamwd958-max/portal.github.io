@@ -958,8 +958,8 @@ function lbPaint(loading){
    +(gs.length?gs.map(o=>{const r=LB.rv.find(x=>x.n===o.n);
      return '<div class="card lbc" data-n="'+o.n+'"><h4><span>'+(o.pass&&o.pass.meta&&o.pass.meta.manual?'جلسة':'قطعة')+' #'+o.n+'</span><small>'+ibWhen(o.at)+'</small></h4>'
       +(o.pass?'<small>النص</small><textarea class="in" dir="auto" data-lbb="'+o.pass.id+'">'+esc(o.pass.body||'')+'</textarea><small>إجابة الطالب</small><textarea class="in" dir="auto" data-lba="'+o.pass.id+'">'+esc(o.pass.answer||'')+'</textarea><button class="btn ghost" data-lbsave="'+o.pass.id+'"'+(LB.busy?' disabled':'')+'>حفظ التعديل</button>':'')
-      +o.ph.map(x=>'<a href="'+esc(lbUrl(x.path))+'" target="_blank" rel="noopener"><img loading="lazy" alt="" src="'+esc(lbUrl(x.path))+'"></a>').join('')
-      +o.au.map(x=>'<audio controls preload="none" src="'+esc(lbUrl(x.path))+'"></audio>'+(x.answer?'<p class="hint" dir="auto">'+esc(x.answer)+'</p>':'')).join('')
+      +o.ph.map(x=>(x.hidden_at?'<small style="color:#ef4444">اتمسحت عند الطالب</small>':'')+'<a href="'+esc(lbUrl(x.path))+'" target="_blank" rel="noopener"><img loading="lazy" alt="" src="'+esc(lbUrl(x.path))+'"></a>').join('')
+      +o.au.map(x=>(x.hidden_at?'<small style="color:#ef4444">اتمسح عند الطالب</small>':'')+'<audio controls preload="none" src="'+esc(lbUrl(x.path))+'"></audio>'+(x.answer?'<p class="hint" dir="auto">'+esc(x.answer)+'</p>':'')).join('')
       +(o.n?('<div class="lbr"><b>التقييم</b><select class="in" data-lbs>'+Array.from({length:11},(_,i)=>'<option value="'+i+'"'+(r&&r.score===i?' selected':'')+'>'+i+' / 10</option>').join('')+'</select></div>'
       +'<textarea class="in" dir="auto" data-lbf maxlength="1500" placeholder="الحاجات اللي المفروض يركّز عليها">'+esc(r&&r.focus||'')+'</textarea>'
       +'<button class="btn ac" data-lbrate="'+o.n+'"'+(LB.busy?' disabled':'')+'>'+(r?'تحديث التقييم وإبلاغ الطالب':'إرسال التقييم للطالب')+'</button>'+(r?'<small> · آخر تقييم: '+ibWhen(r.updated_at)+'</small>':'')):'<small>صور من غير رقم قطعة — مفيش تقييم هنا.</small>')
