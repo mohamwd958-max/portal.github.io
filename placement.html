@@ -887,6 +887,8 @@ body.pol-open #swipe .stage>.scr:first-child,body.pol-open #trainer-path{display
 .sys-back li{margin-bottom:clamp(8px,1.4vh,12px)}
 .pay-num button{background:#fff;color:#000;border:1px solid #fff;font-weight:800}
 .wa-gap{margin:0 0 clamp(18px,3vh,26px)!important}
+.wave-pub{margin:0 0 12px;padding:8px 14px;border-radius:999px;font-weight:800;font-size:.9em;background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.4)}
+#wave-mine{font-weight:800}
 #wa-thanks h4{margin-bottom:clamp(16px,3vh,24px)}
 .wr-msg p{margin:0 0 clamp(14px,2.6vh,22px);line-height:1.95}
 .wr-msg p:last-child{margin-bottom:0}
@@ -1440,6 +1442,7 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
     </div>
     <div class="wa-thanks" id="wa-thanks" hidden>
       <h4>شكرًا ليك على وقتك</h4>
+      <p class="wa-gap" id="wave-mine" hidden></p>
       <p class="wa-gap">استلمنا بيانات الدفع وهي دلوقتي <b>قيد التحقق</b>.</p>
       <p>هتدخل على واتساب وهتلاقي ملخص جلستك مكتوب في مكان الكتابة. دوس إرسال عشان تبدأ محادثة مع المساعد الخاص بينا، ولو احتجت أي حاجة تقدر تسأله لحد ما نرد عليك.</p>
       <button type="button" id="wa-open" class="wa-primary"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 14.9L2 22l5.2-1.5A9.9 9.9 0 1 0 12.04 2zm0 1.8a8.1 8.1 0 1 1-4.3 15l-.3-.2-3 .9.9-2.9-.2-.3A8.1 8.1 0 0 1 12.04 3.8zM8.6 7.5c-.2 0-.5.1-.7.3-.3.3-1 1-1 2.3s1 2.7 1.1 2.9c.1.2 2 3.1 4.9 4.2 2.4.9 2.9.7 3.4.7.5-.1 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.4l-1.8-.9c-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.6.1-.3-.1-1.1-.4-2.1-1.3-.8-.7-1.3-1.5-1.4-1.8-.2-.3 0-.4.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.8-2c-.2-.5-.4-.4-.6-.4z"/></svg><span>افتح واتساب وابعت الرسالة</span></button>
@@ -1449,7 +1452,7 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
 
 <div id="pl-closed" hidden><div class="pc-box"><h2>باب التقديم مقفول دلوقتي</h2><p>في آخر أسبوع من كل شهر بنوقف استقبال الطلبات الجديدة، عشان نقدر نراجع طلبات اللي بعتوا فعلًا، لأن المراجعة بتاخد وقت.</p><p>تقدر تبعتلنا طلبك من أول أسبوع في الشهر الجاي. ولو اتقبلت، هتتحط على قائمة الانتظار (Wait list)، ولو حد من الطلبة مشي أو ما كمّلش ممكن تدخل مكانه.</p><p>ده مش مضمون، وما نعرفش الانتظار ممكن يطول لحد إمتى. لكن لو مكانك اتحجز في قائمة الانتظار، يبقى هتدخل في الدفعة (Batch) اللي اتحجزلك فيها، لأن كل قائمة انتظار مربوطة بدفعة معينة: يا إما دفعة بدأت فعلًا وتدخل مكان اللي مشي منها، يا إما دفعة لسه ما بدأتش وتدخل معاهم لما يجي وقتها.</p><p>وكل ما قدّمت بدري في الشهر، فرصتك في دفعة الشهر الجاي بتبقى أعلى.</p></div></div>
 <button type="button" id="pol-float" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><span>رجوع</span></button>
-<div id="pl-done" hidden><div><p>شكرًا لك على إتمام الخطوات. وصلتنا رسالة تأكيد إتمامها.</p><div class="pd-btns"><button type="button" id="pd-wa" class="wa-primary">يلّا نكمّل على واتساب</button><button type="button" id="pd-look">عايز أبُصّ بصّة كمان</button><button type="button" id="pd-terms">نزّل نسخة PDF من السياسات والشروط</button></div></div></div>
+<div id="pl-done" hidden><div><p class="wave-pub" id="wave-pub" hidden></p><p>شكرًا لك على إتمام الخطوات. وصلتنا رسالة تأكيد إتمامها.</p><div class="pd-btns"><button type="button" id="pd-wa" class="wa-primary">يلّا نكمّل على واتساب</button><button type="button" id="pd-look">عايز أبُصّ بصّة كمان</button><button type="button" id="pd-terms">نزّل نسخة PDF من السياسات والشروط</button></div></div></div>
 <a id="logo" href="landing.html" aria-label="الرئيسية - Home"></a>
 <a id="home-btn" href="landing.html" aria-label="الرئيسية - Home" title="الرئيسية - Home"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10.5 9-7.5 9 7.5"/><path d="M5 9v11a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9"/></svg></a>
 <button type="button" id="sec-top" aria-label="Top of section"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
@@ -2840,6 +2843,25 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
       '\nحالة الدفع: قيد التحقق ⏳\nرقم الطلب: #' + reqId +
       '\n\nفي انتظار تأكيدكم للتواصل معي واستكمال جلسة تحديد المستوى.';
   }
+
+  /* waves: public status + this phone's place in line */
+  var WAVE_MON = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  function waveDate(d) { if (!d) return ''; var x = String(d).split('-'); return +x[2] + ' ' + WAVE_MON[+x[1] - 1] + ' ' + x[0]; }
+  function rpcPub(fn, b) { return fetch(SB_URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(b || {}) }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
+  function waveLines() {
+    rpcPub('wave_status', { p_wave: 1 }).then(function (w) {
+      var el = document.getElementById('wave-pub'); if (!w || !w.id || !el) return;
+      el.textContent = w.name + (w.starts_on ? ' يبدأ ' + waveDate(w.starts_on) : '') + ' · المقاعد: ' + w.taken + ' من ' + w.seats + (w.waiting ? ' · قائمة الانتظار: ' + w.waiting : ''); el.hidden = false;
+    });
+    var ph = saved && saved.phone; if (!ph) { try { ph = (JSON.parse(localStorage.getItem('thabit_pl_sent') || '{}') || {}).phone; } catch (e) {} }
+    if (!ph) return;
+    rpcPub('my_placement', { p_phone: ph }).then(function (a) {
+      var r = a && a[0], el = document.getElementById('wave-mine'); if (!r || !r.position || !el) return;
+      el.textContent = r.position <= r.seats ? 'إنت رقم ' + r.position + ' في ' + r.wave + (r.starts_on ? ' (يبدأ ' + waveDate(r.starts_on) + ')' : '') + ' — لسه مبدئيًا لحد ما نأكد الدفع.'
+        : 'إنت رقم ' + (r.position - r.seats) + ' في قائمة الانتظار لـ ' + r.wave + '.'; el.hidden = false;
+    });
+  }
+  waveLines(); document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#wa-paid,#wa-open')) setTimeout(waveLines, 600); });
   var opened = false;
   document.getElementById('wa-open').addEventListener('click', sendWa);
   function sendWa() {
