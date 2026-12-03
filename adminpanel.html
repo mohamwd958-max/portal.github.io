@@ -978,7 +978,7 @@ function dwLoginBox(i){
   const wrap=x=>'<div style="margin-top:10px;padding:10px;border:1px solid var(--gbd);border-radius:12px"><b>بيانات الدخول</b>'+x+'</div>';
   if(!l)return wrap('<p class="hint" style="margin:6px 0">لسه ما اتعملش حساب للمتدرب ده.</p><input class="in" dir="ltr" id="dw_lu'+i+'" placeholder="username (من غير @thabit.com)"><div class="row"><button class="btn ac" data-dw="mklogin" data-i="'+i+'">اعمل الحساب</button></div>'+(DW.msg?'<p class="hint" role="alert">'+esc(DW.msg)+'</p>':''));
   const sh=DW.showpw[r.id];
-  return wrap('<div style="margin-top:6px">اسم المستخدم: <b dir="ltr">'+esc(l.username)+'</b></div>'+(l.password?'<div>الباسورد: <b dir="ltr">'+(sh?esc(l.password):'••••••••••')+'</b> <button class="btn ghost" data-dw="lgshow" data-i="'+i+'">'+(sh?'إخفاء':'إظهار')+'</button></div><div class="row"><button class="btn ac" data-dw="lgcopy" data-i="'+i+'">انسخ رسالة جاهزة للإرسال</button></div>':'<p class="hint" style="margin:6px 0">الباسورد القديم مش محفوظ بشكل مقروء (الحسابات القديمة بتخزّن نسخة مشفّرة بس). تقدر تعمل باسورد جديد وتبعته.</p><div class="row"><button class="btn ac" data-dw="lgreset" data-i="'+i+'">إنشاء باسورد جديد وإظهاره</button></div>')+(DW.msg?'<p class="hint" role="status">'+esc(DW.msg)+'</p>':''));
+  return wrap('<div style="margin-top:6px">اسم المستخدم: <b dir="ltr">'+esc(l.username)+'</b></div>'+(l.password?'<div>الباسورد: <b dir="ltr">'+(sh?esc(l.password):'••••••••••')+'</b> <button class="btn ghost" data-dw="lgshow" data-i="'+i+'">'+(sh?'إخفاء':'إظهار')+'</button> <button class="btn ghost" style="padding:2px 8px;font-size:11px" data-dw="lgreset" data-i="'+i+'" title="إنشاء باسورد جديد">🔄 Regenerate</button></div><div class="row"><button class="btn ac" data-dw="lgcopy" data-i="'+i+'">انسخ رسالة جاهزة للإرسال</button></div>':'<p class="hint" style="margin:6px 0">الباسورد القديم مش محفوظ بشكل مقروء (الحسابات القديمة بتخزّن نسخة مشفّرة بس). تقدر تعمل باسورد جديد وتبعته.</p><div class="row"><button class="btn ac" data-dw="lgreset" data-i="'+i+'">إنشاء باسورد جديد وإظهاره</button></div>')+(DW.msg?'<p class="hint" role="status">'+esc(DW.msg)+'</p>':''));
 }
 const dwMsgFor=(name,l)=>'أهلاً '+name+'،\nده حسابك على منصة ثابت:\nالرابط: https://mohamwd958-max.github.io/portal.github.io/\nاسم المستخدم: '+l.username+'\nالباسورد: '+l.password+'\nمن فضلك ما تشاركش الباسورد مع أي حد.';
 function dwClick(e){
@@ -1518,7 +1518,7 @@ function statPaint(){
   if(STS.err){b.innerHTML='<div class="pcard">❌ '+esc(STS.err)+'<br><button class="btn ghost" data-sretry="1" style="margin-top:12px">حاول تاني</button></div>';return}
   if(!STS.rows){b.innerHTML='<div class="pcard">جاري التحميل…</div>';return}
   const upd='<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>آخر تحديث للبيانات: <b dir="ltr">'+(STS.at?STS.at.toLocaleString('en-GB',{timeZone:'Africa/Cairo',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'—')+'</b>'+(STS.snaps&&STS.snaps.length?' · آخر لقطة: <b dir="ltr">'+esc(String(STS.snaps[STS.snaps.length-1].day||'').slice(0,10))+'</b>':'')+'</span><button class="btn ghost" data-sretry="1">تحديث</button></div>';
-  b.innerHTML=upd+(DB.tab==='gen'?statGeneral():statAll(STS.rows));
+  b.innerHTML=upd+(statAll(STS.rows)+statGeneral());
 }
 function ext(R,k){
   const a=R.filter(r=>r[k]>0),n=a.length,tot=a.reduce((s,r)=>s+r[k],0);
@@ -1576,8 +1576,9 @@ const DB={view:'list',open:null,prof:null,q:'',msg:'',busy:false};
 const rpcA=async(n,b)=>(await sb('rpc/'+n,{method:'POST',body:JSON.stringify(b||{})})).json();
 const attSeg=i=>{const t=ST[i][3];return '<div class="seg"><button data-dat="full" data-i="'+i+'" class="'+(t==='full'?'on':'')+'">Full-timer</button><button data-dat="part" data-i="'+i+'" class="'+(t==='part'?'on':'')+'">Part-timer</button></div>'};
 function dashReset(){DB.view='list';DB.open=null;DB.prof=null;DB.q='';DB.msg='';DB.tab=DB.tab||'all'}
-const dashSeg=()=>'<div class="seg utab">'+[['all','Overall'],['stu','Trainees'],['wv','Waves'],['gen','Storage · عام']].map(x=>'<button type="button" data-dtab="'+x[0]+'"'+(DB.tab===x[0]?' class="on"':'')+'>'+x[1]+'</button>').join('')+'</div>';
-const dashView=()=>'<div class="wrap">'+dashSeg()+(DB.tab==='wv'?'<div id="dw_ui">'+dwHtml()+'</div>':DB.tab==='stu'?dwNewHtml()+'<input class="in" id="dq" placeholder="Search · بحث" dir="auto" value="'+esc(DB.q)+'"><p id="dmsg" class="hint" role="status"></p><div id="dlist">'+dashList()+'</div>':'<div id="st_body"></div>')+'</div>';
+const dashSeg=()=>'<div class="seg utab" style="gap:10px">'+[['all','Overall'],['stu','Employees'],['wv','Waves']].map(x=>'<button type="button" data-dtab="'+x[0]+'"'+(DB.tab===x[0]?' class="on"':'')+'>'+x[1]+'</button>').join('')+'</div>';
+const dashSub=()=>'<div class="seg utab" style="gap:10px;margin-top:10px">'+[['t','Trainees'],['r','Trainers']].map(x=>'<button type="button" data-dsub="'+x[0]+'"'+((DB.sub||'t')===x[0]?' class="on"':'')+'>'+x[1]+'</button>').join('')+'</div>';
+const dashView=()=>'<div class="wrap">'+dashSeg()+(DB.tab==='stu'?dashSub():'')+(DB.tab==='wv'?'<div id="dw_ui">'+dwHtml()+'</div>':DB.tab==='stu'&&DB.sub==='r'?'<p class="hint" style="margin-top:14px">قسم المدرّبين لسه تحت التجهيز.</p>':DB.tab==='stu'?dwNewHtml()+'<input class="in" id="dq" placeholder="Search · بحث" dir="auto" value="'+esc(DB.q)+'"><p id="dmsg" class="hint" role="status"></p><div id="dlist">'+dashList()+'</div>':'<div id="st_body"></div>')+'</div>';
 function dashRow(s,i){
   let h='<button class="st" data-di="'+i+'"><span class="av">'+esc(s[0].trim().charAt(0).toUpperCase())+'</span><span dir="auto">'+esc(s[0])+'</span>'+dwBadge(s[2])+'<i class="td" style="background:'+FL[s[3]||'all'][1]+'"></i></button>';
   if(DB.open===i)h+='<div class="card" style="margin:4px 0 10px;padding:10px">'+attSeg(i)+dwLoginBox(i)
@@ -1693,6 +1694,7 @@ $('lbody').onclick=e=>{
     const dr=e.target.closest('[data-di]');if(dr){const k=+dr.dataset.di;DB.open=DB.open===k?null:k;DB.msg='';dashPaint();return}
   }
   if(page==='dash'){
+    const sb2=e.target.closest('[data-dsub]');if(sb2){DB.sub=sb2.dataset.dsub;$('lbody').innerHTML=dashView();return}
     const t=e.target.closest('[data-dtab]');if(t){DB.tab=t.dataset.dtab;DB.view='list';DB.msg='';$('lbody').innerHTML=dashView();statPaint();if(DB.tab==='wv')dwInit();return}
     if(e.target.closest('[data-sretry]')){statInit();return}
   }
