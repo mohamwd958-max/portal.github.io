@@ -265,6 +265,8 @@ async function goIfExists(url) {
 }
 
 async function resumeSession() {
+    /* the admin's "View page" tab (and the member app itself) must never be bounced to the admin panel */
+    try { if (window.__thViewMode || sessionStorage.getItem('thVWtok') || /(^|\/)home\.html$/.test(location.pathname)) return; } catch (e) {}
     try {
         /* loop guard: if the page we jump to sends us straight back here (3 times in 15 s), stop jumping and show the login */
         let hops = []; const now = Date.now();
