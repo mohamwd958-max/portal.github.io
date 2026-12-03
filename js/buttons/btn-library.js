@@ -120,7 +120,7 @@ const libHide = id => { const h = libHidden(); if (!h.includes(String(id))) h.pu
 let LM = null;
 async function libMsgLoad() {
     if (LM && LM.ok && Date.now() - LM.t < 15000) return LM;
-    const out = { photos: [], links: [], t: Date.now(), ok: false }, tk = localStorage.getItem('thabit_trainee_token');
+    const out = { photos: [], links: [], files: [], t: Date.now(), ok: false }, tk = localStorage.getItem('thabit_trainee_token');
     if (!tk) return out;
     const call = (fn, body) => fetch(REPORT_SUPABASE_URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: sbHeaders(), body: JSON.stringify(body) }).then(r => r.json()).catch(() => null);
     const [r, mk] = await Promise.all([call('trainee_msg_list', { p_token: tk, p_after: 0 }), call('trainee_msg_marks_list', { p_token: tk })]);
@@ -130,10 +130,11 @@ async function libMsgLoad() {
       if (gone.has(String(m.id))) return;
       const at = Date.parse(m.created_at) || 0;
       if (m.kind === 'image' && m.url) out.photos.push({ id: String(m.id), url: m.url, at });
+      else if (m.kind === 'file' && m.url) out.files.push({ id: String(m.id), url: m.url, name: m.body || '', at, pdf: /\.pdf(\?|$)/i.test(m.body || '') || /\.pdf(\?|$)/i.test(m.url) || /^pdf$/i.test(m.body || '') });
       else if (m.kind === 'link' && /^https?:\/\//i.test(m.body || '')) out.links.push({ id: m.id + '#0', url: m.body, at });
       else if ((!m.kind || m.kind === 'text') && m.body) (m.body.match(/https?:\/\/[^\s<>"']+/gi) || []).forEach((u, i) => out.links.push({ id: m.id + '#' + (i + 1), url: u.replace(/[.,;:!?)\]]+$/, ''), at }));
     });
-    out.photos.sort((x, y) => y.at - x.at); out.links.sort((x, y) => y.at - x.at); out.ok = true;
+    out.files.sort((x, y) => y.at - x.at); out.photos.sort((x, y) => y.at - x.at); out.links.sort((x, y) => y.at - x.at); out.ok = true;
     return (LM = out);
   }
 const libDay = at => new Date(at).toLocaleDateString(thx.L === 'ar' ? 'ar-EG' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -145,7 +146,7 @@ function renderLib(b) {
     const sw = (items, on) => '<div class="lsw">' + items.map(x => '<button type="button"' + (x[0] === on ? ' class="on"' : '') + ' data-a="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>';
     b.innerHTML = '<div class="pcard dpc dlib"><div class="lpages">' +
       '<section class="lpg lpp lph">' + sw([['task', T.tabPhTask], ['msg', T.tabPhMsg]], 'task') + '<div class="lpb"></div></section>' +
-      '<section class="lpg lpa">' + sw([['task', T.tabTask], ['later', T.tabLater]], 'task') + '<div class="lab"></div></section>' +
+      '<section class="lpg lpa">' + sw([['pdf', 'PDFs'], ['other', 'Others']], 'pdf') + '<div class="lab"></div></section>' +
       '<section class="lpg"><div class="lppb"></div></section>' +
       '<section class="lpg lpl"><div class="lpb"></div></section></div></div>';
     const pg = libPages();
@@ -189,30 +190,24 @@ function renderLib(b) {
     ph.querySelector('.lsw').addEventListener('click', e => { const x = e.target.closest('button'); if (x) showPh(x.dataset.a); });
     b.querySelector('.dlib').addEventListener('click', e => {
       const x = e.target.closest('.ltx');
-      if (x) { const t = x.closest('[data-id]'); if (t) { libHide(t.dataset.id); drawMsgPh(); drawLinks(); } return; }
+      if (x) { const t = x.closest('[data-id]'); if (t) { libHide(t.dataset.id); drawMsgPh(); drawLinks(); const pa2 = b.querySelector('.lpa'), on2 = pa2 && pa2.querySelector('.lsw button.on'); if (pa2 && pa2._show && on2) pa2._show(on2.dataset.a); } return; }
       const im = e.target.closest('.ltile img'); if (im) window.open(im.src, '_blank', 'noopener');
     });
     showPh('task'); drawLinks(); drawPass();
-    libMsgLoad().then(() => { drawLinks(); drawMsgPh(); });
-    libSync().then(() => { drawTaskPh(); drawPass(); const on = b.querySelector('.lpa .lsw button.on'); if (on && on.dataset.a === 'task' && b.querySelector('.lpa')._show) b.querySelector('.lpa')._show('task'); });
-    /* audio: task recordings (the mirror room) | a second part that comes later. Voice messages stay in the messenger only. */
+    libMsgLoad().then(() => { drawLinks(); drawMsgPh(); const on = b.querySelector('.lpa .lsw button.on'); if (on && b.querySelector('.lpa')._show) b.querySelector('.lpa')._show(on.dataset.a); });
+    libSync().then(() => { drawTaskPh(); drawPass(); });
+    /* PDFs | Others: every file sent or received in the messenger lands here, a shared place to take from later */
     const pa = b.querySelector('.lpa');
     if (pa) {
       const lab = pa.querySelector('.lab');
-      const show = async k => {
+      const show = k => {
         pa.querySelectorAll('.lsw button').forEach(x => x.classList.toggle('on', x.dataset.a === k));
-        if (k === 'later') { lab.innerHTML = empty(T.laterMsg); return; }
-        lab.innerHTML = '';
-        let loc = []; try { loc = (await thx.MOD.mirror.mirDb.all(thx.MOD.mirror.uKey())).filter(x => x.state === 'done'); } catch (e) { }
-        if (!lab.isConnected || !pa.querySelector('.lsw button.on[data-a="task"]')) return;
-        const g = {}; DB.items.filter(x => x.kind === 'audio' && x.path).sort((x, y) => (x.meta && x.meta.part || 0) - (y.meta && y.meta.part || 0)).forEach(x => { (g[x.n] = g[x.n] || { n: x.n, urls: [], text: '' }).urls.push(pubUrl(x.path)); if (x.answer) g[x.n].text = x.answer; });
-        const all = Object.values(g).map(x => ({ n: x.n, html: x.urls.map(u => '<audio controls preload="none" src="' + thx.esc(u) + '"></audio>').join(''), text: x.text }))
-          .concat(loc.filter(x => !g[x.n]).map(x => ({ n: x.n, html: libAud(x), text: x.text }))).sort((x, y) => y.n - x.n);
-        lab.innerHTML = all.length ? '<div class="lcol">' + all.map(x => '<div class="lpc"><b>' + T.sessN + ' #' + x.n + '</b>' + x.html + (x.text ? '<p class="la">' + thx.esc(x.text) + '</p>' : '') + rvHtml(x.n) + '</div>').join('') + '</div>' : empty(T.taskEmpty);
+        const hid = libHidden(), items = ((LM && LM.files) || []).filter(x => !hid.includes('f' + x.id) && (k === 'pdf' ? x.pdf : !x.pdf));
+        lab.innerHTML = items.length ? '<div class="lcol">' + libByDay(items).map(g => '<div class="lday">' + thx.esc(g.d) + '</div>' + g.a.map(x => '<div class="lpc lk" data-id="f' + thx.esc(x.id) + '"><a href="' + thx.esc(x.url) + '" target="_blank" rel="noopener noreferrer">' + (x.pdf ? '📄 ' : '📎 ') + thx.esc(x.name || (x.pdf ? 'PDF' : 'File')) + '</a><button type="button" class="ltx" aria-label="Remove">✕</button></div>').join('')).join('') + '</div>' : empty(k === 'pdf' ? 'مفيش PDFs لسه. أي PDF يتبعت أو يوصلك في الرسايل بيتحفظ هنا.' : 'مفيش ملفات تانية لسه.');
       };
       pa._show = show;
       pa.querySelector('.lsw').addEventListener('click', e => { const x = e.target.closest('button'); if (x) show(x.dataset.a); });
-      show('task');
+      show('pdf');
     }
     /* photos: spread two fingers = bigger pictures (fewer per row), pinch = smaller pictures, more side by side (Ctrl + wheel on a computer) */
     {
