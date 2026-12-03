@@ -138,6 +138,8 @@ async function libMsgLoad() {
     return (LM = out);
   }
 const libDay = at => new Date(at).toLocaleDateString(thx.L === 'ar' ? 'ar-EG' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const libTm = at => { try { return new Date(at).toLocaleTimeString(thx.L === 'ar' ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo' }); } catch (e) { return ''; } };
+const libTmB = at => '<small style="display:block;opacity:.65;font-size:11px;margin-top:2px">' + libTm(at) + '</small>';
 const libByDay = items => { const g = []; items.forEach(x => { const d = libDay(x.at), l = g[g.length - 1]; if (l && l.d === d) l.a.push(x); else g.push({ d, a: [x] }); }); return g; };
 function renderLib(b) {
     libUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (e) { } }); libUrls = [];
@@ -160,12 +162,12 @@ function renderLib(b) {
     const drawMsgPh = () => {
       if (phK !== 'msg' || !phB.isConnected) return;
       const hid = libHidden(), items = ((LM && LM.photos) || []).filter(p => !hid.includes(p.id));
-      phB.innerHTML = items.length ? libByDay(items).map(g => '<div class="lday">' + thx.esc(g.d) + '</div><div class="dgrid" style="--cols:' + libCols + '">' + g.a.map(p => '<div class="ltile" data-id="' + thx.esc(p.id) + '"><img alt="" draggable="false" loading="lazy" src="' + thx.esc(p.url) + '"><button type="button" class="ltx" aria-label="' + T.libDel + '">✕</button></div>').join('') + '</div>').join('') : empty(T.phMsgEmpty);
+      phB.innerHTML = items.length ? libByDay(items).map(g => '<div class="lday">' + thx.esc(g.d) + '</div><div class="dgrid" style="--cols:' + libCols + '">' + g.a.map(p => '<div class="ltile" data-id="' + thx.esc(p.id) + '" title="' + thx.esc(libDay(p.at) + ' · ' + libTm(p.at)) + '"><span style="position:absolute;left:4px;bottom:4px;z-index:2;font:700 10px Inter,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:1px 5px;border-radius:6px;pointer-events:none">' + libTm(p.at) + '</span><img alt="" draggable="false" loading="lazy" src="' + thx.esc(p.url) + '"><button type="button" class="ltx" aria-label="' + T.libDel + '">✕</button></div>').join('') + '</div>').join('') : empty(T.phMsgEmpty);
     };
     const drawLinks = () => {
       if (!lkB.isConnected) return;
       const hid = libHidden(), items = ((LM && LM.links) || []).filter(x => !hid.includes(x.id));
-      lkB.innerHTML = items.length ? '<div class="lcol">' + libByDay(items).map(g => '<div class="lday">' + thx.esc(g.d) + '</div>' + g.a.map(x => '<div class="lpc lk" data-id="' + thx.esc(x.id) + '"><a href="' + thx.esc(x.url) + '" target="_blank" rel="noopener noreferrer">' + thx.esc(x.url) + '</a><button type="button" class="ltx" aria-label="' + T.libDel + '">✕</button></div>').join('')).join('') + '</div>' : empty(T.linkEmpty);
+      lkB.innerHTML = items.length ? '<div class="lcol">' + libByDay(items).map(g => '<div class="lday">' + thx.esc(g.d) + '</div>' + g.a.map(x => '<div class="lpc lk" data-id="' + thx.esc(x.id) + '"><a href="' + thx.esc(x.url) + '" target="_blank" rel="noopener noreferrer">' + thx.esc(x.url) + '</a>' + libTmB(x.at) + '<button type="button" class="ltx" aria-label="' + T.libDel + '">✕</button></div>').join('')).join('') + '</div>' : empty(T.linkEmpty);
     };
     const taskPh = () => DB.items.filter(x => x.kind === 'photo' && x.source === 'dictation' && x.path).map(x => ({ src: pubUrl(x.path), s: x.meta && x.meta.s, n: x.n }))
       .concat(localPhotos().map(p => ({ src: p.d, s: p.s, n: p.n })));
@@ -203,7 +205,7 @@ function renderLib(b) {
       const show = k => {
         pa.querySelectorAll('.lsw button').forEach(x => x.classList.toggle('on', x.dataset.a === k));
         const hid = libHidden(), items = ((LM && LM.files) || []).filter(x => !hid.includes('f' + x.id) && (k === 'pdf' ? x.pdf : !x.pdf));
-        lab.innerHTML = items.length ? '<div class="lcol">' + libByDay(items).map(g => '<div class="lday">' + thx.esc(g.d) + '</div>' + g.a.map(x => '<div class="lpc lk" data-id="f' + thx.esc(x.id) + '"><a href="' + thx.esc(x.url) + '" target="_blank" rel="noopener noreferrer">' + (x.pdf ? '📄 ' : '📎 ') + thx.esc(x.name || (x.pdf ? 'PDF' : 'File')) + '</a><button type="button" class="ltx" aria-label="Remove">✕</button></div>').join('')).join('') + '</div>' : empty(k === 'pdf' ? 'مفيش PDFs لسه. أي PDF يتبعت أو يوصلك في الرسايل بيتحفظ هنا.' : 'مفيش ملفات تانية لسه.');
+        lab.innerHTML = items.length ? '<div class="lcol">' + libByDay(items).map(g => '<div class="lday">' + thx.esc(g.d) + '</div>' + g.a.map(x => '<div class="lpc lk" data-id="f' + thx.esc(x.id) + '"><a href="' + thx.esc(x.url) + '" target="_blank" rel="noopener noreferrer">' + (x.pdf ? '📄 ' : '📎 ') + thx.esc(x.name || (x.pdf ? 'PDF' : 'File')) + '</a>' + libTmB(x.at) + '<button type="button" class="ltx" aria-label="Remove">✕</button></div>').join('')).join('') + '</div>' : empty(k === 'pdf' ? 'مفيش PDFs لسه. أي PDF يتبعت أو يوصلك في الرسايل بيتحفظ هنا.' : 'مفيش ملفات تانية لسه.');
       };
       pa._show = show;
       pa.querySelector('.lsw').addEventListener('click', e => { const x = e.target.closest('button'); if (x) show(x.dataset.a); });

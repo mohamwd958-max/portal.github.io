@@ -363,7 +363,7 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
   const mkSend = (kind, id, emoji, text) => { if (VIEW) return; const a = { p_token: tok(), p_message_id: String(id), p_kind: kind, p_emoji: emoji || null }; if (kind === 'edit') a.p_text = String(text || '').slice(0, 4000); rpc('trainee_msg_mark', a).catch(() => null); };
   /* the database is the master copy: deletions and the trainer's reactions come from there; nothing is ever erased from it */
   async function mkPull() {
-    if (VIEW || !tok() || Date.now() < (M.mkOff || 0) || Date.now() - (M.mkAt || 0) < 2900) return; M.mkAt = Date.now();
+    if (!tok() || Date.now() < (M.mkOff || 0) || Date.now() - (M.mkAt || 0) < 2900) return; M.mkAt = Date.now();
     const who = tok(), r = await rpc('trainee_msg_marks_list', { p_token: who }).catch(() => null);
     if (tok() !== who) return;
     if (!(r && r.ok && Array.isArray(r.marks))) { M.mkOff = Date.now() + 60000; return; }
@@ -504,7 +504,7 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
   }
   function mBubble(m) {
     const b = document.createElement('div'), mine = m.sender !== 'trainer', t = MXT(), mk0 = mkOf(m.id);
-    if (mk0.all || mk0.me) {
+    if ((mk0.all || mk0.me) && !VIEW) {
       b.className = 'mgr-b del' + (mine ? '' : ' in'); b.dataset.id = m.id;
       const tx0 = document.createElement('div'); tx0.className = 'mgr-t'; tx0.dir = 'auto'; tx0.innerHTML = '<i class="fa-solid fa-ban"></i> <span></span>'; tx0.lastChild.textContent = AX().del; b.appendChild(tx0);
       const mm0 = document.createElement('div'); mm0.className = 'mgr-m'; mm0.innerHTML = '<span></span>'; mm0.firstChild.textContent = mTime(m.created_at); b.appendChild(mm0);
@@ -526,6 +526,7 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
     const mm = document.createElement('div'); mm.className = 'mgr-m';
     mm.innerHTML = '<span></span>' + (mine ? mDots(m) : '');
     mm.firstChild.textContent = mTime(m.created_at) + (mk0.ed ? ' · ' + AX().edited : ''); b.appendChild(mm);
+    if (VIEW && (mk0.all || mk0.me)) { b.style.opacity = '.7'; b.style.outline = '1.5px dashed #ef4444'; const dx = document.createElement('div'); dx.style.cssText = 'font:700 11px Cairo,Inter,sans-serif;color:#ef4444;margin-top:3px'; dx.textContent = mk0.all ? '🗑 محذوفة (عند الجميع)' : '🗑 محذوفة (عند الطالب)'; b.appendChild(dx); }
     mAttach(b, m, mk0);
     if (m._st === 'fail') { b.style.cursor = 'pointer'; b.onclick = () => { m._st = 'pending'; m.created_at = new Date().toISOString(); mRender(); mPost(m); }; }   /* tap a red message = try again */
     return b;
@@ -563,7 +564,7 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
     if (A) return aCells();
     let prev = '', tm = '';
     if (last) { prev = last.kind === 'audio' ? MXT().voice : last.kind === 'image' ? MXT().photo : (last.body || ''); tm = mCellTime(last.created_at); }
-    if (last && (mkOf(last.id).all || mkOf(last.id).me)) prev = AX().del;
+    if (last && !VIEW && (mkOf(last.id).all || mkOf(last.id).me)) prev = AX().del;
     const dr = mDraft(); if (dr) { prev = dr.replace(/\s+/g, ' '); tm = ''; }
     el.cells.dir = (typeof lang === 'string' && lang === 'en') ? 'ltr' : 'rtl';
     el.cells.innerHTML = `<button type="button" class="mgr-cell${un ? ' unr' : ''}${M.view === 'chat' ? ' sel' : ''}" data-open>
