@@ -946,14 +946,15 @@ function dwHtml(){
   let h='<button class="btn ac" data-dw="addwave">+ Add wave</button>'+(DW.msg?'<p class="hint" role="status">'+esc(DW.msg)+'</p>':'');
   const panel=id=>{if(DW.addTo!==id)return'';const free=ST.map((s,i)=>[s,i]).filter(x=>dwOf(x[0][2])==null);
     return'<div class="card" style="margin:8px 0"><h4>اختار المتدربين</h4>'+(free.length?free.map(x=>'<label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="checkbox" data-dwc="'+x[1]+'"><span dir="auto">'+esc(x[0][0])+'</span></label>').join('')+'<input class="in" dir="auto" data-dwcm maxlength="300" placeholder="تعليق (اختياري)" style="margin:8px 0"><div class="row"><button class="btn ac" data-dw="addsel" data-w="'+id+'">إضافة المحدّدين</button><button class="btn ghost" data-dw="cancel">إلغاء</button></div>':'<p class="hint">كل المتدربين متوزّعين على waves بالفعل. شيل واحد من wave علشان تقدر تضيفه هنا.</p><button class="btn ghost" data-dw="cancel">قفل</button>')+'</div>'};
-  if(un.length)h+='<div class="tkg">بدون Wave ('+un.length+')</div><div class="card">'+un.map(x=>'<div dir="auto" style="padding:4px 0">'+esc(x[0][0])+'</div>').join('')+'</div>';
   const AL={add:'➕ اتضاف',remove:'➖ اتشال',create:'🆕 اتعمل وانضاف',rename:'✏️ تغيير اسم',note:'📝 ملاحظة'};
-  h+=DW.waves.map(w=>{const m=dwMembers(w.id),op=!!DW.open[w.id];
+  const act=DW.waves.slice().sort((a,b)=>b.id-a.id).find(w=>dwMembers(w.id).length);const PAL=['#2563eb','#7c3aed','#db2777','#d97706','#0d9488','#65a30d','#dc2626','#0891b2'];
+  h+=DW.waves.slice().sort((a,b)=>b.id-a.id).map(w=>{const m=dwMembers(w.id),op=!!DW.open[w.id],isA=act&&act.id===w.id,col=PAL[w.id%PAL.length];
     const lg=DW.logOn[w.id]?'<div class="card" style="margin:8px 0"><h4>Log · '+esc(w.name)+'</h4>'+(DW.log[w.id]?(DW.log[w.id].length?DW.log[w.id].map(l=>'<div style="padding:7px 0;border-top:1px solid var(--gbd)"><div dir="auto"><b>'+(AL[l.action]||l.action)+'</b> '+(l.trainee_name?esc(l.trainee_name):'')+'</div><small style="opacity:.7">'+ibWhen(l.at)+(l.before_n!=null&&l.after_n!=null&&l.action!=='note'&&l.action!=='rename'?' · كان '+l.before_n+' ← بقى '+l.after_n:'')+'</small>'+(l.comment?'<div dir="auto" class="hint" style="margin-top:3px">💬 '+esc(l.comment)+'</div>':'')+'</div>').join(''):'<p class="hint">مفيش حاجة اتسجلت لسه.</p>'):'<p class="hint">جاري التحميل…</p>')+'</div>':'';
-    return'<div class="card"><h4 style="display:flex;gap:8px;align-items:center;justify-content:space-between;cursor:pointer" data-dw="fold" data-w="'+w.id+'"><span dir="auto">'+(op?'▾ ':'▸ ')+esc(w.name)+' <small style="opacity:.6">('+m.length+')</small></span></h4>'
+    return'<div class="card" style="'+(isA?'border-inline-start:5px solid var(--ac,#16a34a)':'border-inline-start:5px solid '+col+';background:color-mix(in srgb,'+col+' 10%,var(--gbg));opacity:.82')+'"><h4 style="display:flex;gap:8px;align-items:center;justify-content:space-between;cursor:pointer" data-dw="fold" data-w="'+w.id+'"><span dir="auto">'+(op?'▾ ':'▸ ')+esc(w.name)+' <small style="opacity:.6">('+m.length+')</small></span></h4>'
      +(op?((DW.rename===w.id?'<div class="row"><input class="in" dir="auto" data-dwn value="'+esc(w.name)+'"><button class="btn ac" data-dw="rensave" data-w="'+w.id+'">حفظ</button></div>':'')
       +(m.length?m.map(x=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--gbd)"><span dir="auto">'+esc(x[0][0])+' <small style="opacity:.6">'+esc(GROUPS[x[0][1]]?GROUPS[x[0][1]][1].split(' · ')[0]:'')+'</small></span><button class="btn ghost" data-dw="rm" data-i="'+x[1]+'" title="شيل من الـwave">✕</button></div>').join(''):'<p class="hint">مفيش متدربين هنا لسه.</p>')
       +'<div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="btn ghost" data-dw="add" data-w="'+w.id+'">+ إضافة متدربين</button><button class="btn ghost" data-dw="ren" data-w="'+w.id+'">تعديل الاسم</button><button class="btn ghost" data-dw="note" data-w="'+w.id+'">+ ملاحظة</button><button class="btn '+(DW.logOn[w.id]?'ac':'ghost')+'" data-dw="log" data-w="'+w.id+'">Log</button></div>'+panel(w.id)+lg):'')+'</div>'}).join('');
+  if(un.length)h+='<div class="tkg">بدون Wave ('+un.length+')</div><div class="card">'+un.map(x=>'<div dir="auto" style="padding:4px 0">'+esc(x[0][0])+'</div>').join('')+'</div>';
   return h;
 }
 function dwNewInner(){
@@ -1496,7 +1497,7 @@ async function statInit(){
   STS.busy=true;STS.err='';STS.open=false;statPaint();
   try{
     const[a,b,c]=await Promise.all([rpc('admin_stats'),rpc('admin_stats_detail'),getJ('usage_snapshots?select=*&order=day.asc').catch(()=>[])]);
-    STS.snaps=Array.isArray(c)?c:[];
+    STS.snaps=Array.isArray(c)?c:[];STS.at=new Date();
     const dm=new Map((b.students||[]).map(x=>[x.id,x]));
     STS.rows=(a.students||[]).map(s=>{const d=dm.get(s.id)||{},o={id:s.id,name:String(s.name||'?')};
       o.msg=(+d.msg_text_bytes||0)+(+d.msg_media_bytes||0);o.vn=+d.vn_bytes||0;o.notes=+d.notes_bytes||0;o.up=+d.up_bytes||0;
@@ -1516,7 +1517,8 @@ function statPaint(){
   const b=$('st_body');if(!b)return;
   if(STS.err){b.innerHTML='<div class="pcard">❌ '+esc(STS.err)+'<br><button class="btn ghost" data-sretry="1" style="margin-top:12px">حاول تاني</button></div>';return}
   if(!STS.rows){b.innerHTML='<div class="pcard">جاري التحميل…</div>';return}
-  b.innerHTML=DB.tab==='gen'?statGeneral():statAll(STS.rows);
+  const upd='<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>آخر تحديث للبيانات: <b dir="ltr">'+(STS.at?STS.at.toLocaleString('en-GB',{timeZone:'Africa/Cairo',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'—')+'</b>'+(STS.snaps&&STS.snaps.length?' · آخر لقطة: <b dir="ltr">'+esc(String(STS.snaps[STS.snaps.length-1].day||'').slice(0,10))+'</b>':'')+'</span><button class="btn ghost" data-sretry="1">تحديث</button></div>';
+  b.innerHTML=upd+(DB.tab==='gen'?statGeneral():statAll(STS.rows));
 }
 function ext(R,k){
   const a=R.filter(r=>r[k]>0),n=a.length,tot=a.reduce((s,r)=>s+r[k],0);
