@@ -32,7 +32,7 @@
   P.clear = function () { if (this === window.localStorage) return; return cl.apply(this, arguments); };
 
   /* 2) only these server calls are allowed (pure reads); everything else is swallowed and answered with an empty "ok" */
-  var RD = /^(assistant_qol|assistant_whoami|public_reviews|trainee_(announcements|attendance_type|billing|bills|calendar|dashboard|dew_list|done_tasks|item_times|items|leave|lib_list|library|msg_folder|msg_list|msg_marks_list|note_list|notifications|path|reports|review_get|review_history|safe_profile|session|space_get|space_list|space_me|status|storage_stats|task_uploads|tool_tasks|top_buttons|uploads|voice_notes))$/;
+  var RD = /^(assistant_qol|assistant_whoami|public_reviews|trainee_(announcements|attendance_type|billing|bills|calendar|dandana_today|dashboard|dew_list|done_tasks|item_times|items|leave|lib_list|library|msg_folder|msg_list|msg_marks_list|note_list|notifications|path|reports|review_get|review_history|safe_profile|session|space_get|space_list|space_me|status|storage_stats|task_uploads|tool_tasks|top_buttons|uploads|voice_notes))$/;
   function blocked(url, method) {
     url = String(url || ''); method = String(method || 'GET').toUpperCase();
     var i = url.indexOf('/rest/v1/rpc/');

@@ -1264,13 +1264,13 @@ const pfInp=(r,f)=>{const [k,l,t]=f,v=r[k],e=v==null?'':v;
   if(t==='bool')return '<label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" data-pf="'+k+'"'+(v?' checked':'')+'> '+esc(l)+'</label>';
   if(t==='area')return lab+'<textarea class="in" dir="auto" data-pf="'+k+'" style="min-height:64px">'+esc(e)+'</textarea>';
   return lab+'<input class="in" dir="auto" data-pf="'+k+'" type="'+(t==='num'?'number':t==='date'?'date':'text')+'"'+(t==='num'?' step="any"':'')+' value="'+esc(e)+'">'};
-function pfInit(){PF.i=cur;PF.msg='';pfPaint()}
+function pfInit(){PF.i=cur;PF.msg='';PF.dn=null;pfPaint();pfDnLoad()}
 function pfPaint(){
   const e=$('pf_ui');if(!e||page!=='prof'||PF.i==null||!ST[PF.i])return;const s=ST[PF.i],r=s[2];
   const disc=Array.isArray(r.discounts)&&r.discounts.length?r.discounts.map(d=>esc(d.month)+': −'+esc(d.amount)+' ('+esc(d.type)+')').join(' · '):'—';
   e.innerHTML='<div class="wrap"><div class="card" style="text-align:center"><b dir="auto" style="font-size:17px">'+esc(s[0])+'</b><div class="hint">'+esc(GROUPS[s[1]]?GROUPS[s[1]][1]:'')+'</div><button class="btn ghost" data-pfview="1" style="margin-top:8px">👁 View · شوفه زي ما هو شايف</button></div>'
    +PFG.map(g=>'<div class="card"><h4>'+g[0]+'</h4>'+g[1].map(f=>pfInp(r,f)).join('')+(g[0].startsWith('الدفع')?'<small class="hint">الخصومات: '+disc+'</small>':'')+'</div>').join('')
-   +pfSpec(r)
+   +pfSpec(r)+pfDn()
    +'<p class="hint" id="pf_msg" role="status">'+esc(PF.msg)+'</p><div class="row"><button class="btn ac" data-pfsave="1">Save</button></div></div>';
 }
 
@@ -1280,7 +1280,40 @@ function pfSpec(r){const sp=r.spec||{},dm=sp.domains||[],lv=sp.levels||[],st=sp.
    +'<label class="hint" style="display:block;margin:10px 0 3px">المجالات (اختار واحد أو أكتر)</label>'+DOMAINS.map(d=>chip('d',d[0],d[1],dm.includes(d[0]))).join('')
    +'<label class="hint" style="display:block;margin:10px 0 3px">المستوى</label>'+PLEVELS.map(d=>chip('l',d[0],d[1],lv.includes(d[0]))).join('')
    +'<label class="hint" style="display:block;margin:10px 0 3px">نوع الكلام</label>'+[['mix','الاتنين'],['everyday','كلام يومي عادي'],['jargon','Jargon المجال']].map(d=>chip('s',d[0],d[1],st===d[0])).join('')+'</div>'}
+async function pfDnLoad(){const id=ST[PF.i]&&ST[PF.i][2].id;if(!id)return;
+  try{const [p,it]=await Promise.all([getJ('dandana_plan?trainee_id=eq.'+id+'&select=*'),getJ('dandana_items?trainee_id=eq.'+id+'&select=*&order=sent_on.desc,id.desc&limit=60')]);
+    PF.dn={plan:(p&&p[0])||{enabled:false,per_day:1,send_hour:9,remind_hour:18,month_target:20,range_h:12,reps:1},items:Array.isArray(it)?it:[]}}
+  catch(x){PF.dn={err:x.message,plan:{},items:[]}}
+  pfPaint()}
+function pfDn(){const D=PF.dn;if(!D)return '<div class="card"><h4>دندنة</h4><p class="hint">بحمّل…</p></div>';const p=D.plan;
+  const n=(k,l,mn,mx,st)=>'<div><label class="hint">'+l+'</label><input type="number" class="in" data-dn="'+k+'" min="'+mn+'" max="'+mx+'" step="'+(st||1)+'" value="'+esc(p[k]==null?'':p[k])+'"></div>';
+  const mon=new Date().toISOString().slice(0,7),sent=D.items.filter(i=>String(i.sent_on).slice(0,7)===mon).length;
+  return '<div class="card" id="dn_card"><h4>دندنة · جمل الطالب</h4><div class="hint">الجمل بتتسحب من Phrases bucket على حسب Specifications فوق، وبتروح للطالب مع notification. المراجعة متباعدة: بعد يومين، بعدها 6 أيام، 14، 30 من يوم الإرسال، وكل يوم يظهر له جديد وقديم.</div>'
+   +'<label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" data-dn="enabled"'+(p.enabled?' checked':'')+'> <b>إرسال تلقائي يومي</b></label>'
+   +'<div class="g2">'+n('per_day','جمل جديدة كل يوم',1,20)+n('month_target','هدف الشهر (على الأقل)',1,300)+n('send_hour','ساعة الإرسال (توقيت القاهرة)',0,23)+n('remind_hour','ساعة التذكير',0,23)+n('range_h','Range (ساعات)',0.5,720,0.5)+n('reps','التكرار (1–5)',1,5)+'</div>'
+   +'<p class="hint">الشهر ده اتبعت: <b>'+sent+'</b> جملة'+(p.month_target?' من '+esc(p.month_target):'')+(p.per_day&&p.month_target&&p.per_day*30<p.month_target?' ⚠ العدد اليومي مش هيكفي الهدف':'')+'</p>'
+   +'<div class="row"><button class="btn ac" data-dnsave="1">حفظ الإعدادات</button></div>'
+   +'<h4 style="margin-top:14px">ابعت دلوقتي (Generate)</h4><div class="phg">'+[5,10,15,20].map(k=>'<button class="btn ghost" data-dngen="'+k+'">'+k+' جمل</button>').join('')+'<input type="number" class="in" id="dn_n" min="1" max="50" placeholder="رقم تاني" style="width:110px"><button class="btn ghost" data-dngen="c">ابعت</button></div>'
+   +'<p class="hint" id="dn_msg" role="status">'+esc(D.err||D.msg||'')+'</p>'
+   +(D.items.length?'<h4>اللي اتبعت (آخر '+D.items.length+')</h4>'+D.items.map(i=>'<div class="phr"><div dir="ltr" style="font-weight:700">'+esc(i.text)+'</div><div dir="rtl" class="hint">'+esc(i.ar||'')+'</div><small>'+esc(String(i.sent_on))+' · مراجعة '+i.step+'/4'+(i.done?' · ✓ خلصت':(i.next_due?' · الجاية '+esc(String(i.next_due)):''))+(i.heard_at?' · سمعها':'')+' <button class="btn ghost" style="padding:1px 8px;font-size:11px" data-dndel="'+i.id+'">🗑</button></small></div>').join(''):'')+'</div>'}
+async function pfDnClick(e){
+  const id=ST[PF.i]&&ST[PF.i][2].id,D=PF.dn;if(!id||!D)return false;const say=t=>{D.msg=t;const m=$('dn_msg');if(m)m.textContent=t};
+  const dl=e.target.closest('[data-dndel]');
+  if(dl){if(!confirm('تمسح الجملة دي من عند الطالب؟'))return true;try{await sb('dandana_items?id=eq.'+encodeURIComponent(dl.dataset.dndel),{method:'DELETE'});D.items=D.items.filter(i=>String(i.id)!==dl.dataset.dndel);pfPaint()}catch(x){say('❌ '+x.message)}return true}
+  const sv=e.target.closest('[data-dnsave]');
+  if(sv){const b={trainee_id:id,updated_at:new Date().toISOString()};
+    document.querySelectorAll('#dn_card [data-dn]').forEach(el=>{const k=el.dataset.dn;b[k]=el.type==='checkbox'?el.checked:+el.value});
+    if(!(b.per_day>=1&&b.send_hour>=0&&b.send_hour<=23&&b.remind_hour>=0&&b.remind_hour<=23&&b.reps>=1&&b.reps<=10&&b.range_h>0)){say('❌ راجع الأرقام');return true}
+    try{const r=await(await sb('dandana_plan?on_conflict=trainee_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify(b)})).json();if(!Array.isArray(r)||!r.length)throw new Error('مفيش حاجة اتحفظت');D.plan=r[0];say('اتحفظ ✓');pfPaint()}catch(x){say('❌ '+x.message)}return true}
+  const g=e.target.closest('[data-dngen]');
+  if(g){let n=g.dataset.dngen==='c'?+($('dn_n').value||0):+g.dataset.dngen;if(!(n>=1&&n<=50)){say('اكتب رقم من 1 لـ 50');return true}
+    if(PF.busy)return true;PF.busy=1;say('بجهّز…');
+    try{const r=await rpcA('admin_dandana_generate',{p_trainee:id,p_n:n});if(typeof r!=='number')throw new Error((r&&r.message)||'حصل خطأ');
+      const it=await getJ('dandana_items?trainee_id=eq.'+id+'&select=*&order=sent_on.desc,id.desc&limit=60');D.items=Array.isArray(it)?it:D.items;
+      PF.busy=0;pfPaint();say(r?'اتبعت '+r+' جملة + notification ✓':'مفيش جمل متاحة بالـSpecifications دي (اتبعت كلها أو المخزن فاضي)')}catch(x){PF.busy=0;say('❌ '+x.message)}return true}
+  return false}
 async function pfClick(e){
+  if(await pfDnClick(e))return;
   const sc=e.target.closest('[data-spc]');if(sc){if(sc.dataset.spc==='s')document.querySelectorAll('#pf_ui [data-spc=s]').forEach(b=>{b.classList.remove('ac');b.classList.add('ghost')});const on=sc.classList.contains('ac')&&sc.dataset.spc!=='s';sc.classList.toggle('ac',!on);sc.classList.toggle('ghost',on);return}
   if(e.target.closest('[data-pfview]')){dashOpen(PF.i);return}
   if(!e.target.closest('[data-pfsave]')||PF.busy)return;
