@@ -79,35 +79,71 @@
     d.style.cssText = 'position:fixed;z-index:2147483646;pointer-events:none;border:3px solid #f59e0b;border-radius:12px;box-shadow:0 0 0 4px rgba(245,158,11,.35),0 0 24px rgba(245,158,11,.9);left:' + (x - 6) + 'px;top:' + (y - 6) + 'px;width:' + (r.width + 12) + 'px;height:' + (r.height + 12) + 'px;transition:opacity .3s';
     host().appendChild(d); setTimeout(function () { d.style.opacity = '0'; setTimeout(function () { d.remove(); }, 400); }, 2200);
   }
-  function pick(done) {
-    var bar = document.createElement('div');
-    bar.style.cssText = 'position:fixed;left:8px;right:8px;top:70px;z-index:2147483647;background:#f59e0b;color:#111;border-radius:14px;padding:10px 14px;font:800 14px Cairo,Inter,sans-serif;direction:rtl;display:flex;gap:10px;align-items:center';
-    bar.innerHTML = '<span style="flex:1">📍 المس العنصر اللي عايز تأشّر عليه</span><button style="border:0;border-radius:10px;padding:6px 12px;font:800 13px inherit">إلغاء</button>';
-    host().appendChild(bar);
-    var docs = [];
-    function collectDocs(root, depth) {
-      if (depth > 4) return;
-      var all = root.querySelectorAll ? root.querySelectorAll('*') : [];
+  /* ---------- 🖱 Guide: record the admin's taps as steps, then send them as a guided tour ---------- */
+  var REC = { on: false, steps: [], docs: [], timer: 0, down: null };
+  function recDocs() {
+    var found = [document];
+    (function walk(root, depth) {
+      if (depth > 4 || !root.querySelectorAll) return;
+      var all = root.querySelectorAll('*');
       for (var i = 0; i < all.length; i++) {
         var e = all[i];
-        if (e.shadowRoot) collectDocs(e.shadowRoot, depth + 1);
-        if (e.tagName === 'IFRAME') { try { if (e.contentDocument && docs.indexOf(e.contentDocument) < 0) { docs.push(e.contentDocument); collectDocs(e.contentDocument, depth + 1); } } catch (x) { } }
+        if (e.shadowRoot) walk(e.shadowRoot, depth + 1);
+        if (e.tagName === 'IFRAME') { try { if (e.contentDocument) { found.push(e.contentDocument); walk(e.contentDocument, depth + 1); } } catch (x) { } }
       }
+    })(document, 0);
+    return found;
+  }
+  function recDown(e) {
+    var path = e.composedPath ? e.composedPath() : [e.target];
+    if (path.some(function (n) { return n && n.id === 'thVEhost'; })) { REC.down = null; return; }
+    var el = path[0]; if (!el || el.nodeType !== 1) el = e.target;
+    REC.down = { el: el, t: Date.now() };
+  }
+  function recUp() {
+    var d = REC.down; REC.down = null; if (!d || !d.el || !d.el.isConnected) return;
+    var app = APP(), on = app && app.querySelector('#side .sdi.on'), page = on ? on.dataset.k : 'home';
+    var el = d.el, t = (el.innerText || el.textContent || el.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    REC.steps.push({ page: page, chain: locate(el), text: t, kind: Date.now() - d.t > 450 ? 'long' : 'tap', msg: '' });
+    ring(el); recPaint();
+  }
+  function recAttach() { recDocs().forEach(function (dc) { if (dc.__thRec) return; dc.__thRec = 1; try { dc.addEventListener('pointerdown', recDown, true); dc.addEventListener('pointerup', recUp, true); } catch (e) { } }); }
+  function recDetach() { recDocs().forEach(function (dc) { if (!dc.__thRec) return; dc.__thRec = 0; try { dc.removeEventListener('pointerdown', recDown, true); dc.removeEventListener('pointerup', recUp, true); } catch (e) { } }); }
+  function recPaint() { var b = document.getElementById('thVEgd'); if (!b) return; b.textContent = REC.on ? '⏺ ' + REC.steps.length + ' خطوة · دوس للإنهاء' : '🖱 Guide'; b.style.background = REC.on ? '#dc2626' : '#7c3aed'; }
+  function guideToggle() {
+    if (!REC.on) { REC.on = true; REC.steps = []; recAttach(); REC.timer = setInterval(recAttach, 1000); recPaint(); return; }
+    REC.on = false; clearInterval(REC.timer); recDetach(); recPaint();
+    if (!REC.steps.length) return;
+    guideEditor();
+  }
+  function guideEditor() {
+    var d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.6);overflow:auto;padding:14px;direction:rtl;font-family:Cairo,Inter,sans-serif';
+    function paint() {
+      d.innerHTML = '<div style="background:#fff;color:#111;border-radius:16px;padding:14px;max-width:460px;margin:0 auto"><b>🖱 الإرشاد · ' + REC.steps.length + ' خطوة</b><p style="font-size:12px;margin:6px 0">اكتب رسالة صغيرة لكل خطوة (بتظهر جنب العنصر عند الطالب). الخطوة من غير رسالة بتتعرض بالإشارة بس.</p>'
+        + REC.steps.map(function (st, i) { return '<div style="border:1px solid #e5e7eb;border-radius:12px;padding:8px;margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><span>' + (i + 1) + '. ' + (st.kind === 'long' ? 'ضغطة مطولة' : 'ضغطة') + ' على: <b>' + esc(st.text || '(عنصر)') + '</b></span><a href="#" data-del="' + i + '" style="color:#dc2626">✕</a></div><input data-m="' + i + '" dir="auto" placeholder="رسالة الخطوة دي" value="' + esc(st.msg) + '" style="width:100%;box-sizing:border-box;margin-top:6px;padding:8px;border:1px solid #ccc;border-radius:10px;font:inherit"></div>'; }).join('')
+        + '<label style="font-size:12px">رسالة الإشعار</label><textarea data-main dir="auto" style="width:100%;box-sizing:border-box;min-height:70px;padding:8px;border:1px solid #ccc;border-radius:10px;font:inherit">' + esc(d._main || 'مدرّبك جهّزلك شرح خطوة بخطوة. دوس «ابدأ الإرشاد» وهيوريك.') + '</textarea>'
+        + '<div style="display:flex;gap:8px;margin-top:10px"><button data-go style="flex:1;padding:10px;border:0;border-radius:10px;background:#7c3aed;color:#fff;font:700 14px inherit">ابعت الإرشاد</button><button data-x style="flex:1;padding:10px;border:0;border-radius:10px;background:#e5e7eb;font:700 14px inherit">إلغاء</button></div><p data-st style="font-size:12px;margin:6px 0 0"></p></div>';
+      d.querySelectorAll('[data-m]').forEach(function (i) { i.oninput = function () { REC.steps[+i.dataset.m].msg = i.value; }; });
+      d.querySelector('[data-main]').oninput = function () { d._main = this.value; };
+      d.querySelectorAll('[data-del]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); REC.steps.splice(+a.dataset.del, 1); if (!REC.steps.length) { d.remove(); return; } paint(); }; });
+      d.querySelector('[data-x]').onclick = function () { if (!REC.steps.some(function (x) { return x.msg; }) || confirm('تلغي الإرشاد من غير إرسال؟')) d.remove(); };
+      d.querySelector('[data-go]').onclick = async function () {
+        var st = d.querySelector('[data-st]'), main = (d._main || d.querySelector('[data-main]').value).trim();
+        st.textContent = 'جاري الإرسال…';
+        try {
+          await api('notifications', 'POST', [{ trainee_id: ID, kind: 'message', title: '🖱 إرشاد من مدرّبك', body: main, meta: { category: 'general', persist: 'ack', guide: { steps: REC.steps.map(function (x) { return { page: x.page, chain: x.chain, text: x.text, kind: x.kind, msg: x.msg }; }) } } }]);
+          REC.steps = []; d.remove(); recPaint();
+        } catch (e) { st.textContent = '❌ ' + e.message; }
+      };
     }
-    docs.push(document); collectDocs(document, 0);
-    function stop() { docs.forEach(function (d) { try { d.removeEventListener('click', onClick, true); d.removeEventListener('pointerdown', swallow, true); } catch (e) { } }); bar.remove(); }
-    function swallow(e) { if (e.composedPath && e.composedPath().some(function (n) { return n === bar; })) return; e.stopPropagation(); }
-    function onClick(e) {
-      var path = e.composedPath ? e.composedPath() : [e.target];
-      if (path.some(function (n) { return n === bar || n.id === 'thVEhost'; })) return;
-      e.preventDefault(); e.stopPropagation();
-      var el = path[0]; if (!el || el.nodeType !== 1) el = e.target;
-      var app = APP(), on = app && app.querySelector('#side .sdi.on'), page = on ? on.dataset.k : 'home';
-      var t = (el.innerText || el.textContent || el.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 60);
-      stop(); ring(el); done({ page: page, chain: locate(el), text: t });
-    }
-    docs.forEach(function (d) { d.addEventListener('click', onClick, true); d.addEventListener('pointerdown', swallow, true); });
-    bar.querySelector('button').onclick = function () { stop(); done(null); };
+    host().appendChild(d); paint();
+  }
+  async function guideLog() {
+    var rows = []; try { rows = await api('trainee_guide_log?trainee_id=eq.' + encodeURIComponent(ID) + '&order=at.desc&limit=12'); } catch (e) { return 'مش قادر أجيب السجل: ' + e.message; }
+    if (!rows.length) return 'مفيش نشاط إرشاد لسه.';
+    var N = { started: 'بدأ الإرشاد', step_done: 'خلّص خطوة', understood: 'قال فهمت ✓', skipped: 'تخطّى' };
+    return rows.map(function (r) { return new Date(r.at).toLocaleString('en-GB', { timeZone: 'Africa/Cairo', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · ' + (N[r.event] || r.event) + (r.event === 'step_done' ? ' ' + (r.step + 1) : ''); }).join('<br>');
   }
 
   /* ---------- the notification composer: auto text (editable), optional 📍 pointer, any time ---------- */
@@ -118,22 +154,18 @@
   }
   function askText(txt) {
     if (txt) VE.log.push(txt.replace(/^[^:]*:\s*/, '').replace(/\.$/, ''));
-    var pt = null, d = document.createElement('div');
+    var d = document.createElement('div');
     d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl;font-family:Cairo,Inter,sans-serif';
-    d.innerHTML = '<div style="background:#fff;color:#111;border-radius:16px;padding:16px;max-width:420px;width:100%"><b>🔔 ابعت إشعار للطالب</b><textarea dir="auto" style="width:100%;box-sizing:border-box;min-height:90px;margin:10px 0 6px;padding:8px;border:1px solid #ccc;border-radius:10px;font:inherit"></textarea><div data-pt style="font-size:12px;margin-bottom:8px"></div><div style="display:flex;gap:8px;margin-bottom:8px"><button data-p style="flex:1;padding:9px;border:1px solid #f59e0b;border-radius:10px;background:#fffbeb;font:700 13px inherit">📍 حدّد حتة في الصفحة</button></div><div style="display:flex;gap:8px"><button data-s style="flex:1;padding:10px;border:0;border-radius:10px;background:#0f766e;color:#fff;font:700 14px inherit">ابعت</button><button data-n style="flex:1;padding:10px;border:0;border-radius:10px;background:#e5e7eb;font:700 14px inherit">من غير إشعار</button></div><p data-m style="font-size:12px;margin:6px 0 0"></p></div>';
+    d.innerHTML = '<div style="background:#fff;color:#111;border-radius:16px;padding:16px;max-width:420px;width:100%"><b>🔔 ابعت إشعار للطالب</b><textarea dir="auto" style="width:100%;box-sizing:border-box;min-height:90px;margin:10px 0 6px;padding:8px;border:1px solid #ccc;border-radius:10px;font:inherit"></textarea><div data-log style="font-size:11px;opacity:.75;margin:4px 0 8px;line-height:1.7"></div><div style="display:flex;gap:8px"><button data-s style="flex:1;padding:10px;border:0;border-radius:10px;background:#0f766e;color:#fff;font:700 14px inherit">ابعت</button><button data-n style="flex:1;padding:10px;border:0;border-radius:10px;background:#e5e7eb;font:700 14px inherit">من غير إشعار</button></div><p data-m style="font-size:12px;margin:6px 0 0"></p></div>';
     var ta = d.querySelector('textarea'); ta.value = autoText();
     host().appendChild(d);
-    function paintPt() { d.querySelector('[data-pt]').innerHTML = pt ? '📍 اتحدّدت: <b>' + esc(pt.text || '(عنصر)') + '</b> <a href="#" data-rm style="color:#dc2626">شيل</a>' : ''; var r = d.querySelector('[data-rm]'); if (r) r.onclick = function (e) { e.preventDefault(); pt = null; paintPt(); }; }
+    guideLog().then(function (h) { var l = d.querySelector('[data-log]'); if (l) l.innerHTML = '<b>آخر نشاط الإرشاد:</b><br>' + h; });
     d.querySelector('[data-n]').onclick = function () { d.remove(); };
-    d.querySelector('[data-p]').onclick = function () {
-      d.style.display = 'none';
-      pick(function (r) { d.style.display = 'flex'; if (r) { pt = r; if (!/📍|بُصّ/.test(ta.value)) ta.value = ta.value.replace(/\s*$/, '') + '\nبُصّ على الحتة اللي اتعلّم عليها.'; } paintPt(); });
-    };
     d.querySelector('[data-s]').onclick = async function () {
       var t = ta.value.trim(), m = d.querySelector('[data-m]');
       if (!t) { d.remove(); return; }
       m.textContent = 'جاري الإرسال…';
-      try { await api('notifications', 'POST', [{ trainee_id: ID, kind: 'message', title: 'رسالة من مدرّبك', body: t, meta: { category: 'general', persist: 'ack', point: pt } }]); VE.log.length = 0; d.remove(); }
+      try { await api('notifications', 'POST', [{ trainee_id: ID, kind: 'message', title: 'رسالة من مدرّبك', body: t, meta: { category: 'general', persist: 'ack' } }]); VE.log.length = 0; d.remove(); }
       catch (e) { m.textContent = '❌ ' + e.message; }
     };
   }
@@ -189,6 +221,7 @@
     mk('thVEbtn', '👤 Profile', '#0f766e', open);
     mk('thVEtog', '🔧 تعديل', '#374151', toggle);
     mk('thVEnot', '🔔 إشعار', '#2563eb', function () { askText(''); });
+    mk('thVEgd', '🖱 Guide', '#7c3aed', guideToggle);
     host().appendChild(bar);
   }
   if (document.body) btn(); else document.addEventListener('DOMContentLoaded', btn);

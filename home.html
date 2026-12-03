@@ -2027,6 +2027,57 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
       setTimeout(gone, 9000); document.addEventListener('pointerdown', gone, true);
     }, 450);
   }
+  /* ---- guided tour from the trainer (notification meta.guide = {steps:[{page,chain,text,kind,msg}]}) ---- */
+  var GD = null;
+  function gdEnd() { if (!GD) return; GD.dead = true; clearInterval(GD.tm); ['ring', 'card'].forEach(function (k) { if (GD[k]) GD[k].remove(); }); GD = null; }
+  function gdLog(ev, step) { rpc('trainee_guide_log', { p_token: token, p_nid: GD ? GD.nid : null, p_step: step == null ? null : step, p_event: ev }).catch(function () { }); }
+  function gdStep(i) {
+    if (!GD) return; var st = GD.steps[i], W2 = R.getElementById('W') || R, g = GD;
+    if (!st) { gdLog('understood'); if (g.nid != null) rpc('trainee_notification_ack', { p_token: token, p_ids: [g.nid] }).catch(function () { }); gdEnd(); return; }
+    ['ring', 'card'].forEach(function (k) { if (g[k]) { g[k].remove(); g[k] = null; } }); clearInterval(g.tm);
+    var last = i === g.steps.length - 1, el = null, tries = 0, opened = false;
+    var card = document.createElement('div'); g.card = card; card.dir = ar() ? 'rtl' : 'ltr';
+    card.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:2147483601;max-width:440px;margin:0 auto;padding:14px;border-radius:16px;background:#1f1a2e;color:#fff;border:1px solid #7c3aed;box-shadow:0 10px 40px rgba(0,0,0,.5);font:600 14px Cairo,Inter,sans-serif';
+    var how = st.kind === 'long' ? (ar() ? 'اضغط ضغطة مطولة هنا' : 'Press and hold here') : (ar() ? 'دوس هنا' : 'Tap here');
+    var h = document.createElement('div'); h.style.cssText = 'font-size:11px;opacity:.7;margin-bottom:4px'; h.textContent = (ar() ? 'إرشاد من مدرّبك · ' : 'Guide · ') + (i + 1) + '/' + g.steps.length; card.appendChild(h);
+    var m = document.createElement('div'); m.dir = 'auto'; m.style.cssText = 'line-height:1.7;margin-bottom:10px'; m.textContent = st.msg || how; card.appendChild(m);
+    var row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px';
+    var nx = document.createElement('button'); nx.type = 'button'; nx.className = 'anb sm'; nx.textContent = last ? (ar() ? 'خلاص فهمت ✓' : 'Got it ✓') : (ar() ? 'التالي' : 'Next');
+    nx.onclick = function () { if (!GD || GD !== g) return; gdLog('step_done', i); gdStep(i + 1); };
+    var sk = document.createElement('button'); sk.type = 'button'; sk.className = 'anx'; sk.textContent = ar() ? 'تخطّي' : 'Skip'; sk.onclick = function () { gdLog('skipped', i); gdEnd(); };
+    row.appendChild(nx); if (!last) row.appendChild(sk); card.appendChild(row); W2.appendChild(card);
+    function place() {
+      if (!el || !el.isConnected) return;
+      var w = el.ownerDocument.defaultView, r = el.getBoundingClientRect(), x = r.left, y = r.top;
+      while (w && w.frameElement) { var f = w.frameElement.getBoundingClientRect(); x += f.left; y += f.top; w = w.parent; }
+      if (!g.ring) {
+        var d = document.createElement('div'), sty = document.createElement('style');
+        sty.textContent = '@keyframes thPt{0%,100%{box-shadow:0 0 0 3px rgba(124,58,237,.4),0 0 14px rgba(124,58,237,.7)}50%{box-shadow:0 0 0 9px rgba(124,58,237,.25),0 0 34px rgba(124,58,237,1)}}@keyframes thCur{0%,100%{transform:translate(0,0)}50%{transform:translate(-6px,-6px)}}';
+        d.style.cssText = 'position:fixed;z-index:2147483600;pointer-events:none;border:3px solid #7c3aed;border-radius:14px;animation:thPt 1s ease-in-out infinite';
+        d.innerHTML = '<svg viewBox="0 0 24 24" width="30" height="30" style="position:absolute;right:-10px;bottom:-22px;animation:thCur .9s ease-in-out infinite;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))"><path d="M5 3l14 8-6 2 4 7-3 1-4-7-5 4z" fill="#fff" stroke="#111" stroke-width="1.2"/></svg>';
+        d.appendChild(sty); W2.appendChild(d); g.ring = d;
+      }
+      if (card) { if (y > innerHeight * 0.5) { card.style.top = 'calc(env(safe-area-inset-top,0px) + 62px)'; card.style.bottom = 'auto'; } else { card.style.top = 'auto'; card.style.bottom = '42%'; } }
+      g.ring.style.left = (x - 6) + 'px'; g.ring.style.top = (y - 6) + 'px'; g.ring.style.width = (r.width + 12) + 'px'; g.ring.style.height = (r.height + 12) + 'px';
+    }
+    g.tm = setInterval(function () {
+      if (g.dead || GD !== g) return;
+      if (!el) {
+        el = ptResolve(st); tries++;
+        if (!el && tries === 8 && !opened && st.page) { opened = true; var b = R.querySelector('#side .sdi[data-k="' + st.page + '"]'); if (b && !b.classList.contains('on')) b.click(); }
+        if (el) {
+          try { el.scrollIntoView({ block: 'center' }); } catch (e) { }
+          var doc = el.ownerDocument, onUp = function (e) { var pth = e.composedPath ? e.composedPath() : [e.target]; if (pth.indexOf(el) > -1 && GD === g) { doc.removeEventListener('pointerup', onUp, true); setTimeout(function () { if (GD === g) { gdLog('step_done', i); gdStep(i + 1); } }, 450); } };
+          doc.addEventListener('pointerup', onUp, true);
+        }
+      }
+      if (el) place();
+    }, 300);
+  }
+  window.thGuide = function (g, nid) {
+    if (!g || !g.steps || !g.steps.length) return; gdEnd();
+    GD = { steps: g.steps, nid: nid == null ? null : nid, dead: false }; gdLog('started'); gdStep(0);
+  };
   window.thPointAt = function (p) {
     if (!p || !p.chain) return;
     var b = R.querySelector('#side .sdi[data-k="' + p.page + '"]');
@@ -2045,6 +2096,7 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
       var it = document.createElement('div'); it.className = 'anit';
       if (n.title) { var b = document.createElement('b'); b.dir = 'auto'; b.textContent = n.title; it.appendChild(b); }
       if (n.body) { var p = document.createElement('p'); p.dir = 'auto'; p.textContent = n.body; it.appendChild(p); }
+      if (n.meta && n.meta.guide) { var gb = document.createElement('button'); gb.type = 'button'; gb.className = 'anb sm'; gb.textContent = ar() ? '▶ ابدأ الإرشاد' : '▶ Start the guide'; gb.onclick = function () { nkClose(); window.thGuide(n.meta.guide, n.id); }; it.appendChild(gb); }
       if (n.meta && n.meta.point) { var lk = document.createElement('button'); lk.type = 'button'; lk.className = 'anb sm'; lk.textContent = ar() ? '📍 وريني الحتة' : '📍 Show me where'; lk.onclick = function () { nkClose(); window.thPointAt(n.meta.point); }; it.appendChild(lk); }
       var ok = document.createElement('button'); ok.type = 'button'; ok.className = 'anb sm'; ok.textContent = ar() ? 'فهمت' : 'Got it';
       ok.onclick = function () { n.read_at = new Date().toISOString(); it.remove(); if (!bx.querySelector('.anit')) nkClose(); rpc('trainee_notification_ack', { p_token: token, p_ids: [n.id] }).catch(function () { }); };
