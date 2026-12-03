@@ -166,9 +166,11 @@ async function words(){
     r=el('div',box,{className:'r'});const sl=el('select',r);opts(sl,SEC.map(x=>[String(x.id),x.name]),String(d.section_id));sl.onchange=()=>d.section_id=+sl.value;
     const lv=el('select',r);opts(lv,LV,d.level||'easy');lv.onchange=()=>d.level=lv.value;
     const sec=()=>SEC.find(x=>x.id===d.section_id);el('input',r,{placeholder:'إضافي (جمع/مثال…)',value:d.extra||'',className:'g',dir:'auto',oninput:e=>d.extra=e.target.value});
+    r=el('div',box,{className:'r'});el('input',r,{placeholder:'مجالات (فاصلة): general,cafes,accounting,business,marketing,engineering,tech,medical,travel,education…',value:(d.domains||[]).join(','),className:'g',dir:'ltr',oninput:e=>d.domains=e.target.value.split(',').map(x=>x.trim()).filter(Boolean)});
+    const jl=el('label',r);const jc=el('input',jl,{type:'checkbox',checked:!!d.jargon,onchange:()=>d.jargon=jc.checked});jl.append(' Jargon المجال');
     r=el('div',box,{className:'r'});
     const ok=el('button',r,{className:'p',textContent:'حفظ',onclick:async()=>{
-      const body={term:String(d.term||'').trim(),ar:String(d.ar||'').trim(),extra:String(d.extra||'').trim(),level:d.level||'easy',section_id:d.section_id};if(!body.term)return say('اكتب الكلمة الأول');ok.disabled=true;
+      const body={term:String(d.term||'').trim(),ar:String(d.ar||'').trim(),extra:String(d.extra||'').trim(),level:d.level||'easy',section_id:d.section_id,domains:d.domains||[],jargon:!!d.jargon};if(!body.term)return say('اكتب الكلمة الأول');ok.disabled=true;
       try{const res=await api('/rest/v1/thabit_words'+(w.id?'?id=eq.'+w.id:''),{method:w.id?'PATCH':'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(body)});if(!res.length)throw new Error('مفيش صلاحية');say('اتحفظت ✓');editing=adding=null;load()}
       catch(e){say(/^409/.test(e.message)?'الكلمة دي موجودة':e.message);ok.disabled=false}}});
     el('button',r,{textContent:'إلغاء',onclick:()=>{editing=adding=null;draw()}});
@@ -194,6 +196,7 @@ async function words(){
             if(editing===w.id){form(el('div',d,{className:'box'}),w);return}
             const r=el('div',d,{className:'wrow'});const t=el('div',r,{className:'t'});el('b',t,{textContent:w.term,dir:'auto'});
             if(w.ar)el('div',t,{textContent:w.ar,dir:'auto'});if(w.extra)el('small',t,{textContent:(s.extra_label?s.extra_label+': ':'')+w.extra,dir:'auto'});
+            if((w.domains||[]).length||w.jargon)el('small',t,{textContent:(w.domains||[]).join(' · ')+(w.jargon?' · jargon':''),dir:'ltr'});
             el('span',r,{textContent:REC.has(w.term_key)?'🔊':'🔇',title:REC.has(w.term_key)?'له تسجيل':'من غير تسجيل',className:REC.has(w.term_key)?'':'wnr'});
             el('button',r,{textContent:'تعديل',onclick:()=>{editing=w.id;adding=null;draw()}})})});
       })});
