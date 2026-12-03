@@ -140,6 +140,7 @@
       if (cleanup) cleanup();
       var T0 = cairoToday(), v = { y: +T0.slice(0, 4), m: +T0.slice(5, 7) - 1 };
       var S = { data: null, err: false, sel: {}, open: null, reason: '', msg: '', busy: false, seq: 0, dead: false };
+      var EDIT = function () { return !!(window.__VE && window.__VE.on); };
       var P = null, G = null;   // month plan, running gesture
       function lang() { return String(api.lang() || 'en').toLowerCase().indexOf('ar') === 0 ? 'ar' : 'en'; }
       function nf(n) { return lang() === 'ar' ? Number(n).toLocaleString('ar-EG') : String(n); }
@@ -155,6 +156,7 @@
       }
       /* a day can be selected only if it is in the future, is a session day, is not a definite holiday and has no leave or request yet */
       function canPick(d) {
+        if (EDIT()) return !!S.data && !S.busy && !!token();
         if (!S.data || S.busy || !token() || d <= today()) return false;
         var q = info(d);
         return q.t === 'k' && !(q.hol && q.hol.definite_off) && !q.lv && !q.pnd;
@@ -189,6 +191,9 @@
       }
       function sendPanel(t) {
         var l = selected(); if (!l.length) return '';
+        if (EDIT()) return '<div class="tcal-box" data-send><h4>🔧 ' + nf(l.length) + ' · ' + l.map(function (d) { return d.slice(8); }).join('، ') + '</h4><div role="status" dir="auto">' + esc(S.vmsg || '') + '</div>' +
+          [['absent', '❌ غياب'], ['leave', '🌴 Planned leave'], ['clear', '✅ حضر / شيل العلامة']].map(function (x) { return '<button type="button" class="tcal-b" data-vmk="' + x[0] + '"' + (S.busy ? ' disabled' : '') + '>' + x[1] + '</button>'; }).join('') +
+          '<button type="button" class="tcal-b" data-a="clear">' + t.clear + '</button></div>';
         return '<div class="tcal-box" data-send><h4>' + t.picked + ': <span data-count>' + nf(l.length) + '</span></h4><div class="tcal-tags" data-chips>' +
           l.map(function (d) { return '<span>' + longDay(d) + '</span>'; }).join('') + '</div>' +
           '<textarea maxlength="1500" dir="auto" placeholder="' + t.why + '" aria-label="' + t.why + '"' + (S.busy ? ' disabled' : '') + '>' + esc(S.reason) + '</textarea>' +
@@ -317,6 +322,18 @@
           if (!S.dead) draw();
         }).catch(function (e) { S.busy = false; S.msg = /holiday_day/.test(e.message) ? 'e_holiday' : 'e_net'; if (!S.dead) draw(); });
       }
+      function vmark(mk) {
+        var l = selected(), VE = window.__VE; if (!l.length || !VE || S.busy) return;
+        S.busy = true; S.vmsg = 'جاري الحفظ…'; draw();
+        VE.rpc('admin_cal_mark', { p_tid: VE.id, p_days: l, p_mark: mk }).then(function () {
+          var nm = { absent: 'غياب', leave: 'إجازة مخططة', clear: 'حضور / إزالة العلامة' }[mk];
+          S.sel = {}; S.busy = false; S.vmsg = 'اتحفظ ✓'; load();
+          VE.notify('اتعدّل التقويم بتاعك: ' + nm + ' للأيام ' + l.map(function (d) { return d.slice(8) + '/' + d.slice(5, 7); }).join('، ') + '.');
+        }).catch(function (e) { S.busy = false; S.vmsg = '❌ ' + e.message; draw(); });
+      }
+      function onVE() { if (!S.dead) { S.sel = {}; S.vmsg = ''; draw(); } }
+      window.addEventListener('thve-toggle', onVE);
+      if (window.__VE) window.__VE.dirtyFns.push(function () { return !S.dead && EDIT() && selected().length > 0; });
       function go(y, m) { v.y = y; v.m = m; S.open = null; S.msg = ''; load(); }
       function wire() {
         var q = function (s) { return b.querySelector(s); };
@@ -331,6 +348,7 @@
         rows.addEventListener('click', function (e) { var el = e.target.closest('button.tcal-d'); if (el && e.detail === 0) tap(el.getAttribute('data-d')); });   // keyboard
         if (q('[data-send] textarea')) q('[data-send] textarea').oninput = function () { S.reason = this.value; if (S.msg === 'e_details') { S.msg = ''; q('[role="status"]').textContent = ''; } };
         if (q('[data-a="send"]')) q('[data-a="send"]').onclick = send;
+        b.querySelectorAll('[data-vmk]').forEach(function (el) { el.onclick = function () { vmark(el.getAttribute('data-vmk')); }; });
         if (q('[data-a="clear"]')) q('[data-a="clear"]').onclick = function () { S.sel = {}; S.reason = ''; S.msg = ''; draw(); };
         if (q('[data-a="res"]')) q('[data-a="res"]').onclick = function () {
           var s = info(S.open).ses[0];
@@ -338,7 +356,7 @@
           if (api.openLayer) api.openLayer('res');
         };
       }
-      cleanup = function () { endGesture(false); S.dead = true; cleanup = null; };
+      cleanup = function () { endGesture(false); S.dead = true; window.removeEventListener('thve-toggle', onVE); cleanup = null; };
       load();
     };
     return mod;

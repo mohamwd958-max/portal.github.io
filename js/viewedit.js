@@ -50,11 +50,12 @@
     });
     return { body: body, ch: ch };
   }
-  function ask(ch) {
+  function ask(ch) { askText('اتحدّثت بياناتك: ' + ch.join('، ') + '.'); }
+  function askText(txt) {
     var d = document.createElement('div');
     d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl;font-family:Cairo,Inter,sans-serif';
     d.innerHTML = '<div style="background:#fff;color:#111;border-radius:16px;padding:16px;max-width:420px;width:100%"><b>اتحفظ ✓ . تبعت إشعار للطالب؟</b><textarea dir="auto" style="width:100%;min-height:84px;margin:10px 0;padding:8px;border:1px solid #ccc;border-radius:10px;font:inherit"></textarea><div style="display:flex;gap:8px"><button data-s style="flex:1;padding:10px;border:0;border-radius:10px;background:#0f766e;color:#fff;font:700 14px inherit">ابعت</button><button data-n style="flex:1;padding:10px;border:0;border-radius:10px;background:#e5e7eb;font:700 14px inherit">من غير إشعار</button></div><p data-m style="font-size:12px;margin:6px 0 0"></p></div>';
-    d.querySelector('textarea').value = 'اتحدّثت بياناتك: ' + ch.join('، ') + '.';
+    d.querySelector('textarea').value = txt;
     host().appendChild(d);
     d.querySelector('[data-n]').onclick = function () { d.remove(); };
     d.querySelector('[data-s]').onclick = async function () {
@@ -96,11 +97,26 @@
       ov.querySelector('[data-save]').onclick = save;
     } catch (e) { ov.querySelector('[data-msg]').textContent = '❌ ' + e.message; }
   }
+  var VE = window.__VE = { on: false, id: ID, dirtyFns: [], rpc: async function (fn, args) {
+    var r = await RF(SB + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok(), 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
+    var t = await r.text(), j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { }
+    if (!r.ok) throw new Error((j && (j.message || j.hint)) || ('خطأ ' + r.status)); return j;
+  }, notify: function (t) { askText(t); } };
+  function toggle() {
+    var b = document.getElementById('thVEtog');
+    if (VE.on && VE.dirtyFns.some(function (f) { try { return f(); } catch (e) { return false; } }) && !confirm('فيه تعديلات ما اتطبّقتش. تقفل وضع التعديل من غير ما تطبّقها؟')) return;
+    VE.on = !VE.on;
+    b.style.background = VE.on ? '#f59e0b' : '#374151'; b.textContent = VE.on ? '🔧 وضع التعديل شغّال' : '🔧 تعديل';
+    window.dispatchEvent(new Event('thve-toggle'));
+  }
   function btn() {
     if (document.getElementById('thVEbtn') || !document.body) return;
     var b = document.createElement('button'); b.id = 'thVEbtn'; b.type = 'button'; b.textContent = '👤 Profile';
     b.style.cssText = 'position:fixed;top:30px;left:6px;z-index:2147483639;background:#0f766e;color:#fff;border:0;border-radius:999px;padding:6px 14px;font:800 12px Cairo,Inter,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.35)';
     b.onclick = open; host().appendChild(b);
+    var g = document.createElement('button'); g.id = 'thVEtog'; g.type = 'button'; g.textContent = '🔧 تعديل';
+    g.style.cssText = 'position:fixed;top:30px;left:104px;z-index:2147483639;background:#374151;color:#fff;border:0;border-radius:999px;padding:6px 14px;font:800 12px Cairo,Inter,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.35)';
+    g.onclick = toggle; host().appendChild(g);
   }
   if (document.body) btn(); else document.addEventListener('DOMContentLoaded', btn);
 })();
