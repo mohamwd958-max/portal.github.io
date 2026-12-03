@@ -1617,6 +1617,7 @@ const dashView=()=>'<div class="wrap">'+dashSeg()+(DB.tab==='stu'?dashSub():'')+
 function dashRow(s,i){
   let h='<button class="st" data-di="'+i+'"><span class="av">'+esc(s[0].trim().charAt(0).toUpperCase())+'</span><span dir="auto">'+esc(s[0])+'</span>'+dwBadge(s[2])+'<i class="td" style="background:'+FL[s[3]||'all'][1]+'"></i></button>';
   if(DB.open===i)h+='<div class="card" style="margin:4px 0 10px;padding:10px">'+attSeg(i)+dwLoginBox(i)
+    +(DB.msg&&DB.open===i?'<p class="hint" role="status" style="margin:10px 0 0;font-weight:700">'+esc(DB.msg)+(DB.link&&!DB.busy?' <a href="'+esc(DB.link)+'" target="_blank" rel="noopener" style="color:#60a5fa;font-weight:800">افتح صفحة المتدرب ↗</a>':'')+'</p>':'')
     +'<div class="row" style="margin-top:10px"><button class="btn ghost" data-dact="prof" data-i="'+i+'">Profile</button><button class="btn ghost" data-dact="view" data-i="'+i+'">View page</button><button class="btn ghost" data-dact="del" data-i="'+i+'" style="color:#ef4444">Delete account</button></div></div>';
   return h;
 }
@@ -1671,7 +1672,7 @@ function dashPaint(){
   if(page!=='dash')return;
   if(DB.view==='profile'){$('lt').textContent='Profile · '+ST[DB.prof][0];$('lbody').innerHTML=dashProfile(DB.prof)}
   else{$('lt').textContent='Dashboard';if(DB.tab==='stu'&&$('dlist'))$('dlist').innerHTML=dashList();else{$('lbody').innerHTML=dashView();statPaint()}}
-  const m=$('dmsg');if(m){m.textContent=DB.msg||'';if(DB.link&&DB.msg){const a=document.createElement('a');a.href=DB.link;a.target='_blank';a.rel='noopener';a.textContent=' افتح صفحة المتدرب ↗';a.style.cssText='color:#60a5fa;font-weight:700';m.appendChild(a)}}
+  const m=$('dmsg');if(m){m.textContent=DB.msg||'';if(false){const a=document.createElement('a');a.href=DB.link;a.target='_blank';a.rel='noopener';a.textContent=' افتح صفحة المتدرب ↗';a.style.cssText='color:#60a5fa;font-weight:700';m.appendChild(a)}}
 }
 async function dbSetType(i,v){
   const r=ST[i]&&ST[i][2];if(!r||DB.busy)return;DB.busy=true;DB.msg='Saving…';dashPaint();
@@ -1682,10 +1683,10 @@ async function dbSetType(i,v){
 async function dashOpen(i){
   const r=ST[i]&&ST[i][2];if(!r||DB.busy)return;
   if(!VIEW_URL){DB.msg='رابط صفحة الطالب لسه مش متحدد (VIEW_URL في الكود).';dashPaint();return}
-  const w=window.open('','_blank');DB.busy=true;DB.msg='جاري فتح صفحة الطالب…';dashPaint();
+  const w=window.open('','_blank');DB.busy=true;DB.link=null;DB.msg='جاري فتح صفحة الطالب…';dashPaint();
   try{const t=await rpcA('admin_view_token',{p_trainee:r.id});
-    const u=VIEW_URL+'#vt='+encodeURIComponent(t)+'&vn='+encodeURIComponent(ST[i][0])+'&vi='+encodeURIComponent(r.id);if(w){w.location.href=u;DB.msg='';DB.link=null}else{DB.msg='المتصفح منع النافذة. دوس على اللينك ده:';DB.link=u}}
-  catch(e){if(w)w.close();DB.msg='❌ '+e.message}
+    const u=VIEW_URL+'#vt='+encodeURIComponent(t)+'&vn='+encodeURIComponent(ST[i][0])+'&vi='+encodeURIComponent(r.id);DB.link=u;if(w){try{w.location.href=u}catch(x){}DB.msg='اتفتحت في تبويب جديد. لو ما ظهرتش دوس هنا:'}else{DB.msg='المتصفح منع النافذة. دوس هنا:'}}
+  catch(e){if(w)w.close();DB.msg='❌ '+e.message;if(DB.open!==i||DB.view!=='list')alert(DB.msg)}
   DB.busy=false;dashPaint();
 }
 async function dashDel(i){
