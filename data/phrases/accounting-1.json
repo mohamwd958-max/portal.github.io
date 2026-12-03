@@ -1,0 +1,1202 @@
+[
+{
+"t": "The invoice is due on Friday.",
+"ar": "الفاتورة مستحقة السداد يوم الجمعة.",
+"k": "sentence",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "I sent the receipt to the client by email.",
+"ar": "أرسلتُ الإيصال إلى العميل عبر البريد الإلكتروني.",
+"k": "sentence",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Our office closes the books at the end of each month.",
+"ar": "يقفل مكتبنا الدفاتر في نهاية كل شهر.",
+"k": "sentence",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "The total amount is two thousand pounds.",
+"ar": "المبلغ الإجمالي ألفا جنيه.",
+"k": "sentence",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Salaries are paid on the 25th of every month.",
+"ar": "تُصرف الرواتب في الخامس والعشرين من كل شهر.",
+"k": "sentence",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "The accounts receivable balance increased by ten percent this quarter.",
+"ar": "ارتفع رصيد الحسابات المدينة (الذمم المدينة) بنسبة عشرة بالمئة هذا الربع.",
+"k": "sentence",
+"l": "medium",
+"d": "accounting",
+"j": true
+},
+{
+"t": "We keep a copy of every invoice for at least five years.",
+"ar": "نحتفظ بنسخة من كل فاتورة لمدة خمس سنوات على الأقل.",
+"k": "sentence",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "The auditor reviewed our financial statements last week.",
+"ar": "راجع المدقق القوائم المالية الخاصة بنا الأسبوع الماضي.",
+"k": "sentence",
+"l": "medium",
+"d": "accounting",
+"j": true
+},
+{
+"t": "Expenses were higher than expected in March.",
+"ar": "كانت المصروفات أعلى من المتوقع في شهر مارس.",
+"k": "sentence",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Depreciation is calculated using the straight-line method.",
+"ar": "يُحتسب الإهلاك بطريقة القسط الثابت.",
+"k": "sentence",
+"l": "medium",
+"d": "accounting",
+"j": true
+},
+{
+"t": "The client paid half of the amount in advance.",
+"ar": "دفع العميل نصف المبلغ مقدمًا.",
+"k": "sentence",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "The balance sheet shows total assets of two million pounds.",
+"ar": "تُظهر الميزانية العمومية إجمالي أصول بقيمة مليوني جنيه.",
+"k": "sentence",
+"l": "medium",
+"d": "accounting",
+"j": true
+},
+{
+"t": "Please check the figures again before sending the report.",
+"ar": "يُرجى مراجعة الأرقام مرة أخرى قبل إرسال التقرير.",
+"k": "sentence",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "VAT is added to the price of most goods and services.",
+"ar": "تُضاف ضريبة القيمة المضافة إلى سعر معظم السلع والخدمات.",
+"k": "sentence",
+"l": "medium",
+"d": "accounting",
+"j": true
+},
+{
+"t": "The variance between actual and budgeted costs was mainly due to freight charges.",
+"ar": "يرجع الفارق بين التكاليف الفعلية والمقدّرة في الموازنة أساسًا إلى رسوم الشحن.",
+"k": "sentence",
+"l": "pro",
+"d": "accounting",
+"j": true
+},
+{
+"t": "Revenue is recognized when the service has been delivered to the customer.",
+"ar": "يُعترف بالإيراد عند تقديم الخدمة للعميل.",
+"k": "sentence",
+"l": "pro",
+"d": "accounting",
+"j": true
+},
+{
+"t": "The accrual for unpaid utilities was posted at the end of the month.",
+"ar": "تم قيد المستحقات الخاصة بالمرافق غير المدفوعة في نهاية الشهر.",
+"k": "sentence",
+"l": "pro",
+"d": "accounting",
+"j": true
+},
+{
+"t": "Our cash position is healthy, but we should monitor spending closely.",
+"ar": "وضعنا النقدي جيد، لكن يجب أن نراقب الإنفاق عن كثب.",
+"k": "sentence",
+"l": "pro",
+"d": "accounting",
+"j": false
+},
+{
+"t": "The trial balance did not match because of a posting error in the ledger.",
+"ar": "لم يتطابق ميزان المراجعة بسبب خطأ في الترحيل في دفتر الأستاذ.",
+"k": "sentence",
+"l": "pro",
+"d": "accounting",
+"j": true
+},
+{
+"t": "Gross profit margin improved after we renegotiated supplier prices.",
+"ar": "تحسّن هامش الربح الإجمالي بعد إعادة التفاوض على أسعار الموردين.",
+"k": "sentence",
+"l": "pro",
+"d": "accounting",
+"j": true
+},
+{
+"t": "The finance team is under pressure to deliver the year-end report on time.",
+"ar": "فريق المالية تحت ضغط لتسليم تقرير نهاية السنة في موعده.",
+"k": "sentence",
+"l": "pro",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Deferred revenue is recorded as a liability until the work is completed.",
+"ar": "يُسجَّل الإيراد المؤجل كالتزام إلى أن يكتمل العمل.",
+"k": "sentence",
+"l": "pro",
+"d": "accounting",
+"j": true
+},
+{
+"t": "I work in the accounting department.",
+"ar": "أعمل في قسم المحاسبة.",
+"k": "sentence",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "The bank statement arrived this morning.",
+"ar": "وصل كشف الحساب البنكي هذا الصباح.",
+"k": "sentence",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Petty cash is reconciled every Thursday afternoon.",
+"ar": "تتم تسوية العهدة النقدية (النثرية) كل يوم خميس بعد الظهر.",
+"k": "sentence",
+"l": "pro",
+"d": "accounting",
+"j": true
+},
+{
+"t": "When is the invoice due?",
+"ar": "متى موعد استحقاق الفاتورة؟",
+"k": "question",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Did you receive my payment?",
+"ar": "هل استلمتَ دفعتي؟",
+"k": "question",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Can you send me a copy of the receipt?",
+"ar": "هل يمكنك إرسال نسخة من الإيصال إليّ؟",
+"k": "question",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "How much do I owe you?",
+"ar": "كم أدين لك؟",
+"k": "question",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Could you tell me which account this payment should go to?",
+"ar": "هل يمكنك إخباري بالحساب الذي يجب تحويل هذه الدفعة إليه؟",
+"k": "question",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Who approved this expense?",
+"ar": "من وافق على هذا المصروف؟",
+"k": "question",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Have we posted the depreciation entry for this month?",
+"ar": "هل قيّدنا قيد الإهلاك لهذا الشهر؟",
+"k": "question",
+"l": "medium",
+"d": "accounting",
+"j": true
+},
+{
+"t": "Why is the total different from last month?",
+"ar": "لماذا يختلف الإجمالي عن الشهر الماضي؟",
+"k": "question",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Is this amount including VAT?",
+"ar": "هل هذا المبلغ شامل ضريبة القيمة المضافة؟",
+"k": "question",
+"l": "medium",
+"d": "accounting",
+"j": true
+},
+{
+"t": "What is the current balance of the supplier account?",
+"ar": "ما الرصيد الحالي لحساب المورد؟",
+"k": "question",
+"l": "medium",
+"d": "accounting",
+"j": true
+},
+{
+"t": "Can you explain why the bank reconciliation is out by five hundred pounds?",
+"ar": "هل يمكنك شرح سبب وجود فرق قدره خمسمئة جنيه في تسوية البنك؟",
+"k": "question",
+"l": "pro",
+"d": "accounting",
+"j": true
+},
+{
+"t": "Would it be possible to split the payment into three installments?",
+"ar": "هل من الممكن تقسيم الدفعة إلى ثلاث دفعات؟",
+"k": "question",
+"l": "pro",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Which costs should we classify as operating expenses?",
+"ar": "ما التكاليف التي ينبغي أن نصنفها كمصروفات تشغيلية؟",
+"k": "question",
+"l": "pro",
+"d": "accounting",
+"j": true
+},
+{
+"t": "Has the auditor requested any supporting documents yet?",
+"ar": "هل طلب المدقق أي مستندات داعمة حتى الآن؟",
+"k": "question",
+"l": "pro",
+"d": "accounting",
+"j": true
+},
+{
+"t": "How long does it take to process a refund?",
+"ar": "كم يستغرق إجراء الاسترداد؟",
+"k": "question",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Do you accept payment by credit card?",
+"ar": "هل تقبلون الدفع ببطاقة الائتمان؟",
+"k": "question",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "What is our projected cash flow for the next quarter?",
+"ar": "ما التدفق النقدي المتوقع لدينا للربع القادم؟",
+"k": "question",
+"l": "pro",
+"d": "accounting",
+"j": true
+},
+{
+"t": "Where should I sign this form?",
+"ar": "أين يجب أن أوقّع على هذا النموذج؟",
+"k": "question",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "I did not receive the invoice.",
+"ar": "لم أستلم الفاتورة.",
+"k": "negative",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "We can't accept cash payments.",
+"ar": "لا نستطيع قبول المدفوعات النقدية.",
+"k": "negative",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "The payment has not arrived yet.",
+"ar": "لم تصل الدفعة بعد.",
+"k": "negative",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Please don't forget to attach the receipt.",
+"ar": "من فضلك لا تنسَ إرفاق الإيصال.",
+"k": "negative",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "The totals in the ledger don't match the bank statement.",
+"ar": "إجماليات دفتر الأستاذ لا تتطابق مع كشف الحساب البنكي.",
+"k": "negative",
+"l": "medium",
+"d": "accounting",
+"j": true
+},
+{
+"t": "I haven't approved this expense yet.",
+"ar": "لم أوافق على هذا المصروف بعد.",
+"k": "negative",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "We are not allowed to pay suppliers without a purchase order.",
+"ar": "لا يُسمح لنا بالدفع للموردين دون أمر شراء.",
+"k": "negative",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "The expense can't be claimed as a deduction without proper documentation.",
+"ar": "لا يمكن المطالبة بالمصروف كخصم دون مستندات مناسبة.",
+"k": "negative",
+"l": "pro",
+"d": "accounting",
+"j": true
+},
+{
+"t": "Unfortunately, we are unable to extend the payment deadline any further.",
+"ar": "للأسف لا يمكننا تمديد موعد السداد أكثر من ذلك.",
+"k": "negative",
+"l": "pro",
+"d": "accounting",
+"j": false
+},
+{
+"t": "The report doesn't reflect the adjustments we made after closing.",
+"ar": "لا يعكس التقرير التعديلات التي أجريناها بعد الإقفال.",
+"k": "negative",
+"l": "pro",
+"d": "accounting",
+"j": true
+},
+{
+"t": "Nobody noticed the duplicate entry until the audit.",
+"ar": "لم يلاحظ أحد القيد المكرر حتى وقت المراجعة.",
+"k": "negative",
+"l": "pro",
+"d": "accounting",
+"j": true
+},
+{
+"t": "There is no tax on this item.",
+"ar": "لا توجد ضريبة على هذا الصنف.",
+"k": "negative",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "We need to balance the books before Friday.",
+"ar": "علينا أن نوازن الدفاتر (نسوّي الحسابات) قبل يوم الجمعة.",
+"k": "idiom",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "The numbers just don't add up.",
+"ar": "الأرقام ببساطة لا تتطابق (لا تبدو منطقية).",
+"k": "idiom",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Let's go over the figures with a fine-tooth comb.",
+"ar": "لنراجع الأرقام بدقة شديدة.",
+"k": "idiom",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "We are in the red this quarter.",
+"ar": "نحن في وضع خسارة هذا الربع.",
+"k": "idiom",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "The company is finally back in the black.",
+"ar": "عادت الشركة أخيرًا إلى تحقيق الأرباح.",
+"k": "idiom",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "At the end of the day, it's the bottom line that counts.",
+"ar": "في النهاية، ما يهم هو صافي الربح (النتيجة النهائية).",
+"k": "idiom",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Cash is king when you run a small business.",
+"ar": "السيولة النقدية هي الأهم عندما تدير عملًا صغيرًا.",
+"k": "idiom",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "We need to cut costs across the board.",
+"ar": "علينا تخفيض التكاليف في جميع المجالات.",
+"k": "idiom",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "We are running on a tight budget this year.",
+"ar": "نعمل بميزانية ضيقة هذا العام.",
+"k": "idiom",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "That fee is just a drop in the bucket compared to our total costs.",
+"ar": "هذه الرسوم لا تُذكر مقارنة بإجمالي تكاليفنا.",
+"k": "idiom",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "We can't afford to pay through the nose for accounting software.",
+"ar": "لا يمكننا أن ندفع مبالغ باهظة مقابل برنامج المحاسبة.",
+"k": "idiom",
+"l": "pro",
+"d": "accounting",
+"j": false
+},
+{
+"t": "The client is behind on payments again.",
+"ar": "العميل متأخر في المدفوعات مرة أخرى.",
+"k": "idiom",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Money doesn't grow on trees.",
+"ar": "المال لا ينمو على الأشجار (المال ليس سهل المنال).",
+"k": "idiom",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "We are barely breaking even at the moment.",
+"ar": "نكاد نغطي تكاليفنا فقط في الوقت الحالي (لا ربح ولا خسارة).",
+"k": "idiom",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Let's take a closer look at the numbers.",
+"ar": "لنلقِ نظرة أدق على الأرقام.",
+"k": "idiom",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "That software costs an arm and a leg.",
+"ar": "هذا البرنامج مكلف جدًا.",
+"k": "idiom",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "The customer paid on the dot, as always.",
+"ar": "دفع العميل في الموعد تمامًا كالعادة.",
+"k": "idiom",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "The ball is in your court now; we need your approval.",
+"ar": "الكرة في ملعبك الآن؛ نحتاج إلى موافقتك.",
+"k": "idiom",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "We will have to tighten our belts next year.",
+"ar": "سيتعين علينا شدّ الحزام (ترشيد الإنفاق) العام القادم.",
+"k": "idiom",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Give me a minute to crunch the numbers.",
+"ar": "أعطني دقيقة لأحسب الأرقام.",
+"k": "idiom",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Don't put all your eggs in one basket when you invest.",
+"ar": "لا تضع كل أموالك في مشروع واحد عندما تستثمر.",
+"k": "idiom",
+"l": "pro",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Time is money, so let's finish this today.",
+"ar": "الوقت من ذهب، فلننهِ هذا اليوم.",
+"k": "idiom",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Let's call it a day and finish the rest tomorrow.",
+"ar": "لننهِ العمل لهذا اليوم ونكمل الباقي غدًا.",
+"k": "idiom",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "I will get back to you on the exact amount.",
+"ar": "سأعود إليك بخصوص المبلغ الدقيق.",
+"k": "idiom",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Let me run the numbers and see what we can afford.",
+"ar": "دعني أحسب الأرقام وأرى ما يمكننا تحمّله.",
+"k": "idiom",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "The audit turned up a few red flags we need to investigate.",
+"ar": "كشفت المراجعة عن بعض علامات التحذير التي علينا التحقيق فيها.",
+"k": "idiom",
+"l": "pro",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Our profit margin took a hit after the price increase.",
+"ar": "تضرر هامش ربحنا بعد زيادة الأسعار.",
+"k": "idiom",
+"l": "pro",
+"d": "accounting",
+"j": true
+},
+{
+"t": "The CFO wants us to hit the ground running on the new budget.",
+"ar": "يريد المدير المالي أن نبدأ العمل بسرعة على الميزانية الجديدة.",
+"k": "idiom",
+"l": "pro",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Everything is on the books and fully documented.",
+"ar": "كل شيء مسجل في الدفاتر وموثّق بالكامل.",
+"k": "idiom",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "We're keeping our overheads under control this year.",
+"ar": "نبقي مصاريفنا العامة تحت السيطرة هذا العام.",
+"k": "idiom",
+"l": "pro",
+"d": "accounting",
+"j": true
+},
+{
+"t": "I will follow up with the client about the unpaid invoice.",
+"ar": "سأتابع مع العميل بخصوص الفاتورة غير المدفوعة.",
+"k": "phrasal",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Please send out the invoices by tomorrow.",
+"ar": "يُرجى إرسال الفواتير بحلول الغد.",
+"k": "phrasal",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Fill in the expense form and sign it.",
+"ar": "املأ نموذج المصروفات ووقّعه.",
+"k": "phrasal",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "We carry out a full stock count every December.",
+"ar": "نجري جردًا كاملًا للمخزون كل ديسمبر.",
+"k": "phrasal",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "I'll look into the missing payment right away.",
+"ar": "سأتحقق من الدفعة المفقودة فورًا.",
+"k": "phrasal",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "We need to set up a new account for this client.",
+"ar": "نحتاج إلى فتح حساب جديد لهذا العميل.",
+"k": "phrasal",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "The customer promised to pay us back next week.",
+"ar": "وعد العميل بسداد المبلغ لنا الأسبوع القادم.",
+"k": "phrasal",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "We had to write off the debt because the customer went bankrupt.",
+"ar": "اضطررنا إلى إعدام الدين لأن العميل أفلس.",
+"k": "phrasal",
+"l": "medium",
+"d": "accounting",
+"j": true
+},
+{
+"t": "These figures don't add up to the total shown.",
+"ar": "هذه الأرقام لا تساوي الإجمالي المعروض.",
+"k": "phrasal",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Let me sum up the main points of the report.",
+"ar": "دعني ألخّص النقاط الرئيسية في التقرير.",
+"k": "phrasal",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Can you break down the costs by department?",
+"ar": "هل يمكنك تفصيل التكاليف حسب القسم؟",
+"k": "phrasal",
+"l": "medium",
+"d": "accounting",
+"j": true
+},
+{
+"t": "Check out the new report in your inbox.",
+"ar": "اطّلع على التقرير الجديد في بريدك الوارد.",
+"k": "phrasal",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "We went over the budget line by line.",
+"ar": "راجعنا الميزانية بندًا بندًا.",
+"k": "phrasal",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Please hand in your expense reports by Monday.",
+"ar": "يُرجى تسليم تقارير مصروفاتك بحلول يوم الاثنين.",
+"k": "phrasal",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Hold on, I need to check the balance.",
+"ar": "انتظر لحظة، أحتاج إلى التحقق من الرصيد.",
+"k": "phrasal",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "She came up with a simple way to track expenses.",
+"ar": "توصلت إلى طريقة بسيطة لتتبع المصروفات.",
+"k": "phrasal",
+"l": "pro",
+"d": "accounting",
+"j": false
+},
+{
+"t": "The lawyer will draw up the payment agreement.",
+"ar": "سيُعدّ المحامي اتفاقية السداد.",
+"k": "phrasal",
+"l": "pro",
+"d": "accounting",
+"j": false
+},
+{
+"t": "I can't figure out why the totals are different.",
+"ar": "لا أستطيع معرفة سبب اختلاف الإجماليات.",
+"k": "phrasal",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "It's hard to keep up with all the new tax rules.",
+"ar": "من الصعب مواكبة جميع القواعد الضريبية الجديدة.",
+"k": "phrasal",
+"l": "pro",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Sara will take over the payroll next month.",
+"ar": "ستتولى سارة كشوف الرواتب الشهر القادم.",
+"k": "phrasal",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Remember to back up the accounting files every night.",
+"ar": "تذكّر أن تنسخ ملفات المحاسبة احتياطيًا كل ليلة.",
+"k": "phrasal",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "The finance director has to sign off on every payment above ten thousand.",
+"ar": "على المدير المالي أن يعتمد كل دفعة تزيد عن عشرة آلاف.",
+"k": "phrasal",
+"l": "pro",
+"d": "accounting",
+"j": false
+},
+{
+"t": "The discount offer paid off, and more customers paid early.",
+"ar": "أتى عرض الخصم بنتيجة، ودفع المزيد من العملاء مبكرًا.",
+"k": "phrasal",
+"l": "pro",
+"d": "accounting",
+"j": false
+},
+{
+"t": "We should cut back on travel expenses.",
+"ar": "ينبغي أن نقلّل من مصروفات السفر.",
+"k": "phrasal",
+"l": "pro",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Let's rule out a data entry error first.",
+"ar": "لنستبعد أولًا وجود خطأ في إدخال البيانات.",
+"k": "phrasal",
+"l": "pro",
+"d": "accounting",
+"j": false
+},
+{
+"t": "The bank turned down our loan request.",
+"ar": "رفض البنك طلب القرض الخاص بنا.",
+"k": "phrasal",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Can we bring forward the payment to Tuesday?",
+"ar": "هل يمكننا تقديم موعد الدفعة إلى يوم الثلاثاء؟",
+"k": "phrasal",
+"l": "pro",
+"d": "accounting",
+"j": false
+},
+{
+"t": "We mark up our products by twenty percent.",
+"ar": "نضيف هامش ربح بنسبة عشرين بالمئة إلى منتجاتنا.",
+"k": "phrasal",
+"l": "pro",
+"d": "accounting",
+"j": true
+},
+{
+"t": "Please round up the amount to the nearest pound.",
+"ar": "يُرجى تقريب المبلغ إلى أقرب جنيه.",
+"k": "phrasal",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Don't put off paying the electricity bill.",
+"ar": "لا تؤجّل دفع فاتورة الكهرباء.",
+"k": "phrasal",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "We're running out of time to finish the audit.",
+"ar": "ينفد منا الوقت لإنهاء المراجعة.",
+"k": "phrasal",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Let's sort out this billing mistake today.",
+"ar": "لنحلّ خطأ الفوترة هذا اليوم.",
+"k": "phrasal",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Key in the invoice number carefully.",
+"ar": "أدخِل رقم الفاتورة بعناية.",
+"k": "phrasal",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "The balance will be carried forward to next year.",
+"ar": "سيتم ترحيل الرصيد إلى العام القادم.",
+"k": "phrasal",
+"l": "pro",
+"d": "accounting",
+"j": true
+},
+{
+"t": "Could you look over my calculations?",
+"ar": "هل يمكنك إلقاء نظرة على حساباتي؟",
+"k": "phrasal",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "We issue an invoice after every delivery.",
+"ar": "نصدر فاتورة بعد كل عملية تسليم.",
+"k": "collocation",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "You can make a payment online.",
+"ar": "يمكنك إجراء الدفع عبر الإنترنت.",
+"k": "collocation",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "We must meet the deadline for the tax return.",
+"ar": "يجب أن نلتزم بالموعد النهائي للإقرار الضريبي.",
+"k": "collocation",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "It's difficult to balance the budget this year.",
+"ar": "من الصعب موازنة الميزانية هذا العام.",
+"k": "collocation",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Every company must file a tax return once a year.",
+"ar": "يجب على كل شركة تقديم إقرار ضريبي مرة في السنة.",
+"k": "collocation",
+"l": "medium",
+"d": "accounting",
+"j": true
+},
+{
+"t": "It takes five days to process a refund.",
+"ar": "يستغرق إجراء الاسترداد خمسة أيام.",
+"k": "collocation",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "The accountant will post the entry to the ledger today.",
+"ar": "سيقيّد المحاسب القيد في دفتر الأستاذ اليوم.",
+"k": "collocation",
+"l": "medium",
+"d": "accounting",
+"j": true
+},
+{
+"t": "We need to settle the account before the end of the month.",
+"ar": "نحتاج إلى تسوية الحساب قبل نهاية الشهر.",
+"k": "collocation",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "I have to prepare a report for the manager.",
+"ar": "يجب أن أُعدّ تقريرًا للمدير.",
+"k": "collocation",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "The board will approve the budget on Sunday.",
+"ar": "سيوافق المجلس على الميزانية يوم الأحد.",
+"k": "collocation",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "We reconcile the accounts at the end of every month.",
+"ar": "نقوم بتسوية الحسابات في نهاية كل شهر.",
+"k": "collocation",
+"l": "pro",
+"d": "accounting",
+"j": true
+},
+{
+"t": "Companies have to pay taxes every year.",
+"ar": "يجب على الشركات دفع الضرائب كل عام.",
+"k": "collocation",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Please record every transaction in the system.",
+"ar": "يُرجى تسجيل كل معاملة في النظام.",
+"k": "collocation",
+"l": "medium",
+"d": "accounting",
+"j": true
+},
+{
+"t": "Employees can claim expenses for business trips.",
+"ar": "يمكن للموظفين المطالبة بتعويض المصروفات عن رحلات العمل.",
+"k": "collocation",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Please submit the report by noon.",
+"ar": "يُرجى تقديم التقرير بحلول الظهر.",
+"k": "collocation",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "We keep records of all purchases.",
+"ar": "نحتفظ بسجلات لجميع المشتريات.",
+"k": "collocation",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "The bank will calculate interest on the loan monthly.",
+"ar": "سيحتسب البنك الفائدة على القرض شهريًا.",
+"k": "collocation",
+"l": "pro",
+"d": "accounting",
+"j": true
+},
+{
+"t": "The HR team runs payroll on the last working day.",
+"ar": "يُنفّذ فريق الموارد البشرية كشف الرواتب في آخر يوم عمل.",
+"k": "collocation",
+"l": "medium",
+"d": "accounting",
+"j": true
+},
+{
+"t": "The shop made a profit for the first time.",
+"ar": "حقق المتجر ربحًا لأول مرة.",
+"k": "collocation",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "The project incurred unexpected costs.",
+"ar": "تكبّد المشروع تكاليف غير متوقعة.",
+"k": "collocation",
+"l": "pro",
+"d": "accounting",
+"j": false
+},
+{
+"t": "There is an outstanding balance of three thousand pounds.",
+"ar": "يوجد رصيد مستحق قدره ثلاثة آلاف جنيه.",
+"k": "collocation",
+"l": "medium",
+"d": "accounting",
+"j": true
+},
+{
+"t": "This item qualifies for a tax deduction.",
+"ar": "هذا البند مؤهل للحصول على خصم ضريبي.",
+"k": "collocation",
+"l": "pro",
+"d": "accounting",
+"j": true
+},
+{
+"t": "Negative cash flow is a problem for startups.",
+"ar": "التدفق النقدي السالب مشكلة للشركات الناشئة.",
+"k": "collocation",
+"l": "medium",
+"d": "accounting",
+"j": true
+},
+{
+"t": "Our financial year ends in June.",
+"ar": "تنتهي سنتنا المالية في يونيو.",
+"k": "collocation",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "I made a bank transfer this morning.",
+"ar": "أجريتُ تحويلًا بنكيًا هذا الصباح.",
+"k": "collocation",
+"l": "easy",
+"d": "accounting",
+"j": false
+},
+{
+"t": "A late fee will be charged after ten days.",
+"ar": "ستُفرض رسوم تأخير بعد عشرة أيام.",
+"k": "collocation",
+"l": "medium",
+"d": "accounting",
+"j": false
+},
+{
+"t": "Our payment terms are thirty days from the invoice date.",
+"ar": "شروط السداد لدينا ثلاثون يومًا من تاريخ الفاتورة.",
+"k": "collocation",
+"l": "pro",
+"d": "accounting",
+"j": false
+},
+{
+"t": "The customer has reached their credit limit.",
+"ar": "وصل العميل إلى حدّه الائتماني.",
+"k": "collocation",
+"l": "pro",
+"d": "accounting",
+"j": true
+},
+{
+"t": "Good documentation creates a clear audit trail.",
+"ar": "التوثيق الجيد يُنشئ مسار تدقيق واضحًا.",
+"k": "collocation",
+"l": "pro",
+"d": "accounting",
+"j": true
+},
+{
+"t": "Please attach the supporting documents.",
+"ar": "يُرجى إرفاق المستندات الداعمة.",
+"k": "collocation",
+"l": "easy",
+"d": "accounting",
+"j": false
+}
+]

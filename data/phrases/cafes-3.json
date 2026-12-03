@@ -1,0 +1,1202 @@
+[
+{
+"t":"The barista made me a perfect flat white.",
+"ar":"أعدّ لي الباريستا فلات وايت مثاليًا.",
+"k":"sentence",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Our waitress was friendly and very helpful.",
+"ar":"كانت النادلة ودودة ومفيدة جدًا.",
+"k":"sentence",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The pizza here comes with extra cheese.",
+"ar":"البيتزا هنا تأتي مع جبنة إضافية.",
+"k":"sentence",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"I usually have toast and eggs for breakfast.",
+"ar":"عادةً آكل توست وبيضًا في الفطور.",
+"k":"sentence",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The kids' menu has smaller portions.",
+"ar":"قائمة الأطفال فيها حصص أصغر.",
+"k":"sentence",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The juice is fresh and not too sweet.",
+"ar":"العصير طازج وليس حلوًا جدًا.",
+"k":"sentence",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"My friend is late, so I'll wait at the entrance.",
+"ar":"صديقي متأخر لذا سأنتظره عند المدخل.",
+"k":"sentence",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The café plays soft jazz in the afternoon.",
+"ar":"يشغّل المقهى موسيقى الجاز الهادئة بعد الظهر.",
+"k":"sentence",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The delivery driver left our food at the door.",
+"ar":"ترك سائق التوصيل طعامنا عند الباب.",
+"k":"sentence",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"They gave us a free sample of the new cake.",
+"ar":"أعطونا عينة مجانية من الكعكة الجديدة.",
+"k":"sentence",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The manager apologised and took the dish off the bill.",
+"ar":"اعتذر المدير وأزال الطبق من الحساب.",
+"k":"sentence",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"It was my first time trying Japanese food, and I loved it.",
+"ar":"كانت أول مرة أجرب فيها الطعام الياباني وأحببته.",
+"k":"sentence",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The steak was overcooked, but the staff replaced it quickly.",
+"ar":"كانت شريحة اللحم زائدة الطهي لكن الموظفين استبدلوها بسرعة.",
+"k":"sentence",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The café is quiet in the morning, which is perfect for studying.",
+"ar":"المقهى هادئ صباحًا وهذا مثالي للمذاكرة.",
+"k":"sentence",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"A service charge of twelve percent was added to the bill.",
+"ar":"أضيفت رسوم خدمة بنسبة اثني عشر بالمئة إلى الحساب.",
+"k":"sentence",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Most of the menu can be adapted for guests with dietary restrictions.",
+"ar":"يمكن تعديل معظم القائمة للضيوف الذين لديهم قيود غذائية.",
+"k":"sentence",
+"l":"pro",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The restaurant sources its seafood directly from local fishermen.",
+"ar":"يحصل المطعم على مأكولاته البحرية مباشرة من الصيادين المحليين.",
+"k":"sentence",
+"l":"pro",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Despite the long queue, the staff kept everyone cheerful and informed.",
+"ar":"رغم الطابور الطويل أبقى الموظفون الجميع في مزاج جيد وعلى اطلاع.",
+"k":"sentence",
+"l":"pro",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The pastry chef laminates the dough by hand every morning.",
+"ar":"يطوي شيف الحلويات العجين المورّق يدويًا كل صباح.",
+"k":"sentence",
+"l":"pro",
+"d":"cafes",
+"j":true
+},
+{
+"t":"The barista dialled in the grinder before the morning rush.",
+"ar":"ضبط الباريستا المطحنة قبل زحام الصباح.",
+"k":"sentence",
+"l":"pro",
+"d":"cafes",
+"j":true
+},
+{
+"t":"The prep cook portions the chicken into one-kilo bags.",
+"ar":"يقسّم طاهي التجهيز الدجاج إلى أكياس وزن كل منها كيلو.",
+"k":"sentence",
+"l":"pro",
+"d":"cafes",
+"j":true
+},
+{
+"t":"The maître d' seated the party near the stage.",
+"ar":"أجلس رئيس الصالة المجموعة قرب المسرح.",
+"k":"sentence",
+"l":"pro",
+"d":"cafes",
+"j":true
+},
+{
+"t":"The dishwasher runs a cycle every four minutes during service.",
+"ar":"تعمل غسالة الأطباق دورة كل أربع دقائق أثناء الخدمة.",
+"k":"sentence",
+"l":"pro",
+"d":"cafes",
+"j":true
+},
+{
+"t":"Our à la carte menu is shorter than the tasting menu.",
+"ar":"قائمتنا حسب الطلب أقصر من قائمة التذوق.",
+"k":"sentence",
+"l":"pro",
+"d":"cafes",
+"j":true
+},
+{
+"t":"The line is moving fast because the cashier is very efficient.",
+"ar":"الطابور يتحرك بسرعة لأن أمين الصندوق كفء جدًا.",
+"k":"sentence",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"What time do you open on Sundays?",
+"ar":"متى تفتحون أيام الأحد؟",
+"k":"question",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Could I have some water, please?",
+"ar":"هل يمكنني الحصول على ماء من فضلك؟",
+"k":"question",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Is the breakfast menu available all day?",
+"ar":"هل قائمة الإفطار متوفرة طوال اليوم؟",
+"k":"question",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Where is the restroom?",
+"ar":"أين دورة المياه؟",
+"k":"question",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Can I have my coffee with oat milk?",
+"ar":"هل يمكنني الحصول على قهوتي مع حليب الشوفان؟",
+"k":"question",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"What size are your large drinks?",
+"ar":"ما حجم مشروباتكم الكبيرة؟",
+"k":"question",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Is the fish fresh or frozen?",
+"ar":"هل السمك طازج أم مجمد؟",
+"k":"question",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"How spicy is the chicken curry?",
+"ar":"ما مدى حرارة الدجاج بالكاري؟",
+"k":"question",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Can you make this without onions?",
+"ar":"هل يمكنك تحضير هذا بدون بصل؟",
+"k":"question",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Do you deliver to the university campus?",
+"ar":"هل توصلون إلى الحرم الجامعي؟",
+"k":"question",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Excuse me, could we move to a quieter table?",
+"ar":"لو سمحت، هل يمكننا الانتقال إلى طاولة أهدأ؟",
+"k":"question",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Would you mind packing the leftovers for us?",
+"ar":"هل تمانع أن تعبّئ لنا الباقي؟",
+"k":"question",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Is the tip already included in the total?",
+"ar":"هل الإكرامية مشمولة في المجموع؟",
+"k":"question",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Could you tell me which wine pairs well with the lamb?",
+"ar":"هل تخبرني أي نبيذ يناسب لحم الضأن؟",
+"k":"question",
+"l":"pro",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Would it be possible to host a birthday party for thirty guests here?",
+"ar":"هل يمكن إقامة حفلة عيد ميلاد لثلاثين ضيفًا هنا؟",
+"k":"question",
+"l":"pro",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Do you have a gluten-free alternative for the pasta?",
+"ar":"هل لديكم بديل خالٍ من الغلوتين للمعكرونة؟",
+"k":"question",
+"l":"pro",
+"d":"cafes",
+"j":false
+},
+{
+"t":"How long does the kitchen need to turn the tables around?",
+"ar":"كم يحتاج المطبخ لتجهيز الطاولات للضيوف التاليين؟",
+"k":"question",
+"l":"pro",
+"d":"cafes",
+"j":true
+},
+{
+"t":"I don't take sugar in my tea.",
+"ar":"لا أضع سكرًا في الشاي.",
+"k":"negative",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"There's no more bread left.",
+"ar":"لم يبق خبز.",
+"k":"negative",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"We didn't get any napkins.",
+"ar":"لم نحصل على أي مناديل.",
+"k":"negative",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The coffee isn't hot enough.",
+"ar":"القهوة ليست ساخنة بما يكفي.",
+"k":"negative",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"I won't have dessert, thank you.",
+"ar":"لن آخذ حلوى، شكرًا.",
+"k":"negative",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The kitchen doesn't serve lunch after three.",
+"ar":"لا يقدم المطبخ الغداء بعد الثالثة.",
+"k":"negative",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"You can't smoke anywhere inside the restaurant.",
+"ar":"لا يمكنك التدخين في أي مكان داخل المطعم.",
+"k":"negative",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"This isn't what I ordered; I asked for the chicken.",
+"ar":"هذا ليس ما طلبته، أنا طلبت الدجاج.",
+"k":"negative",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"We haven't decided yet, so please give us a few more minutes.",
+"ar":"لم نقرر بعد فأعطنا بضع دقائق أخرى.",
+"k":"negative",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The dessert wasn't worth the price.",
+"ar":"لم تكن الحلوى تستحق ثمنها.",
+"k":"negative",
+"l":"pro",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The walk-in freezer isn't holding temperature, so we can't store the fish.",
+"ar":"الفريزر الكبير لا يحافظ على درجة الحرارة لذا لا نستطيع تخزين السمك.",
+"k":"negative",
+"l":"pro",
+"d":"cafes",
+"j":true
+},
+{
+"t":"The espresso machine hasn't been descaled for months.",
+"ar":"لم تُزَل الترسبات من ماكينة الإسبريسو منذ شهور.",
+"k":"negative",
+"l":"pro",
+"d":"cafes",
+"j":true
+},
+{
+"t":"Let's cut to the chase and order our food.",
+"ar":"لندخل في الموضوع مباشرة ونطلب طعامنا.",
+"k":"idiom",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The pizza was burnt, but that's the way the cookie crumbles.",
+"ar":"احترقت البيتزا لكن هذه هي الحياة.",
+"k":"idiom",
+"l":"pro",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Don't put all your eggs in one basket; order two different dishes.",
+"ar":"لا تضع كل بيضك في سلة واحدة، اطلب طبقين مختلفين.",
+"k":"idiom",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"She's full of beans this morning after her espresso.",
+"ar":"هي مليئة بالنشاط هذا الصباح بعد الإسبريسو.",
+"k":"idiom",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The soup is ready, so now we're cooking!",
+"ar":"الشوربة جاهزة، والآن بدأ العمل بجد!",
+"k":"idiom",
+"l":"pro",
+"d":"cafes",
+"j":false
+},
+{
+"t":"A watched pot never boils, so stop staring at the kettle.",
+"ar":"من ينتظر الشيء بتوتر يتأخر عليه، فكفّ عن التحديق في الغلاية.",
+"k":"idiom",
+"l":"pro",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Leaving that job for a busier café was out of the frying pan into the fire.",
+"ar":"ترك ذلك العمل لمقهى أكثر ازدحامًا كان كمن يهرب من سيئ إلى أسوأ.",
+"k":"idiom",
+"l":"pro",
+"d":"cafes",
+"j":false
+},
+{
+"t":"My brother has a sweet tooth, so he always orders cake.",
+"ar":"أخي يحب الحلويات لذا يطلب الكعك دائمًا.",
+"k":"idiom",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Making pancakes is as easy as pie.",
+"ar":"تحضير البان كيك سهل جدًا.",
+"k":"idiom",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Finding a table on Friday night is a tough nut to crack.",
+"ar":"إيجاد طاولة ليلة الجمعة مهمة صعبة.",
+"k":"idiom",
+"l":"pro",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Variety is the spice of life, so let's try a new restaurant.",
+"ar":"التنوع يضفي نكهة على الحياة، فلنجرب مطعمًا جديدًا.",
+"k":"idiom",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Half a loaf is better than none, so take the smaller table.",
+"ar":"القليل خير من لا شيء، فخذ الطاولة الأصغر.",
+"k":"idiom",
+"l":"pro",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Let's go Dutch tonight and split the bill.",
+"ar":"لندفع كل منا حسابه الليلة.",
+"k":"idiom",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The ball is in your court, so you choose the restaurant.",
+"ar":"القرار عندك، فاختر أنت المطعم.",
+"k":"idiom",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"That soup really hit the spot.",
+"ar":"تلك الشوربة كانت بالضبط ما أحتاجه.",
+"k":"idiom",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"We were run off our feet during the lunch rush.",
+"ar":"كنا مشغولين جدًا أثناء زحام الغداء.",
+"k":"idiom",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"In this restaurant, the customer is always right.",
+"ar":"في هذا المطعم الزبون دائمًا على حق.",
+"k":"idiom",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"You can't have your cake and eat it too.",
+"ar":"لا يمكنك الحصول على الشيئين معًا.",
+"k":"idiom",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Don't pay for the dessert; it's on the house.",
+"ar":"لا تدفع ثمن الحلوى، فهي هدية من المحل.",
+"k":"idiom",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Every café started selling bubble tea once they jumped on the bandwagon.",
+"ar":"بدأت كل المقاهي ببيع شاي الفقاعات بعدما انضمت إلى الموجة.",
+"k":"idiom",
+"l":"pro",
+"d":"cafes",
+"j":false
+},
+{
+"t":"He works two jobs to bring home the bacon.",
+"ar":"يعمل في وظيفتين ليكسب رزقه.",
+"k":"idiom",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The early bird catches the worm, so come for breakfast at seven.",
+"ar":"من بكّر ظفر، فتعال للفطور في السابعة.",
+"k":"idiom",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Don't judge a book by its cover; the café looks small but the food is great.",
+"ar":"لا تحكم من المظهر، فالمقهى يبدو صغيرًا لكن الطعام رائع.",
+"k":"idiom",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The argument over the bill was just a storm in a teacup.",
+"ar":"الجدال حول الحساب كان زوبعة في فنجان.",
+"k":"idiom",
+"l":"pro",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Don't spread yourself too thin by working in the kitchen and the dining room.",
+"ar":"لا تُرهق نفسك بالعمل في المطبخ وصالة الطعام معًا.",
+"k":"idiom",
+"l":"pro",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The sauce split, so we're back to square one.",
+"ar":"انفصلت الصلصة فعدنا إلى نقطة البداية.",
+"k":"idiom",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"After that big dinner, I'm going to hit the sack.",
+"ar":"بعد ذلك العشاء الكبير سأذهب إلى النوم.",
+"k":"idiom",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The staff went the extra mile to make our anniversary special.",
+"ar":"بذل الموظفون جهدًا إضافيًا ليجعلوا ذكرى زواجنا مميزة.",
+"k":"idiom",
+"l":"pro",
+"d":"cafes",
+"j":false
+},
+{
+"t":"I'm feeling under the weather, so I'll just have some tea.",
+"ar":"أشعر بتوعك لذا سأشرب الشاي فقط.",
+"k":"idiom",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"That seafood platter cost a pretty penny.",
+"ar":"كلّفت تلك الطاولة من المأكولات البحرية مبلغًا كبيرًا.",
+"k":"idiom",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Please fill up my cup with more tea.",
+"ar":"من فضلك املأ كوبي بمزيد من الشاي.",
+"k":"phrasal",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The waiter handed over the check with a smile.",
+"ar":"سلّم النادل الفاتورة مبتسمًا.",
+"k":"phrasal",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Please pass around the bread basket.",
+"ar":"من فضلك مرّر سلة الخبز.",
+"k":"phrasal",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The café gives away free cookies on Fridays.",
+"ar":"يوزع المقهى بسكويتًا مجانيًا أيام الجمعة.",
+"k":"phrasal",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"He always shows off his cooking skills at dinner.",
+"ar":"هو دائمًا يتباهى بمهاراته في الطبخ على العشاء.",
+"k":"phrasal",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Chop up the onions and add them to the pan.",
+"ar":"قطّع البصل وأضفه إلى المقلاة.",
+"k":"phrasal",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"A few friends turned up late for lunch.",
+"ar":"حضر بعض الأصدقاء متأخرين للغداء.",
+"k":"phrasal",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Could we have these takeaway boxes taken away, please?",
+"ar":"هل يمكن أن تأخذوا علب الطعام هذه من فضلك؟",
+"k":"phrasal",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"You can sign up for our loyalty card at the counter.",
+"ar":"يمكنك التسجيل في بطاقة الولاء عند الكاونتر.",
+"k":"phrasal",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The waiter brought out the birthday cake with a candle.",
+"ar":"أحضر النادل كعكة عيد الميلاد مع شمعة.",
+"k":"phrasal",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"I'll wash up while you dry the cups.",
+"ar":"سأغسل الأطباق وأنت جفف الأكواب.",
+"k":"phrasal",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"We dressed up for dinner at the new restaurant.",
+"ar":"ارتدينا ملابس أنيقة للعشاء في المطعم الجديد.",
+"k":"phrasal",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Let's go over the menu before the customers arrive.",
+"ar":"لنراجع القائمة قبل وصول الزبائن.",
+"k":"phrasal",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"I can't figure out what's in this sauce.",
+"ar":"لا أستطيع معرفة ما في هذه الصلصة.",
+"k":"phrasal",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The musicians carried on playing even when the power flickered.",
+"ar":"واصل الموسيقيون العزف حتى حين اهتزت الكهرباء.",
+"k":"phrasal",
+"l":"pro",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Please leave out the mushrooms; I don't like them.",
+"ar":"من فضلك لا تضع الفطر، فأنا لا أحبه.",
+"k":"phrasal",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"We stocked up on coffee beans before the holiday.",
+"ar":"خزّنا حبوب القهوة قبل العطلة.",
+"k":"phrasal",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The restaurant serves up a different special every day.",
+"ar":"يقدم المطعم طبقًا مميزًا مختلفًا كل يوم.",
+"k":"phrasal",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"She can whip up a delicious omelette in two minutes.",
+"ar":"تستطيع تحضير أومليت لذيذ في دقيقتين بسرعة.",
+"k":"phrasal",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Could you heat up this sandwich for me?",
+"ar":"هل يمكنك تسخين هذا الساندويتش لي؟",
+"k":"phrasal",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Let the soup cool down before you taste it.",
+"ar":"اترك الشوربة تبرد قبل أن تتذوقها.",
+"k":"phrasal",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Turn the fish over after three minutes.",
+"ar":"اقلب السمك بعد ثلاث دقائق.",
+"k":"phrasal",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The coffee machine broke down during the morning rush.",
+"ar":"تعطلت ماكينة القهوة أثناء زحام الصباح.",
+"k":"phrasal",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"You can count on this café for a quiet place to work.",
+"ar":"يمكنك الاعتماد على هذا المقهى كمكان هادئ للعمل.",
+"k":"phrasal",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The staff handed out menus as we sat down.",
+"ar":"وزّع الموظفون القوائم عندما جلسنا.",
+"k":"phrasal",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"We opted for the fixed lunch menu.",
+"ar":"اخترنا قائمة الغداء الثابتة.",
+"k":"phrasal",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Please tuck in before the food gets cold.",
+"ar":"تفضل ابدأ الأكل قبل أن يبرد الطعام.",
+"k":"phrasal",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Our usual waiter is off today, so Sara is standing in for him.",
+"ar":"نادلنا المعتاد في إجازة اليوم لذا تحل سارة محله.",
+"k":"phrasal",
+"l":"pro",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Cheer up, the dessert is on its way.",
+"ar":"ابتهج، الحلوى في الطريق.",
+"k":"phrasal",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The tea bags are lined up on the shelf, so pick out your favourite.",
+"ar":"أكياس الشاي مصفوفة على الرف فاختر المفضل لديك.",
+"k":"phrasal",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Please back up the orders on the system before closing.",
+"ar":"من فضلك احفظ نسخة احتياطية للطلبات على النظام قبل الإغلاق.",
+"k":"phrasal",
+"l":"pro",
+"d":"cafes",
+"j":true
+},
+{
+"t":"The chef plates up quickly and sends dishes out through the pass.",
+"ar":"يجهز الشيف الأطباق بسرعة ويرسلها عبر نافذة التسليم.",
+"k":"phrasal",
+"l":"pro",
+"d":"cafes",
+"j":true
+},
+{
+"t":"Please strain off the stock before you add the noodles.",
+"ar":"صفِّ المرق قبل إضافة النودلز.",
+"k":"phrasal",
+"l":"pro",
+"d":"cafes",
+"j":true
+},
+{
+"t":"The bartender mixes up a mean mojito.",
+"ar":"يحضّر الساقي موهيتو رائعًا.",
+"k":"phrasal",
+"l":"pro",
+"d":"cafes",
+"j":true
+},
+{
+"t":"Could you take the extra chair away from our table?",
+"ar":"هل يمكنك أخذ الكرسي الزائد من طاولتنا؟",
+"k":"phrasal",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The server is taking our order now.",
+"ar":"النادل يأخذ طلبنا الآن.",
+"k":"collocation",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The waiter asked if we were ready to order.",
+"ar":"سأل النادل إن كنا جاهزين للطلب.",
+"k":"collocation",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Please set the table for six people.",
+"ar":"من فضلك جهّز الطاولة لستة أشخاص.",
+"k":"collocation",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"I'd like to order a takeaway for tonight.",
+"ar":"أود طلب وجبة سفري لهذه الليلة.",
+"k":"collocation",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"We offer free home delivery on orders over fifty pounds.",
+"ar":"نقدم توصيلًا مجانيًا للمنازل للطلبات فوق خمسين جنيهًا.",
+"k":"collocation",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"This bakery is famous for its cinnamon rolls.",
+"ar":"هذا المخبز مشهور بلفائف القرفة.",
+"k":"collocation",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"They use only fresh ingredients in every recipe.",
+"ar":"يستخدمون مكونات طازجة فقط في كل وصفة.",
+"k":"collocation",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"I need a strong coffee to wake me up.",
+"ar":"أحتاج قهوة قوية لتوقظني.",
+"k":"collocation",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Freshly squeezed orange juice is five pounds.",
+"ar":"عصير البرتقال الطازج بخمسة جنيهات.",
+"k":"collocation",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Please tell us about any dietary requirements.",
+"ar":"من فضلك أخبرنا بأي متطلبات غذائية.",
+"k":"collocation",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The café is crowded during peak hours.",
+"ar":"المقهى مزدحم في ساعات الذروة.",
+"k":"collocation",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The manager dealt with the customer complaint politely.",
+"ar":"تعامل المدير مع شكوى الزبون بأدب.",
+"k":"collocation",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"We'd appreciate your feedback on today's meal.",
+"ar":"نقدّر رأيك في وجبة اليوم.",
+"k":"collocation",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"I left a five-star review online.",
+"ar":"تركت تقييمًا بخمس نجوم على الإنترنت.",
+"k":"collocation",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Customers queue up outside before the bakery opens.",
+"ar":"يقف الزبائن في طابور أمام المخبز قبل فتحه.",
+"k":"collocation",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Large groups must pay a deposit in advance.",
+"ar":"على المجموعات الكبيرة دفع عربون مقدمًا.",
+"k":"collocation",
+"l":"pro",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Soft drinks come with free refills.",
+"ar":"المشروبات الغازية تأتي مع تعبئة مجانية.",
+"k":"collocation",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"For the main course, I'll have the roast chicken.",
+"ar":"للطبق الرئيسي سآخذ الدجاج المشوي.",
+"k":"collocation",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The candles really set the mood for the evening.",
+"ar":"الشموع صنعت الأجواء المناسبة للأمسية.",
+"k":"collocation",
+"l":"pro",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The café has a cosy atmosphere and soft lighting.",
+"ar":"للمقهى أجواء دافئة وإضاءة هادئة.",
+"k":"collocation",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"We shared a plate of mixed appetisers.",
+"ar":"تشاركنا طبقًا من المقبلات المشكلة.",
+"k":"collocation",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"They offer a special discount for students.",
+"ar":"يقدمون خصمًا خاصًا للطلاب.",
+"k":"collocation",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"We offer table service and counter service.",
+"ar":"نقدم خدمة على الطاولة وخدمة عند الكاونتر.",
+"k":"collocation",
+"l":"pro",
+"d":"cafes",
+"j":false
+},
+{
+"t":"He took a sip of his iced tea.",
+"ar":"أخذ رشفة من شايه المثلج.",
+"k":"collocation",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Please raise your hand if you'd like the bill.",
+"ar":"من فضلك ارفع يدك إن أردت الحساب.",
+"k":"collocation",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The chef carefully seasons each dish before it leaves the kitchen.",
+"ar":"يتبّل الشيف كل طبق بعناية قبل أن يغادر المطبخ.",
+"k":"collocation",
+"l":"pro",
+"d":"cafes",
+"j":false
+},
+{
+"t":"The kitchen has strict food safety rules.",
+"ar":"للمطبخ قواعد صارمة لسلامة الغذاء.",
+"k":"collocation",
+"l":"pro",
+"d":"cafes",
+"j":false
+},
+{
+"t":"We need to rotate the stock so older items are used first.",
+"ar":"علينا تدوير المخزون ليُستخدم الأقدم أولًا.",
+"k":"collocation",
+"l":"pro",
+"d":"cafes",
+"j":true
+},
+{
+"t":"The restaurant offers a lunch special every weekday.",
+"ar":"يقدم المطعم عرض غداء خاصًا كل يوم عمل.",
+"k":"collocation",
+"l":"medium",
+"d":"cafes",
+"j":false
+},
+{
+"t":"A cup of sweet mint tea is included with every meal.",
+"ar":"يُقدَّم كوب شاي بالنعناع الحلو مع كل وجبة.",
+"k":"collocation",
+"l":"easy",
+"d":"cafes",
+"j":false
+},
+{
+"t":"Could you bring us some extra plates, please?",
+"ar":"هل يمكنك أن تحضر لنا أطباقًا إضافية من فضلك؟",
+"k":"question",
+"l":"easy",
+"d":"cafes",
+"j":false
+}
+]

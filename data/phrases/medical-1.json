@@ -1,0 +1,1218 @@
+[
+{
+"t": "I have a headache and a sore throat.",
+"ar": "عندي صداع والتهاب في الحلق.",
+"k": "sentence",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "The doctor will see you in a few minutes.",
+"ar": "الطبيب سيراك بعد دقائق قليلة.",
+"k": "sentence",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "You need to rest and drink plenty of fluids.",
+"ar": "تحتاج إلى الراحة وشرب كثير من السوائل.",
+"k": "sentence",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "My appointment is at ten o'clock tomorrow morning.",
+"ar": "موعدي غدًا صباحًا في الساعة العاشرة.",
+"k": "sentence",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "The nurse took my temperature and checked my pulse.",
+"ar": "قاست الممرضة درجة حرارتي وفحصت نبضي.",
+"k": "sentence",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "The pharmacist explained how to use the inhaler.",
+"ar": "شرح الصيدلي كيفية استخدام البخاخ.",
+"k": "sentence",
+"l": "medium",
+"d": "medical",
+"j": true
+},
+{
+"t": "Your blood pressure reading is a little high today.",
+"ar": "قراءة ضغط الدم عندك مرتفعة قليلًا اليوم.",
+"k": "sentence",
+"l": "medium",
+"d": "medical",
+"j": true
+},
+{
+"t": "The results of your blood test are ready.",
+"ar": "نتائج تحليل الدم الخاص بك جاهزة.",
+"k": "sentence",
+"l": "medium",
+"d": "medical",
+"j": true
+},
+{
+"t": "I've been having chest pains since last night.",
+"ar": "أعاني من آلام في الصدر منذ ليلة أمس.",
+"k": "sentence",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "The clinic opens at eight and closes at four.",
+"ar": "تفتح العيادة في الثامنة وتغلق في الرابعة.",
+"k": "sentence",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "My daughter has a high fever and a cough.",
+"ar": "ابنتي عندها حرارة مرتفعة وسعال.",
+"k": "sentence",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "The surgeon will explain the procedure before the operation.",
+"ar": "سيشرح الجرّاح الإجراء قبل العملية.",
+"k": "sentence",
+"l": "pro",
+"d": "medical",
+"j": true
+},
+{
+"t": "Please wait in the waiting room until your name is called.",
+"ar": "من فضلك انتظر في غرفة الانتظار حتى يُنادى اسمك.",
+"k": "sentence",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "The patient was transferred to the intensive care unit.",
+"ar": "نُقل المريض إلى وحدة العناية المركزة.",
+"k": "sentence",
+"l": "pro",
+"d": "medical",
+"j": true
+},
+{
+"t": "I'm allergic to penicillin and some kinds of nuts.",
+"ar": "عندي حساسية من البنسلين وبعض أنواع المكسرات.",
+"k": "sentence",
+"l": "medium",
+"d": "medical",
+"j": true
+},
+{
+"t": "The X-ray showed a small fracture in his wrist.",
+"ar": "أظهرت الأشعة كسرًا صغيرًا في معصمه.",
+"k": "sentence",
+"l": "medium",
+"d": "medical",
+"j": true
+},
+{
+"t": "She was discharged from the hospital on Sunday.",
+"ar": "خرجت من المستشفى يوم الأحد.",
+"k": "sentence",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "This medicine is available without a prescription.",
+"ar": "هذا الدواء متوفر بدون وصفة طبية.",
+"k": "sentence",
+"l": "medium",
+"d": "medical",
+"j": true
+},
+{
+"t": "The doctor referred me to a specialist.",
+"ar": "حوّلني الطبيب إلى أخصائي.",
+"k": "sentence",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "The ward round starts at nine every morning.",
+"ar": "تبدأ جولة الأطباء على الأقسام في التاسعة كل صباح.",
+"k": "sentence",
+"l": "pro",
+"d": "medical",
+"j": true
+},
+{
+"t": "My grandfather has diabetes and takes insulin daily.",
+"ar": "جدي مصاب بالسكري ويأخذ الإنسولين يوميًا.",
+"k": "sentence",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "The vaccine protects you against the flu.",
+"ar": "اللقاح يحميك من الإنفلونزا.",
+"k": "sentence",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "The test results came back normal.",
+"ar": "جاءت نتائج الفحص طبيعية.",
+"k": "sentence",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "The pain is worse in the morning than at night.",
+"ar": "الألم أشد في الصباح منه في الليل.",
+"k": "sentence",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "The paramedics arrived within five minutes.",
+"ar": "وصل المسعفون خلال خمس دقائق.",
+"k": "sentence",
+"l": "pro",
+"d": "medical",
+"j": false
+},
+{
+"t": "How long have you had these symptoms?",
+"ar": "منذ متى وأنت تعاني من هذه الأعراض؟",
+"k": "question",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "Are you taking any medication at the moment?",
+"ar": "هل تتناول أي أدوية حاليًا؟",
+"k": "question",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "Where does it hurt?",
+"ar": "أين يؤلمك؟",
+"k": "question",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "Can I make an appointment for next week?",
+"ar": "هل يمكنني حجز موعد للأسبوع القادم؟",
+"k": "question",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "Do you have any allergies?",
+"ar": "هل عندك أي حساسية؟",
+"k": "question",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "How often should I take these tablets?",
+"ar": "كم مرة يجب أن أتناول هذه الأقراص؟",
+"k": "question",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "Is it a side effect of the medicine?",
+"ar": "هل هذا أثر جانبي للدواء؟",
+"k": "question",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "Could you write me a sick note?",
+"ar": "هل يمكنك أن تكتب لي إجازة مرضية؟",
+"k": "question",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "Does the pain spread to your left arm?",
+"ar": "هل ينتشر الألم إلى ذراعك اليسرى؟",
+"k": "question",
+"l": "medium",
+"d": "medical",
+"j": true
+},
+{
+"t": "What time does the pharmacy close?",
+"ar": "متى تغلق الصيدلية؟",
+"k": "question",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "Have you had your blood pressure checked recently?",
+"ar": "هل قست ضغط دمك مؤخرًا؟",
+"k": "question",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "Is this treatment covered by my insurance?",
+"ar": "هل يغطي تأميني هذا العلاج؟",
+"k": "question",
+"l": "pro",
+"d": "medical",
+"j": false
+},
+{
+"t": "Do I need to fast before the blood test?",
+"ar": "هل يجب أن أصوم قبل تحليل الدم؟",
+"k": "question",
+"l": "medium",
+"d": "medical",
+"j": true
+},
+{
+"t": "Will I need surgery?",
+"ar": "هل سأحتاج إلى عملية جراحية؟",
+"k": "question",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "When can I expect the test results?",
+"ar": "متى أتوقع ظهور نتائج الفحوصات؟",
+"k": "question",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "Is the infection contagious?",
+"ar": "هل العدوى معدية؟",
+"k": "question",
+"l": "pro",
+"d": "medical",
+"j": true
+},
+{
+"t": "Would you like me to book a follow-up visit?",
+"ar": "هل تريد أن أحجز لك زيارة متابعة؟",
+"k": "question",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "What are the possible complications of this procedure?",
+"ar": "ما المضاعفات المحتملة لهذا الإجراء؟",
+"k": "question",
+"l": "pro",
+"d": "medical",
+"j": true
+},
+{
+"t": "I can't sleep because of the pain.",
+"ar": "لا أستطيع النوم بسبب الألم.",
+"k": "negative",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "I don't feel well today.",
+"ar": "لا أشعر أنني بخير اليوم.",
+"k": "negative",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "You shouldn't skip your medication.",
+"ar": "لا يجب أن تترك أدويتك.",
+"k": "negative",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "Don't take this medicine on an empty stomach.",
+"ar": "لا تتناول هذا الدواء على معدة فارغة.",
+"k": "negative",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "He hasn't eaten anything since yesterday.",
+"ar": "لم يأكل أي شيء منذ أمس.",
+"k": "negative",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "There is no need to worry; it's not serious.",
+"ar": "لا داعي للقلق، الأمر ليس خطيرًا.",
+"k": "negative",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "I haven't had a fever since Monday.",
+"ar": "لم تصبني حمى منذ يوم الاثنين.",
+"k": "negative",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "The doctor isn't available this afternoon.",
+"ar": "الطبيب غير متاح بعد الظهر.",
+"k": "negative",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "She didn't take her tablets last night.",
+"ar": "لم تتناول أقراصها ليلة أمس.",
+"k": "negative",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "I'm not allowed to drink alcohol with these pills.",
+"ar": "لا يُسمح لي بشرب الكحول مع هذه الحبوب.",
+"k": "negative",
+"l": "pro",
+"d": "medical",
+"j": false
+},
+{
+"t": "Nobody in my family has had heart problems.",
+"ar": "لم يعانِ أحد في عائلتي من مشاكل القلب.",
+"k": "negative",
+"l": "pro",
+"d": "medical",
+"j": false
+},
+{
+"t": "You mustn't drive after taking this drug.",
+"ar": "يجب ألا تقود السيارة بعد تناول هذا الدواء.",
+"k": "negative",
+"l": "pro",
+"d": "medical",
+"j": false
+},
+{
+"t": "I'm feeling under the weather today.",
+"ar": "أشعر بتوعك اليوم.",
+"k": "idiom",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "After a week of rest, I'm as fit as a fiddle.",
+"ar": "بعد أسبوع من الراحة، أصبحت في أحسن حال.",
+"k": "idiom",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "He's on the mend after his operation.",
+"ar": "هو في طور التعافي بعد عمليته.",
+"k": "idiom",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "She went as white as a sheet when she saw the blood.",
+"ar": "شحب وجهها تمامًا عندما رأت الدم.",
+"k": "idiom",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "A few days of rest will do you the world of good.",
+"ar": "بضعة أيام من الراحة ستفيدك كثيرًا.",
+"k": "idiom",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "I've been feeling run down lately.",
+"ar": "أشعر بالإرهاق والضعف مؤخرًا.",
+"k": "idiom",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "Better safe than sorry, so get it checked.",
+"ar": "الحيطة خير من الندم، فاذهب للفحص.",
+"k": "idiom",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "He's back on his feet after the flu.",
+"ar": "عاد إلى نشاطه بعد الإنفلونزا.",
+"k": "idiom",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "Don't worry, you're in good hands with Dr. Salma.",
+"ar": "لا تقلق، أنت في أيدٍ أمينة مع الدكتورة سلمى.",
+"k": "idiom",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "I'm sick and tired of this cough.",
+"ar": "مللت من هذا السعال.",
+"k": "idiom",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "Prevention is better than cure.",
+"ar": "الوقاية خير من العلاج.",
+"k": "idiom",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "An apple a day keeps the doctor away.",
+"ar": "تفاحة في اليوم تغنيك عن الطبيب.",
+"k": "idiom",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "My back put me out of action for a week.",
+"ar": "ظهري أقعدني عن العمل أسبوعًا كاملًا.",
+"k": "idiom",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "Your grandfather is the picture of health.",
+"ar": "جدك مثال على الصحة الجيدة.",
+"k": "idiom",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "My head is pounding.",
+"ar": "رأسي يكاد ينفجر من الألم.",
+"k": "idiom",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "I feel like a wreck this morning.",
+"ar": "أشعر بإنهاك شديد هذا الصباح.",
+"k": "idiom",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "The doctors say the patient is out of the woods now.",
+"ar": "يقول الأطباء إن المريض تجاوز مرحلة الخطر.",
+"k": "idiom",
+"l": "pro",
+"d": "medical",
+"j": false
+},
+{
+"t": "I woke up with a splitting headache.",
+"ar": "استيقظت بصداع شديد جدًا.",
+"k": "idiom",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "Let's keep an eye on the swelling for a few days.",
+"ar": "لنراقب التورم لبضعة أيام.",
+"k": "idiom",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "I'm not myself today.",
+"ar": "لست على طبيعتي اليوم.",
+"k": "idiom",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "She has been in and out of hospital all year.",
+"ar": "تدخل المستشفى وتخرج منها طوال العام.",
+"k": "idiom",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "Take it easy for a few days.",
+"ar": "خذ الأمور ببساطة لبضعة أيام.",
+"k": "idiom",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "I'm a bit off colour this week.",
+"ar": "لا أبدو بخير هذا الأسبوع.",
+"k": "idiom",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "With this illness, it's mind over matter.",
+"ar": "مع هذا المرض، الإرادة هي الأهم.",
+"k": "idiom",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "I get butterflies in my stomach before every injection.",
+"ar": "أشعر بقلق شديد قبل كل حقنة.",
+"k": "idiom",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "She has been through the mill with this illness.",
+"ar": "مرّت بتجربة صعبة جدًا مع هذا المرض.",
+"k": "idiom",
+"l": "pro",
+"d": "medical",
+"j": false
+},
+{
+"t": "I'm dead tired after the night shift.",
+"ar": "أنا منهك تمامًا بعد نوبة الليل.",
+"k": "idiom",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "The doctor gave him a clean bill of health.",
+"ar": "أعطاه الطبيب شهادة سلامة تامة.",
+"k": "idiom",
+"l": "medium",
+"d": "medical",
+"j": true
+},
+{
+"t": "Time heals all wounds.",
+"ar": "الوقت كفيل بشفاء الجراح.",
+"k": "idiom",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "He quit smoking cold turkey last year.",
+"ar": "أقلع عن التدخين فجأة وبدون تدرج العام الماضي.",
+"k": "idiom",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "I need to cut down on sugar.",
+"ar": "يجب أن أقلل من تناول السكر.",
+"k": "phrasal",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "Please fill in this form.",
+"ar": "من فضلك املأ هذا النموذج.",
+"k": "phrasal",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "He passed out in the waiting room.",
+"ar": "أُغمي عليه في غرفة الانتظار.",
+"k": "phrasal",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "The pain has gone away.",
+"ar": "زال الألم.",
+"k": "phrasal",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "I think I'm coming down with a cold.",
+"ar": "أظن أنني سأصاب بنزلة برد.",
+"k": "phrasal",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "She got over the flu quickly.",
+"ar": "تعافت من الإنفلونزا بسرعة.",
+"k": "phrasal",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "Please sit down and roll up your sleeve.",
+"ar": "تفضل بالجلوس وشمّر كمك.",
+"k": "phrasal",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "Take off your shirt, please.",
+"ar": "اخلع قميصك من فضلك.",
+"k": "phrasal",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "The swelling is going down slowly.",
+"ar": "التورم يقل ببطء.",
+"k": "phrasal",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "I threw up twice last night.",
+"ar": "تقيأت مرتين ليلة أمس.",
+"k": "phrasal",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "Please check in at the front desk.",
+"ar": "من فضلك سجّل وصولك عند مكتب الاستقبال.",
+"k": "phrasal",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "Breathe in deeply, then breathe out slowly.",
+"ar": "خذ شهيقًا عميقًا ثم أخرج الزفير ببطء.",
+"k": "phrasal",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "He's still getting over his operation.",
+"ar": "لا يزال يتعافى من عمليته.",
+"k": "phrasal",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "You should cut out fried food completely.",
+"ar": "يجب أن تتوقف تمامًا عن الأطعمة المقلية.",
+"k": "phrasal",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "I came around slowly after the operation.",
+"ar": "استعدت وعيي ببطء بعد العملية.",
+"k": "phrasal",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "Please lie down on the bed.",
+"ar": "من فضلك استلقِ على السرير.",
+"k": "phrasal",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "The medicine wore off after four hours.",
+"ar": "زال مفعول الدواء بعد أربع ساعات.",
+"k": "phrasal",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "I'll call you back when the results arrive.",
+"ar": "سأعاود الاتصال بك عندما تصل النتائج.",
+"k": "phrasal",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "She broke out in a rash after eating shrimp.",
+"ar": "ظهر عليها طفح جلدي بعد أكل الجمبري.",
+"k": "phrasal",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "I had to call off my appointment.",
+"ar": "اضطررت إلى إلغاء موعدي.",
+"k": "phrasal",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "The doctor is looking into the problem.",
+"ar": "الطبيب يبحث في المشكلة.",
+"k": "phrasal",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "Please hold on while I get your file.",
+"ar": "من فضلك انتظر قليلًا حتى أُحضر ملفك.",
+"k": "phrasal",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "Keep on taking the antibiotics until they run out.",
+"ar": "واصل تناول المضاد الحيوي حتى ينتهي.",
+"k": "phrasal",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "The dentist pulled out my tooth.",
+"ar": "خلع طبيب الأسنان ضرسي.",
+"k": "phrasal",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "The nurse set up a drip for the patient.",
+"ar": "ركّبت الممرضة محلولًا وريديًا للمريض.",
+"k": "phrasal",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "I'm taking up yoga to ease my back pain.",
+"ar": "سأبدأ ممارسة اليوغا لتخفيف آلام ظهري.",
+"k": "phrasal",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "Try to work out three times a week.",
+"ar": "حاول أن تتمرن ثلاث مرات في الأسبوع.",
+"k": "phrasal",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "Please fill out the registration form.",
+"ar": "من فضلك املأ استمارة التسجيل.",
+"k": "phrasal",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "The pharmacist handed out the prescriptions.",
+"ar": "وزّع الصيدلي الوصفات الطبية.",
+"k": "phrasal",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "Her fever came down overnight.",
+"ar": "انخفضت حرارتها خلال الليل.",
+"k": "phrasal",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "Open up wide, please.",
+"ar": "افتح فمك على اتساعه من فضلك.",
+"k": "phrasal",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "He was rushed in after the accident.",
+"ar": "نُقل مسرعًا إلى المستشفى بعد الحادث.",
+"k": "phrasal",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "They've set up a vaccination centre in town.",
+"ar": "أنشأوا مركز تطعيم في المدينة.",
+"k": "phrasal",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "I'm running out of my tablets.",
+"ar": "أوشكت أقراصي على النفاد.",
+"k": "phrasal",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "Please follow up with your doctor next week.",
+"ar": "من فضلك تابع مع طبيبك الأسبوع القادم.",
+"k": "phrasal",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "Wrap up warm, it's freezing outside.",
+"ar": "ارتدِ ملابس دافئة، فالجو شديد البرودة في الخارج.",
+"k": "phrasal",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "You should take your medicine after meals.",
+"ar": "يجب أن تأخذ دواءك بعد الوجبات.",
+"k": "collocation",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "I'd like to make an appointment with Dr. Hany.",
+"ar": "أريد أن أحجز موعدًا مع الدكتور هاني.",
+"k": "collocation",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "The lab will run some tests on your blood.",
+"ar": "سيجري المختبر بعض الفحوصات على دمك.",
+"k": "collocation",
+"l": "medium",
+"d": "medical",
+"j": true
+},
+{
+"t": "He has a fever and a runny nose.",
+"ar": "عنده حمى وسيلان في الأنف.",
+"k": "collocation",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "The nurse will take your temperature first.",
+"ar": "ستقيس الممرضة درجة حرارتك أولًا.",
+"k": "collocation",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "The doctor will give you a prescription for antibiotics.",
+"ar": "سيصف لك الطبيب مضادًا حيويًا.",
+"k": "collocation",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "My father has to undergo surgery next month.",
+"ar": "يجب أن يخضع أبي لعملية جراحية الشهر القادم.",
+"k": "collocation",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "She suffers from migraines.",
+"ar": "تعاني من الصداع النصفي.",
+"k": "collocation",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "I caught a nasty cold last week.",
+"ar": "أصبت بنزلة برد شديدة الأسبوع الماضي.",
+"k": "collocation",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "He needs to lose weight for his health.",
+"ar": "يحتاج إلى إنقاص وزنه من أجل صحته.",
+"k": "collocation",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "You'll need to have an X-ray of your chest.",
+"ar": "ستحتاج إلى إجراء أشعة على صدرك.",
+"k": "collocation",
+"l": "medium",
+"d": "medical",
+"j": true
+},
+{
+"t": "I give blood every six months.",
+"ar": "أتبرع بالدم كل ستة أشهر.",
+"k": "collocation",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "This cream will treat the infection.",
+"ar": "هذا الكريم سيعالج العدوى.",
+"k": "collocation",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "The surgeon performed the operation successfully.",
+"ar": "أجرى الجراح العملية بنجاح.",
+"k": "collocation",
+"l": "pro",
+"d": "medical",
+"j": true
+},
+{
+"t": "These tablets relieve pain quickly.",
+"ar": "هذه الأقراص تخفف الألم بسرعة.",
+"k": "collocation",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "I need to fill a prescription at the pharmacy.",
+"ar": "أحتاج إلى صرف وصفة طبية من الصيدلية.",
+"k": "collocation",
+"l": "medium",
+"d": "medical",
+"j": true
+},
+{
+"t": "Take a deep breath and relax.",
+"ar": "خذ نفسًا عميقًا واسترخِ.",
+"k": "collocation",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "I want to book a check-up for my children.",
+"ar": "أريد حجز كشف طبي لأطفالي.",
+"k": "collocation",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "Exercise helps lower blood pressure.",
+"ar": "التمارين تساعد على خفض ضغط الدم.",
+"k": "collocation",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "He made a full recovery within a month.",
+"ar": "تعافى تمامًا خلال شهر.",
+"k": "collocation",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "I'd like to get a second opinion.",
+"ar": "أود الحصول على رأي طبي ثانٍ.",
+"k": "collocation",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "The doctor paid a visit to the patient at home.",
+"ar": "زار الطبيب المريض في بيته.",
+"k": "collocation",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "Always follow your doctor's orders.",
+"ar": "اتبع دائمًا تعليمات طبيبك.",
+"k": "collocation",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "He had an allergic reaction to the injection.",
+"ar": "أصيب برد فعل تحسسي من الحقنة.",
+"k": "collocation",
+"l": "pro",
+"d": "medical",
+"j": false
+},
+{
+"t": "Some patients show symptoms after two days.",
+"ar": "يُظهر بعض المرضى أعراضًا بعد يومين.",
+"k": "collocation",
+"l": "pro",
+"d": "medical",
+"j": false
+},
+{
+"t": "The nurse took a sample of my blood.",
+"ar": "أخذت الممرضة عينة من دمي.",
+"k": "collocation",
+"l": "pro",
+"d": "medical",
+"j": true
+},
+{
+"t": "She was checked into hospital on Friday.",
+"ar": "دخلت المستشفى يوم الجمعة.",
+"k": "collocation",
+"l": "medium",
+"d": "medical",
+"j": false
+},
+{
+"t": "The doctor gave a clear diagnosis.",
+"ar": "أعطى الطبيب تشخيصًا واضحًا.",
+"k": "collocation",
+"l": "pro",
+"d": "medical",
+"j": false
+},
+{
+"t": "I feel dizzy when I stand up quickly.",
+"ar": "أشعر بدوار عندما أقف بسرعة.",
+"k": "collocation",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "Get plenty of rest and sleep well.",
+"ar": "احصل على قسط كبير من الراحة ونم جيدًا.",
+"k": "collocation",
+"l": "easy",
+"d": "medical",
+"j": false
+},
+{
+"t": "Children should get vaccinated on time.",
+"ar": "يجب تطعيم الأطفال في موعدهم.",
+"k": "collocation",
+"l": "medium",
+"d": "medical",
+"j": false
+}
+]

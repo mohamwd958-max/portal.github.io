@@ -1165,7 +1165,7 @@ async function wvClick(e){
 
 
 /* ===== shared tags: domains / kinds / levels (admin only; students never see these) ===== */
-const DOMAINS=[['general','حياة عامة · General life'],['home_family','البيت والعيلة'],['cafes','كافيهات ومطاعم'],['retail','محلات وتسوق'],['accounting','محاسبة'],['business','شركات · Business'],['marketing','Marketing'],['customer_service','خدمة عملاء'],['engineering','هندسة · Engineering'],['tech','IT / Tech'],['medical','طب · Medical'],['travel','سفر وفنادق'],['education','دراسة وتعليم'],['hr_recruiting','موارد بشرية وتوظيف']];
+const DOMAINS=[['general','حياة عامة · General life'],['home_family','البيت والعيلة'],['cafes','كافيهات ومطاعم'],['retail','محلات وتسوق'],['accounting','محاسبة'],['business','شركات · Business'],['marketing','Marketing'],['customer_service','Call center وخدمة عملاء'],['engineering','هندسة · Engineering'],['tech','IT / Tech'],['medical','طب · Medical'],['travel','سفر وفنادق'],['education','تعليم وتدريس'],['hr_recruiting','موارد بشرية وتوظيف'],['training','تدريب وتنمية'],['physics','فيزياء'],['chemistry','كيمياء'],['aviation','طيران ومضيفين'],['legal','قانون'],['banking','بنوك وتمويل'],['construction','مقاولات وبناء'],['logistics','شحن ولوجستيات'],['media','إعلام وصحافة'],['sports','رياضة'],['beauty','تجميل وصالونات']];
 const PKINDS=[['sentence','جملة عادية'],['question','سؤال'],['negative','نفي'],['idiom','Idiom · تعبير'],['phrasal','Phrasal verb'],['collocation','Collocation · بتيجي مع بعض']];
 const PLEVELS=[['easy','سهل · يومي بسيط'],['medium','وسط · محادثة عادية'],['pro','احترافي']];
 const dName=k=>(DOMAINS.find(d=>d[0]===k)||[k,k])[1];
