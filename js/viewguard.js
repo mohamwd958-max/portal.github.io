@@ -14,6 +14,7 @@
     var m = /[#&]vt=([A-Za-z0-9]+)/.exec(location.hash || '');
     if (m && window.top === window.self) {
       var n = /[#&]vn=([^&]*)/.exec(location.hash || ''), nm = ''; try { nm = n ? decodeURIComponent(n[1]) : ''; } catch (e) { }
+      var vi = /[#&]vi=([0-9a-fA-F-]+)/.exec(location.hash || ''); if (vi) S.setItem('thVWid', vi[1]);
       S.setItem('thVWtok', m[1]); S.setItem('thVWname', nm);
       S.setItem('thVWmem', JSON.stringify({ route: 'dashboard.html', username: nm }));
     }
@@ -50,6 +51,7 @@
     } catch (e) { }
   }
   var f = window.fetch;
+  window.__vgFetch = f;
   if (f) window.fetch = function (u, o) {
     var url = u && u.url ? u.url : u, method = (o && o.method) || (u && u.method) || 'GET';
     if (blocked(url, method)) { say(); return Promise.resolve(new Response('null', { status: 200, headers: { 'Content-Type': 'application/json' } })); }

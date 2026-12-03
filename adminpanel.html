@@ -1649,7 +1649,7 @@ async function dashOpen(i){
   if(!VIEW_URL){DB.msg='رابط صفحة الطالب لسه مش متحدد (VIEW_URL في الكود).';dashPaint();return}
   const w=window.open('','_blank');DB.busy=true;DB.msg='جاري فتح صفحة الطالب…';dashPaint();
   try{const t=await rpcA('admin_view_token',{p_trainee:r.id});
-    const u=VIEW_URL+'#vt='+encodeURIComponent(t)+'&vn='+encodeURIComponent(ST[i][0]);if(w){w.location.href=u;DB.msg='';DB.link=null}else{DB.msg='المتصفح منع النافذة. دوس على اللينك ده:';DB.link=u}}
+    const u=VIEW_URL+'#vt='+encodeURIComponent(t)+'&vn='+encodeURIComponent(ST[i][0])+'&vi='+encodeURIComponent(r.id);if(w){w.location.href=u;DB.msg='';DB.link=null}else{DB.msg='المتصفح منع النافذة. دوس على اللينك ده:';DB.link=u}}
   catch(e){if(w)w.close();DB.msg='❌ '+e.message}
   DB.busy=false;dashPaint();
 }
