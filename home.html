@@ -2003,6 +2003,36 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
 
   /* feed notifications marked "important": stay (and keep the unread count) until the student says Got it */
   function nkClose() { var o = R.getElementById('nkov'); if (o) o.remove(); }
+  /* ---- "look here": a notification from the trainer can carry a place on the page (meta.point); open that screen and put a glowing ring on it ---- */
+  function ptResolve(p) {
+    var ctx = document, el = null;
+    for (var k = 0; k < p.chain.length; k++) {
+      var seg = p.chain[k];
+      if (k > 0) { try { ctx = seg.how === 's' ? el.shadowRoot : el.contentDocument; } catch (e) { return null; } if (!ctx) return null; }
+      try { el = ctx.querySelector(seg.s); } catch (e) { return null; }
+      if (!el) return null;
+    }
+    return el;
+  }
+  function ptRing(el) {
+    try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { }
+    setTimeout(function () {
+      var w = el.ownerDocument.defaultView, r = el.getBoundingClientRect(), x = r.left, y = r.top;
+      while (w && w.frameElement) { var f = w.frameElement.getBoundingClientRect(); x += f.left; y += f.top; w = w.parent; }
+      var d = document.createElement('div'), st = document.createElement('style');
+      st.textContent = '@keyframes thPt{0%,100%{box-shadow:0 0 0 3px rgba(245,158,11,.4),0 0 14px rgba(245,158,11,.7)}50%{box-shadow:0 0 0 9px rgba(245,158,11,.25),0 0 34px rgba(245,158,11,1)}}';
+      d.style.cssText = 'position:fixed;z-index:2147483600;pointer-events:none;border:3px solid #f59e0b;border-radius:14px;animation:thPt 1s ease-in-out infinite;left:' + (x - 6) + 'px;top:' + (y - 6) + 'px;width:' + (r.width + 12) + 'px;height:' + (r.height + 12) + 'px';
+      var host2 = R.getElementById('W') || R; d.appendChild(st); host2.appendChild(d);
+      var gone = function () { d.remove(); document.removeEventListener('pointerdown', gone, true); };
+      setTimeout(gone, 9000); document.addEventListener('pointerdown', gone, true);
+    }, 450);
+  }
+  window.thPointAt = function (p) {
+    if (!p || !p.chain) return;
+    var b = R.querySelector('#side .sdi[data-k="' + p.page + '"]');
+    if (b && !b.classList.contains('on')) b.click();
+    var t = 0; (function go() { var el = ptResolve(p); if (el) { ptRing(el); return; } if (++t < 30) setTimeout(go, 400); })();
+  };
   function showNots() {
     var list = nots.filter(function (n) { return n.meta && n.meta.persist === 'ack' && !n.read_at; });
     if (!list.length) { nkClose(); return; }
@@ -2015,6 +2045,7 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
       var it = document.createElement('div'); it.className = 'anit';
       if (n.title) { var b = document.createElement('b'); b.dir = 'auto'; b.textContent = n.title; it.appendChild(b); }
       if (n.body) { var p = document.createElement('p'); p.dir = 'auto'; p.textContent = n.body; it.appendChild(p); }
+      if (n.meta && n.meta.point) { var lk = document.createElement('button'); lk.type = 'button'; lk.className = 'anb sm'; lk.textContent = ar() ? '📍 وريني الحتة' : '📍 Show me where'; lk.onclick = function () { nkClose(); window.thPointAt(n.meta.point); }; it.appendChild(lk); }
       var ok = document.createElement('button'); ok.type = 'button'; ok.className = 'anb sm'; ok.textContent = ar() ? 'فهمت' : 'Got it';
       ok.onclick = function () { n.read_at = new Date().toISOString(); it.remove(); if (!bx.querySelector('.anit')) nkClose(); rpc('trainee_notification_ack', { p_token: token, p_ids: [n.id] }).catch(function () { }); };
       it.appendChild(ok); bx.appendChild(it);

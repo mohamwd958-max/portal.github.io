@@ -51,17 +51,89 @@
     return { body: body, ch: ch };
   }
   function ask(ch) { askText('اتحدّثت بياناتك: ' + ch.join('، ') + '.'); }
-  function askText(txt) {
+  /* ---------- 📍 pointing at something on the page (the student sees a glowing ring there) ---------- */
+  var APP = function () { var h = document.getElementById('thApp'); return h && h.shadowRoot; };
+  function pathIn(node, root) {
+    var parts = [];
+    while (node && node !== root) {
+      if (node.id && !/\d{3,}/.test(node.id)) { parts.unshift('#' + CSS.escape(node.id)); break; }
+      var par = node.parentNode; if (!par || !par.children) break;
+      parts.unshift(node.tagName.toLowerCase() + ':nth-child(' + (Array.prototype.indexOf.call(par.children, node) + 1) + ')'); node = par;
+    }
+    return parts.join('>');
+  }
+  function locate(el) {
+    var segs = [], node = el, g = 0;
+    while (node && g++ < 12) {
+      var root = node.getRootNode(), how = '', next = null;
+      if (root && root.host) { how = 's'; next = root.host; }
+      else if (root && root.nodeType === 9 && root.defaultView && root.defaultView.frameElement) { how = 'f'; next = root.defaultView.frameElement; }
+      segs.unshift({ s: pathIn(node, root), how: how }); node = next;
+    }
+    return segs;   /* segs[k].how = how segs[k]'s context is entered from segs[k-1]'s element: 's' shadow root, 'f' iframe document */
+  }
+  function ring(el) {
+    var w = el.ownerDocument.defaultView, r = el.getBoundingClientRect(), x = r.left, y = r.top;
+    while (w && w.frameElement) { var f = w.frameElement.getBoundingClientRect(); x += f.left; y += f.top; w = w.parent; }
     var d = document.createElement('div');
+    d.style.cssText = 'position:fixed;z-index:2147483646;pointer-events:none;border:3px solid #f59e0b;border-radius:12px;box-shadow:0 0 0 4px rgba(245,158,11,.35),0 0 24px rgba(245,158,11,.9);left:' + (x - 6) + 'px;top:' + (y - 6) + 'px;width:' + (r.width + 12) + 'px;height:' + (r.height + 12) + 'px;transition:opacity .3s';
+    host().appendChild(d); setTimeout(function () { d.style.opacity = '0'; setTimeout(function () { d.remove(); }, 400); }, 2200);
+  }
+  function pick(done) {
+    var bar = document.createElement('div');
+    bar.style.cssText = 'position:fixed;left:8px;right:8px;top:70px;z-index:2147483647;background:#f59e0b;color:#111;border-radius:14px;padding:10px 14px;font:800 14px Cairo,Inter,sans-serif;direction:rtl;display:flex;gap:10px;align-items:center';
+    bar.innerHTML = '<span style="flex:1">📍 المس العنصر اللي عايز تأشّر عليه</span><button style="border:0;border-radius:10px;padding:6px 12px;font:800 13px inherit">إلغاء</button>';
+    host().appendChild(bar);
+    var docs = [];
+    function collectDocs(root, depth) {
+      if (depth > 4) return;
+      var all = root.querySelectorAll ? root.querySelectorAll('*') : [];
+      for (var i = 0; i < all.length; i++) {
+        var e = all[i];
+        if (e.shadowRoot) collectDocs(e.shadowRoot, depth + 1);
+        if (e.tagName === 'IFRAME') { try { if (e.contentDocument && docs.indexOf(e.contentDocument) < 0) { docs.push(e.contentDocument); collectDocs(e.contentDocument, depth + 1); } } catch (x) { } }
+      }
+    }
+    docs.push(document); collectDocs(document, 0);
+    function stop() { docs.forEach(function (d) { try { d.removeEventListener('click', onClick, true); d.removeEventListener('pointerdown', swallow, true); } catch (e) { } }); bar.remove(); }
+    function swallow(e) { if (e.composedPath && e.composedPath().some(function (n) { return n === bar; })) return; e.stopPropagation(); }
+    function onClick(e) {
+      var path = e.composedPath ? e.composedPath() : [e.target];
+      if (path.some(function (n) { return n === bar || n.id === 'thVEhost'; })) return;
+      e.preventDefault(); e.stopPropagation();
+      var el = path[0]; if (!el || el.nodeType !== 1) el = e.target;
+      var app = APP(), on = app && app.querySelector('#side .sdi.on'), page = on ? on.dataset.k : 'home';
+      var t = (el.innerText || el.textContent || el.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+      stop(); ring(el); done({ page: page, chain: locate(el), text: t });
+    }
+    docs.forEach(function (d) { d.addEventListener('click', onClick, true); d.addEventListener('pointerdown', swallow, true); });
+    bar.querySelector('button').onclick = function () { stop(); done(null); };
+  }
+
+  /* ---------- the notification composer: auto text (editable), optional 📍 pointer, any time ---------- */
+  function autoText(extra) {
+    var app = APP(), tt = app && app.getElementById('ltitle'), page = tt && tt.textContent ? tt.textContent.trim() : '';
+    if (VE.log.length) return 'اتعدّل في حسابك: ' + VE.log.join('، ') + '. راجعها لو سمحت.';
+    return page ? 'راجع حتة «' + page + '» عندك لو سمحت.' : 'من فضلك راجع حسابك.';
+  }
+  function askText(txt) {
+    if (txt) VE.log.push(txt.replace(/^[^:]*:\s*/, '').replace(/\.$/, ''));
+    var pt = null, d = document.createElement('div');
     d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl;font-family:Cairo,Inter,sans-serif';
-    d.innerHTML = '<div style="background:#fff;color:#111;border-radius:16px;padding:16px;max-width:420px;width:100%"><b>اتحفظ ✓ . تبعت إشعار للطالب؟</b><textarea dir="auto" style="width:100%;min-height:84px;margin:10px 0;padding:8px;border:1px solid #ccc;border-radius:10px;font:inherit"></textarea><div style="display:flex;gap:8px"><button data-s style="flex:1;padding:10px;border:0;border-radius:10px;background:#0f766e;color:#fff;font:700 14px inherit">ابعت</button><button data-n style="flex:1;padding:10px;border:0;border-radius:10px;background:#e5e7eb;font:700 14px inherit">من غير إشعار</button></div><p data-m style="font-size:12px;margin:6px 0 0"></p></div>';
-    d.querySelector('textarea').value = txt;
+    d.innerHTML = '<div style="background:#fff;color:#111;border-radius:16px;padding:16px;max-width:420px;width:100%"><b>🔔 ابعت إشعار للطالب</b><textarea dir="auto" style="width:100%;box-sizing:border-box;min-height:90px;margin:10px 0 6px;padding:8px;border:1px solid #ccc;border-radius:10px;font:inherit"></textarea><div data-pt style="font-size:12px;margin-bottom:8px"></div><div style="display:flex;gap:8px;margin-bottom:8px"><button data-p style="flex:1;padding:9px;border:1px solid #f59e0b;border-radius:10px;background:#fffbeb;font:700 13px inherit">📍 حدّد حتة في الصفحة</button></div><div style="display:flex;gap:8px"><button data-s style="flex:1;padding:10px;border:0;border-radius:10px;background:#0f766e;color:#fff;font:700 14px inherit">ابعت</button><button data-n style="flex:1;padding:10px;border:0;border-radius:10px;background:#e5e7eb;font:700 14px inherit">من غير إشعار</button></div><p data-m style="font-size:12px;margin:6px 0 0"></p></div>';
+    var ta = d.querySelector('textarea'); ta.value = autoText();
     host().appendChild(d);
+    function paintPt() { d.querySelector('[data-pt]').innerHTML = pt ? '📍 اتحدّدت: <b>' + esc(pt.text || '(عنصر)') + '</b> <a href="#" data-rm style="color:#dc2626">شيل</a>' : ''; var r = d.querySelector('[data-rm]'); if (r) r.onclick = function (e) { e.preventDefault(); pt = null; paintPt(); }; }
     d.querySelector('[data-n]').onclick = function () { d.remove(); };
+    d.querySelector('[data-p]').onclick = function () {
+      d.style.display = 'none';
+      pick(function (r) { d.style.display = 'flex'; if (r) { pt = r; if (!/📍|بُصّ/.test(ta.value)) ta.value = ta.value.replace(/\s*$/, '') + '\nبُصّ على الحتة اللي اتعلّم عليها.'; } paintPt(); });
+    };
     d.querySelector('[data-s]').onclick = async function () {
-      var t = d.querySelector('textarea').value.trim(), m = d.querySelector('[data-m]');
+      var t = ta.value.trim(), m = d.querySelector('[data-m]');
       if (!t) { d.remove(); return; }
-      try { await api('notifications', 'POST', [{ trainee_id: ID, kind: 'message', title: 'تحديث على حسابك', body: t, meta: { category: 'general', persist: false } }]); d.remove(); }
+      m.textContent = 'جاري الإرسال…';
+      try { await api('notifications', 'POST', [{ trainee_id: ID, kind: 'message', title: 'رسالة من مدرّبك', body: t, meta: { category: 'general', persist: 'ack', point: pt } }]); VE.log.length = 0; d.remove(); }
       catch (e) { m.textContent = '❌ ' + e.message; }
     };
   }
@@ -97,7 +169,7 @@
       ov.querySelector('[data-save]').onclick = save;
     } catch (e) { ov.querySelector('[data-msg]').textContent = '❌ ' + e.message; }
   }
-  var VE = window.__VE = { on: false, id: ID, dirtyFns: [], rpc: async function (fn, args) {
+  var VE = window.__VE = { on: false, id: ID, dirtyFns: [], log: [], rpc: async function (fn, args) {
     var r = await RF(SB + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok(), 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
     var t = await r.text(), j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { }
     if (!r.ok) throw new Error((j && (j.message || j.hint)) || ('خطأ ' + r.status)); return j;
@@ -106,17 +178,18 @@
     var b = document.getElementById('thVEtog');
     if (VE.on && VE.dirtyFns.some(function (f) { try { return f(); } catch (e) { return false; } }) && !confirm('فيه تعديلات ما اتطبّقتش. تقفل وضع التعديل من غير ما تطبّقها؟')) return;
     VE.on = !VE.on;
-    b.style.background = VE.on ? '#f59e0b' : '#374151'; b.textContent = VE.on ? '🔧 وضع التعديل شغّال' : '🔧 تعديل';
+    b.style.background = VE.on ? '#f59e0b' : '#374151'; b.textContent = VE.on ? '🔧 التعديل ON' : '🔧 تعديل';
     window.dispatchEvent(new Event('thve-toggle'));
   }
   function btn() {
-    if (document.getElementById('thVEbtn') || !document.body) return;
-    var b = document.createElement('button'); b.id = 'thVEbtn'; b.type = 'button'; b.textContent = '👤 Profile';
-    b.style.cssText = 'position:fixed;top:30px;left:6px;z-index:2147483639;background:#0f766e;color:#fff;border:0;border-radius:999px;padding:6px 14px;font:800 12px Cairo,Inter,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.35)';
-    b.onclick = open; host().appendChild(b);
-    var g = document.createElement('button'); g.id = 'thVEtog'; g.type = 'button'; g.textContent = '🔧 تعديل';
-    g.style.cssText = 'position:fixed;top:30px;left:104px;z-index:2147483639;background:#374151;color:#fff;border:0;border-radius:999px;padding:6px 14px;font:800 12px Cairo,Inter,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.35)';
-    g.onclick = toggle; host().appendChild(g);
+    if (document.getElementById('thVEbar') || !document.body) return;
+    var bar = document.createElement('div'); bar.id = 'thVEbar';
+    bar.style.cssText = 'position:fixed;top:30px;left:6px;z-index:2147483639;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100vw - 12px)';
+    var mk = function (id, txt, bg, fn) { var b = document.createElement('button'); b.id = id; b.type = 'button'; b.textContent = txt; b.style.cssText = 'background:' + bg + ';color:#fff;border:0;border-radius:999px;padding:6px 12px;font:800 12px Cairo,Inter,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.35)'; b.onclick = fn; bar.appendChild(b); };
+    mk('thVEbtn', '👤 Profile', '#0f766e', open);
+    mk('thVEtog', '🔧 تعديل', '#374151', toggle);
+    mk('thVEnot', '🔔 إشعار', '#2563eb', function () { askText(''); });
+    host().appendChild(bar);
   }
   if (document.body) btn(); else document.addEventListener('DOMContentLoaded', btn);
 })();
