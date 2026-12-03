@@ -1190,7 +1190,7 @@ function phPaint(){
    +'<input class="in" dir="auto" data-phq placeholder="دوّر في الجملة أو معناها" value="'+esc(f.q)+'">'
    +'<div class="row" style="margin-top:8px"><button class="btn ghost" data-phimp'+(PH.busy?' disabled':'')+'>استيراد الجمل الجاهزة (data/phrases)</button></div>'+(PH.imp?'<p class="hint" role="status">'+esc(PH.imp)+'</p>':'')+'</div>'
    +(PH.err?'<div class="pcard">❌ '+esc(PH.err)+'</div>':'<div class="hint" style="margin:6px 4px">'+PH.total+' نتيجة'+(PH.rows.length<PH.total?' · معروض '+PH.rows.length:'')+'</div>'
-   +PH.rows.map(r=>'<div class="phr"><div dir="ltr" style="font-weight:700">'+esc(r.text)+'</div><div dir="rtl" class="hint">'+esc(r.ar)+'</div><small>'+esc(dName(r.domain))+' · '+esc((PKINDS.find(k=>k[0]===r.kind)||[0,r.kind])[1])+' · '+esc(r.level)+(r.jargon?' · jargon':'')+'</small></div>').join('')
+   +PH.rows.map(r=>'<div class="phr"><div dir="ltr" style="font-weight:700">'+esc(r.text)+'</div><div dir="rtl" class="hint">'+esc(r.ar)+'</div><small>'+esc(dName(r.domain))+' · '+esc((PKINDS.find(k=>k[0]===r.kind)||[0,r.kind])[1])+' · '+esc(r.level)+(r.jargon?' · jargon':'')+' <button class="btn ghost" style="padding:1px 8px;font-size:11px;margin-inline-start:8px" data-phdel="'+r.id+'">🗑 احذف</button></small></div>').join('')
    +(PH.rows.length<PH.total?'<button class="btn ghost" data-phmore>أكتر</button>':''))+'</div>';
 }
 let phT;
@@ -1198,6 +1198,8 @@ document.addEventListener('input',e=>{const q=e.target.closest&&e.target.closest
 document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-phf]');if(!s||page!=='phr')return;PH.f[s.dataset.phf]=s.value;PH.lim=80;phLoad()});
 async function phClick(e){
   if(e.target.closest('[data-phmore]')){PH.lim+=120;phLoad();return}
+  const dl=e.target.closest('[data-phdel]');
+  if(dl){if(!confirm('تحذف الجملة دي من المخزن؟'))return;try{await sb('thabit_phrases?id=eq.'+encodeURIComponent(dl.dataset.phdel),{method:'DELETE'});PH.rows=PH.rows.filter(r=>String(r.id)!==dl.dataset.phdel);PH.total=Math.max(0,PH.total-1);phPaint()}catch(x){PH.err=x.message;phPaint()}return}
   if(!e.target.closest('[data-phimp]')||PH.busy)return;
   PH.busy=1;let added=0,seen=0,files=0;
   try{
