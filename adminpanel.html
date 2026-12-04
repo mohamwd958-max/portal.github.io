@@ -1669,6 +1669,7 @@ function lsCard(i){
     +'<div class="row" style="margin-top:12px"><button type="button" class="btn ac" data-lssave="'+i+'">احفظ</button></div><p id="ls_msg" class="hint" role="status"></p></div>'}
 function lsClick(e){
   let b;
+  if(b=e.target.closest('[data-dpsave]')){dpSave(+b.dataset.dpsave);return true}
   if(b=e.target.closest('[data-lsr]')){b.parentNode.querySelectorAll('[data-lsr]').forEach(x=>x.classList.toggle('on',x===b));return true}
   if(b=e.target.closest('[data-lsl]')){const on=!b.classList.contains('on');b.parentNode.querySelectorAll('[data-lsl]').forEach(x=>x.classList.remove('on'));b.classList.toggle('on',on);return true}
   if(b=e.target.closest('[data-lss]')){const on=b.classList.toggle('on');const n=document.querySelector('[data-lsn="'+b.dataset.lss+'"]');if(n)n.hidden=!on;return true}
@@ -1686,12 +1687,46 @@ async function lsSave(i){
   catch(e){if($('ls_msg'))$('ls_msg').textContent='❌ '+e.message}
   DB.busy=false}
 const prow=(k,v)=>'<div style="padding:8px 0;border-bottom:1px solid var(--gbd)"><div class="hint" style="margin:0">'+esc(k.replace(/_/g,' '))+'</div><div dir="auto" style="white-space:pre-wrap;overflow-wrap:anywhere;font-weight:600">'+esc(v==null||v===''?'—':typeof v==='object'?JSON.stringify(v):v)+'</div></div>';
+/* Profile editor (Dashboard > Employees > name > Profile): every basic_info column is editable and saved with PATCH */
+const DP_HIDE=['id','created_at','updated_at','spec','level','level_note','skills','rank','rank_title','path']; /* spec = Profile page chips; level/rank/skills/path = the cards above */
+const dpKnown=()=>{const m={};PFG.forEach(g=>g[1].forEach(f=>{m[f[0]]=f}));return m};
+function dpField(r,k,K){
+  const v=r[k],f=K[k];
+  const t=f?f[2]:(typeof v==='boolean'?'bool':typeof v==='number'?'num':v&&typeof v==='object'?'json':(typeof v==='string'&&(v.length>60||v.indexOf('\n')>=0))?'area':'text');
+  const l=k==='trainee'?'الاسم · Name':f?f[1]:k.replace(/_/g,' '),a=' data-dp="'+esc(k)+'" data-dpt="'+t+'"';
+  if(t==='bool')return '<label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox"'+a+(v?' checked':'')+'> '+esc(l)+'</label>';
+  const lab='<label class="hint" style="display:block;margin:10px 0 3px">'+esc(l)+'</label>';
+  if(t==='json'||t==='area')return lab+'<textarea class="in" dir="auto"'+a+' style="min-height:'+(t==='json'?'90px':'64px')+'">'+esc(t==='json'&&v!=null?JSON.stringify(v,null,1):v==null?'':v)+'</textarea>';
+  return lab+'<input class="in" dir="auto"'+a+' type="'+(t==='num'?'number':t==='date'?'date':'text')+'"'+(t==='num'?' step="any"':'')+' value="'+esc(v==null?'':v)+'">'}
+function dpForm(i){
+  const r=ST[i][2],K=dpKnown(),ks=['trainee'].concat(Object.keys(r).filter(k=>k!=='trainee'&&!DP_HIDE.includes(k)));
+  return '<div class="card" id="dp_box"><h4>Profile · عدّل أي حاجة</h4>'+ks.map(k=>dpField(r,k,K)).join('')
+    +'<div class="row" style="margin-top:12px"><button type="button" class="btn ac" data-dpsave="'+i+'">احفظ التعديلات</button></div><p id="dp_msg" class="hint" role="status"></p></div>'}
+async function dpSave(i){
+  const r=ST[i]&&ST[i][2],box=$('dp_box');if(!r||!box||DB.busy)return;
+  const say=t=>{const m=$('dp_msg');if(m)m.textContent=t},body={};
+  for(const el of box.querySelectorAll('[data-dp]')){
+    const k=el.dataset.dp,t=el.dataset.dpt,old=r[k]===undefined?null:r[k];let v;
+    if(t==='bool')v=el.checked;
+    else{v=el.value.trim();
+      if(v==='')v=null;
+      else if(t==='num'){v=+v;if(!isFinite(v)){say('❌ '+k+': رقم مش صحيح');return}}
+      else if(t==='json'){try{v=JSON.parse(v)}catch(x){say('❌ '+k+': JSON مش صحيح');return}}}
+    if(k==='trainee'&&v===null){say('❌ الاسم مينفعش يبقى فاضي');return}
+    if(JSON.stringify(old)!==JSON.stringify(v)&&!(t==='bool'&&!old&&!v))body[k]=v}
+  if(!Object.keys(body).length){say('مفيش تغيير.');return}
+  DB.busy=true;say('جاري الحفظ…');
+  try{await write('basic_info?id=eq.'+encodeURIComponent(r.id),'PATCH',body);Object.assign(r,body);
+    if(body.trainee){ST[i][0]=body.trainee;const lt=$('lt');if(lt)lt.textContent='Profile · '+body.trainee}
+    say('اتحفظ ✓ ('+Object.keys(body).length+' حقل)')}
+  catch(x){say('❌ '+x.message)}
+  DB.busy=false}
 function dashProfile(i){
   const s=ST[i],r=s[2],ks=Object.keys(r).filter(k=>!['id','trainee','level','level_note','skills','rank','rank_title','path'].includes(k));
   return '<div class="wrap"><div class="card" style="text-align:center"><span class="av" style="margin:0 auto 8px;width:56px;height:56px;font-size:22px">'+esc(s[0].trim().charAt(0).toUpperCase())+'</span><b dir="auto" style="font-size:17px">'+esc(s[0])+'</b><div class="hint">'+esc(GROUPS[s[1]]?GROUPS[s[1]][1]:'')+'</div></div>'
     +'<div class="card"><h4>Settings</h4>'+attSeg(i)+'<p id="dmsg" class="hint" role="status"></p></div>'
     +'<div class="card"><h4>المنهج · Curriculum</h4><p class="hint" id="path_lbl" dir="auto">'+esc(pathLbl(r))+'</p><button type="button" class="btn ac" data-lspath="'+i+'">المنهج</button></div>'+lsCard(i)
-    +'<div id="st_one">'+stOne(r.id)+'</div><div class="card"><h4>Profile</h4>'+prow('trainee',r.trainee)+ks.map(k=>prow(k,r[k])).join('')+'</div></div>';
+    +'<div id="st_one">'+stOne(r.id)+'</div>'+dpForm(i)+'</div>';
 }
 function dashPaint(){
   if(page!=='dash')return;
