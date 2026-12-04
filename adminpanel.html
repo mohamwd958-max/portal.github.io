@@ -1167,13 +1167,14 @@ async function wvClick(e){
 /* ===== shared tags: domains / kinds / levels (admin only; students never see these) ===== */
 const DOMAINS=[['general','حياة عامة · General life'],['home_family','البيت والعيلة'],['cafes','كافيهات ومطاعم'],['retail','محلات وتسوق'],['accounting','محاسبة'],['business','شركات · Business'],['marketing','Marketing'],['customer_service','Call center وخدمة عملاء'],['engineering','هندسة · Engineering'],['tech','IT / Tech'],['medical','طب · Medical'],['travel','سفر وفنادق'],['education','تعليم وتدريس'],['hr_recruiting','موارد بشرية وتوظيف'],['training','تدريب وتنمية'],['physics','فيزياء'],['chemistry','كيمياء'],['aviation','طيران ومضيفين'],['legal','قانون'],['banking','بنوك وتمويل'],['construction','مقاولات وبناء'],['logistics','شحن ولوجستيات'],['media','إعلام وصحافة'],['sports','رياضة'],['beauty','تجميل وصالونات']];
 const PKINDS=[['sentence','جملة عادية'],['question','سؤال'],['negative','نفي'],['idiom','Idiom · تعبير'],['phrasal','Phrasal verb'],['collocation','Collocation · بتيجي مع بعض']];
+const PLENS=[['short','قصيرة · 2–4 كلمات'],['medium','متوسطة · 5–8'],['long','طويلة · 9+']];
 const PLEVELS=[['easy','سهل · يومي بسيط'],['medium','وسط · محادثة عادية'],['pro','احترافي']];
 const dName=k=>(DOMAINS.find(d=>d[0]===k)||[k,k])[1];
 
 /* ===== Phrases bucket (admin-only): 5-6k live sentences by domain / kind / level / jargon ===== */
 const PH={f:{domain:'',kind:'',level:'',jargon:'',q:''},rows:[],total:0,counts:null,lim:80,msg:'',busy:0,err:'',imp:''};
 async function phInit(){PH.msg='';PH.err='';phPaint();await phLoad(true)}
-function phQs(){const f=PH.f;let q='';if(f.domain)q+='&domain=eq.'+f.domain;if(f.kind)q+='&kind=eq.'+f.kind;if(f.level)q+='&level=eq.'+f.level;if(f.jargon!=='')q+='&jargon=eq.'+f.jargon;if(f.q.trim())q+='&or=(text.ilike.*'+encodeURIComponent(f.q.trim().replace(/[*,()]/g,' '))+'*,ar.ilike.*'+encodeURIComponent(f.q.trim().replace(/[*,()]/g,' '))+'*)';return q}
+function phQs(){const f=PH.f;let q='';if(f.domain)q+='&domain=eq.'+f.domain;if(f.kind)q+='&kind=eq.'+f.kind;if(f.level)q+='&level=eq.'+f.level;if(f.len)q+='&len=eq.'+f.len;if(f.jargon!=='')q+='&jargon=eq.'+f.jargon;if(f.q.trim())q+='&or=(text.ilike.*'+encodeURIComponent(f.q.trim().replace(/[*,()]/g,' '))+'*,ar.ilike.*'+encodeURIComponent(f.q.trim().replace(/[*,()]/g,' '))+'*)';return q}
 async function phLoad(withCounts){
   try{
     const r=await sb('thabit_phrases?select=*&order=domain.asc,kind.asc,level.asc,id.asc&limit='+PH.lim+phQs(),{headers:{Prefer:'count=exact'}});
@@ -1181,16 +1182,17 @@ async function phLoad(withCounts){
     if(withCounts||!PH.counts){const all=await getJ('thabit_phrases?select=domain&limit=20000');PH.counts={};all.forEach(x=>PH.counts[x.domain]=(PH.counts[x.domain]||0)+1);PH.all=all.length}
     PH.err=''}catch(e){PH.err=e.message}
   phPaint();
+  if(PH.all===0&&!PH.autoTried&&!PH.busy){PH.autoTried=1;phClick({target:{closest:q=>q==='[data-phimp]'?{}:null}})}
 }
 function phPaint(){
   const e=$('ph_ui');if(!e||page!=='phr')return;const f=PH.f;
   const sel=(k,arr,all)=>'<select class="in" data-phf="'+k+'" style="width:auto"><option value="">'+all+'</option>'+arr.map(a=>'<option value="'+a[0]+'"'+(f[k]===a[0]?' selected':'')+'>'+esc(a[1])+(k==='domain'&&PH.counts?' ('+(PH.counts[a[0]]||0)+')':'')+'</option>').join('')+'</select>';
   e.innerHTML='<style>.phr{padding:9px 10px;border-radius:10px;background:rgba(255,255,255,.05);margin:5px 0}.phr small{opacity:.65}.phg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}</style><div class="wrap"><div class="card"><h4>Phrases bucket <small>'+(PH.all!=null?PH.all+' جملة':'')+'</small></h4><div class="hint">بتظهر ليك إنت بس. الطالب ما بيشوفهاش، بتتاخد منها الجمل في دندنة وTEFL والمماراة.</div>'
-   +'<div class="phg">'+sel('domain',DOMAINS,'كل المجالات')+sel('kind',PKINDS,'كل الأنواع')+sel('level',PLEVELS,'كل المستويات')+'<select class="in" data-phf="jargon" style="width:auto"><option value="">يومي + مجال</option><option value="false"'+(f.jargon==='false'?' selected':'')+'>كلام يومي بس</option><option value="true"'+(f.jargon==='true'?' selected':'')+'>Jargon المجال بس</option></select></div>'
+   +'<div class="phg">'+sel('domain',DOMAINS,'كل المجالات')+sel('kind',PKINDS,'كل الأنواع')+sel('level',PLEVELS,'كل المستويات')+sel('len',PLENS,'كل الأطوال')+'<select class="in" data-phf="jargon" style="width:auto"><option value="">يومي + مجال</option><option value="false"'+(f.jargon==='false'?' selected':'')+'>كلام يومي بس</option><option value="true"'+(f.jargon==='true'?' selected':'')+'>Jargon المجال بس</option></select></div>'
    +'<input class="in" dir="auto" data-phq placeholder="دوّر في الجملة أو معناها" value="'+esc(f.q)+'">'
    +'<div class="row" style="margin-top:8px"><button class="btn ghost" data-phimp'+(PH.busy?' disabled':'')+'>استيراد الجمل الجاهزة (data/phrases)</button></div>'+(PH.imp?'<p class="hint" role="status">'+esc(PH.imp)+'</p>':'')+'</div>'
    +(PH.err?'<div class="pcard">❌ '+esc(PH.err)+'</div>':'<div class="hint" style="margin:6px 4px">'+PH.total+' نتيجة'+(PH.rows.length<PH.total?' · معروض '+PH.rows.length:'')+'</div>'
-   +PH.rows.map(r=>'<div class="phr"><div dir="ltr" style="font-weight:700">'+esc(r.text)+'</div><div dir="rtl" class="hint">'+esc(r.ar)+'</div><small>'+esc(dName(r.domain))+' · '+esc((PKINDS.find(k=>k[0]===r.kind)||[0,r.kind])[1])+' · '+esc(r.level)+(r.jargon?' · jargon':'')+' <button class="btn ghost" style="padding:1px 8px;font-size:11px;margin-inline-start:8px" data-phdel="'+r.id+'">🗑 احذف</button></small></div>').join('')
+   +PH.rows.map(r=>'<div class="phr"><div dir="ltr" style="font-weight:700">'+esc(r.text)+'</div><div dir="rtl" class="hint">'+esc(r.ar)+'</div><small>'+esc(dName(r.domain))+' · '+esc((PKINDS.find(k=>k[0]===r.kind)||[0,r.kind])[1])+' · '+esc(r.level)+' · '+esc((PLENS.find(k=>k[0]===r.len)||[0,r.len||''])[1])+(r.jargon?' · jargon':'')+' <button class="btn ghost" style="padding:1px 8px;font-size:11px;margin-inline-start:8px" data-phdel="'+r.id+'">🗑 احذف</button></small></div>').join('')
    +(PH.rows.length<PH.total?'<button class="btn ghost" data-phmore>أكتر</button>':''))+'</div>';
 }
 let phT;
@@ -1264,7 +1266,7 @@ const pfInp=(r,f)=>{const [k,l,t]=f,v=r[k],e=v==null?'':v;
   if(t==='bool')return '<label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" data-pf="'+k+'"'+(v?' checked':'')+'> '+esc(l)+'</label>';
   if(t==='area')return lab+'<textarea class="in" dir="auto" data-pf="'+k+'" style="min-height:64px">'+esc(e)+'</textarea>';
   return lab+'<input class="in" dir="auto" data-pf="'+k+'" type="'+(t==='num'?'number':t==='date'?'date':'text')+'"'+(t==='num'?' step="any"':'')+' value="'+esc(e)+'">'};
-function pfInit(){PF.i=cur;PF.msg='';PF.dn=null;pfPaint();pfDnLoad()}
+function pfInit(){PF.i=cur;PF.msg='';PF.dn=null;{const sp=ST[cur]&&ST[cur][2].spec||{};PF.fl=JSON.parse(JSON.stringify(sp.flow||[]));PF.flStart=sp.flow_start||null}pfPaint();pfDnLoad()}
 function pfPaint(){
   const e=$('pf_ui');if(!e||page!=='prof'||PF.i==null||!ST[PF.i])return;const s=ST[PF.i],r=s[2];
   const disc=Array.isArray(r.discounts)&&r.discounts.length?r.discounts.map(d=>esc(d.month)+': −'+esc(d.amount)+' ('+esc(d.type)+')').join(' · '):'—';
@@ -1279,7 +1281,23 @@ function pfSpec(r){const sp=r.spec||{},dm=sp.domains||[],lv=sp.levels||[],st=sp.
   return '<div class="card"><h4>Specifications · بتحدد منين بنجيب كلماته وجمله</h4><div class="hint">بتظهر ليك إنت بس. على أساسها بيتعمل Generate في TEFL ودندنة وQOL والمماراة.</div>'
    +'<label class="hint" style="display:block;margin:10px 0 3px">المجالات (اختار واحد أو أكتر)</label>'+DOMAINS.map(d=>chip('d',d[0],d[1],dm.includes(d[0]))).join('')
    +'<label class="hint" style="display:block;margin:10px 0 3px">المستوى</label>'+PLEVELS.map(d=>chip('l',d[0],d[1],lv.includes(d[0]))).join('')
-   +'<label class="hint" style="display:block;margin:10px 0 3px">نوع الكلام</label>'+[['mix','الاتنين'],['everyday','كلام يومي عادي'],['jargon','Jargon المجال']].map(d=>chip('s',d[0],d[1],st===d[0])).join('')+'</div>'}
+   +'<label class="hint" style="display:block;margin:10px 0 3px">نوع الكلام</label>'+[['mix','الاتنين'],['everyday','كلام يومي عادي'],['jargon','Jargon المجال']].map(d=>chip('s',d[0],d[1],st===d[0])).join('')
+   +'<label class="hint" style="display:block;margin:10px 0 3px">طول الجملة (من غير اختيار = كله)</label>'+PLENS.map(d=>chip('n',d[0],d[1],(sp.len||[]).includes(d[0]))).join('')
+   +'<div class="hint" style="margin-top:8px">من غير Flow ولا مجالات: بيتاخد من «حياة عامة» بس.</div></div>'+flCard()}
+function flCur(){const F=PF.fl||[];if(!F.length)return -1;const st=PF.flStart?new Date(PF.flStart):new Date(),el=Math.max(0,Math.floor((Date.now()-st)/864e5));let a=0;for(let i=0;i<F.length;i++){a+=Math.max(1,+F[i].days||30);if(el<a)return i}return F.length-1}
+function flSync(){const F=PF.fl||[];document.querySelectorAll('#pf_flow [data-fl]').forEach(el=>{const[i,k]=el.dataset.fl.split(':'),x=F[+i];if(!x)return;const v=el.value;if(k==='d')x.domains=[v||'general'];else if(k==='l')x.levels=v?[v]:[];else if(k==='n')x.len=v?[v]:[];else if(k==='days')x.days=Math.max(1,+v||30);else x.style=v||'mix'})}
+function flCard(){const F=PF.fl||[],cu=flCur(),opt=(arr,v,all)=>(all!=null?'<option value="">'+all+'</option>':'')+arr.map(a=>'<option value="'+a[0]+'"'+(a[0]===v?' selected':'')+'>'+esc(a[1])+'</option>').join('');
+  return '<div class="card" id="pf_flow"><h4>Flow · مراحل الجمل (أتمتة)</h4><div class="hint">كل مرحلة ليها مجال ومستوى وطول ومدة بالأيام. الطالب بيمشي عليهم بالترتيب لوحده، وتقدر تعدّل أي حاجة بعدين. دندنة بتسحب من المرحلة الحالية. لو مفيش مراحل بيشتغل بالـSpecifications اللي فوق.</div>'
+   +F.map((x,i)=>'<div class="phr" style="'+(i===cu?'outline:2px solid #34d399':'')+'"><b>'+(i+1)+(i===cu?' · المرحلة الحالية ✓':'')+'</b><div class="phg">'
+     +'<select class="in" data-fl="'+i+':d" style="width:auto">'+opt(DOMAINS,(x.domains||[])[0]||'general')+'</select>'
+     +'<select class="in" data-fl="'+i+':l" style="width:auto">'+opt(PLEVELS,(x.levels||[])[0]||'','أي مستوى')+'</select>'
+     +'<select class="in" data-fl="'+i+':n" style="width:auto">'+opt(PLENS,(x.len||[])[0]||'','أي طول')+'</select>'
+     +'<select class="in" data-fl="'+i+':s" style="width:auto">'+opt([['mix','يومي + Jargon'],['everyday','يومي بس'],['jargon','Jargon بس']],x.style||'mix')+'</select>'
+     +'<input type="number" class="in" min="1" max="365" data-fl="'+i+':days" value="'+(x.days||30)+'" style="width:80px" title="أيام"> <span class="hint">يوم</span>'
+     +'<button type="button" class="btn ghost" data-flup="'+i+'">↑</button><button type="button" class="btn ghost" data-fldel="'+i+'">🗑</button></div></div>').join('')
+   +'<div class="row"><button type="button" class="btn ghost" data-fladd="1">+ مرحلة</button><button type="button" class="btn ghost" data-flrestart="1">ابدأ الـFlow من النهارده</button></div>'
+   +'<p class="hint">'+(F.length?'بدأ: '+esc(PF.flStart||'هيبدأ عند أول حفظ')+' · اضغط Save تحت عشان تتحفظ.':'مفيش مراحل.')+'</p></div>'}
+function flPaint(){const e=$('pf_flow');if(e){const t=document.createElement('div');t.innerHTML=flCard();e.replaceWith(t.firstChild)}}
 async function pfDnLoad(){const id=ST[PF.i]&&ST[PF.i][2].id;if(!id)return;
   try{const [p,it]=await Promise.all([getJ('dandana_plan?trainee_id=eq.'+id+'&select=*'),getJ('dandana_items?trainee_id=eq.'+id+'&select=*&order=sent_on.desc,id.desc&limit=60')]);
     PF.dn={plan:(p&&p[0])||{enabled:false,per_day:1,send_hour:9,remind_hour:18,month_target:20,range_h:12,reps:1},items:Array.isArray(it)?it:[]}}
@@ -1314,6 +1332,13 @@ async function pfDnClick(e){
   return false}
 async function pfClick(e){
   if(await pfDnClick(e))return;
+  {const F=PF.fl||(PF.fl=[]);let h=0;
+   if(e.target.closest('[data-fladd]')){flSync();F.push({domains:['general'],levels:[],len:[F.length?'':'short'].filter(Boolean),style:'mix',days:30});h=1}
+   const dl=e.target.closest('[data-fldel]'),up=e.target.closest('[data-flup]');
+   if(dl){flSync();F.splice(+dl.dataset.fldel,1);h=1}
+   if(up){flSync();const i=+up.dataset.flup;if(i>0)[F[i-1],F[i]]=[F[i],F[i-1]];h=1}
+   if(e.target.closest('[data-flrestart]')){flSync();PF.flStart=new Date().toISOString().slice(0,10);h=1}
+   if(h){flPaint();return}}
   const sc=e.target.closest('[data-spc]');if(sc){if(sc.dataset.spc==='s')document.querySelectorAll('#pf_ui [data-spc=s]').forEach(b=>{b.classList.remove('ac');b.classList.add('ghost')});const on=sc.classList.contains('ac')&&sc.dataset.spc!=='s';sc.classList.toggle('ac',!on);sc.classList.toggle('ghost',on);return}
   if(e.target.closest('[data-pfview]')){dashOpen(PF.i);return}
   if(!e.target.closest('[data-pfsave]')||PF.busy)return;
@@ -1322,8 +1347,8 @@ async function pfClick(e){
     const k=el.dataset.pf,f=PFG.flatMap(g=>g[1]).find(x=>x[0]===k),old=r[k];let v;
     if(f[2]==='bool')v=el.checked;else{v=el.value.trim();if(v==='')v=null;else if(f[2]==='num'){v=+v;if(!isFinite(v))v=old}}
     if((old==null?null:old)!==v&&!(f[2]==='bool'&&!old&&!v))body[k]=v});
-  const g=k=>[...document.querySelectorAll('#pf_ui [data-spc='+k+'].ac')].map(b=>b.dataset.spk),sp={domains:g('d'),levels:g('l'),style:g('s')[0]||'mix'};
-  if(JSON.stringify(sp)!==JSON.stringify({domains:(r.spec||{}).domains||[],levels:(r.spec||{}).levels||[],style:(r.spec||{}).style||'mix'}))body.spec=sp;
+  const g=k=>[...document.querySelectorAll('#pf_ui [data-spc='+k+'].ac')].map(b=>b.dataset.spk);flSync();const sp=Object.assign({},r.spec||{},{domains:g('d'),levels:g('l'),style:g('s')[0]||'mix',len:g('n'),flow:PF.fl||[]});if(sp.flow.length)sp.flow_start=PF.flStart||new Date().toISOString().slice(0,10);else delete sp.flow_start;
+  if(JSON.stringify(sp)!==JSON.stringify(r.spec||{}))body.spec=sp;
   if(!Object.keys(body).length){PF.msg='مفيش تغيير.';pfPaint();return}
   PF.busy=1;PF.msg='جاري الحفظ…';$('pf_msg').textContent=PF.msg;
   try{await write('basic_info?id=eq.'+encodeURIComponent(r.id),'PATCH',body);Object.assign(r,body);PF.msg='اتحفظ ✓'}catch(x){PF.msg='❌ '+x.message}

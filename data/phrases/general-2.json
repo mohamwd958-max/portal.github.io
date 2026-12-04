@@ -1,0 +1,1202 @@
+[
+{
+"t": "Good morning.",
+"ar": "صباح الخير.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Thank you.",
+"ar": "شكرًا لك.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "You're welcome.",
+"ar": "عفوًا.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "See you later.",
+"ar": "أراك لاحقًا.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "I'm fine.",
+"ar": "أنا بخير.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "I'm tired.",
+"ar": "أنا متعب.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "I'm hungry.",
+"ar": "أنا جائع.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "It's late.",
+"ar": "الوقت متأخر.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "It's cold today.",
+"ar": "الجو بارد اليوم.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "I agree.",
+"ar": "أوافق.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "I understand.",
+"ar": "أفهم.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Nice to meet you.",
+"ar": "سعدت بلقائك.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Come in.",
+"ar": "تفضل بالدخول.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Sit down, please.",
+"ar": "اجلس من فضلك.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Wait a moment.",
+"ar": "انتظر لحظة.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "I'm ready.",
+"ar": "أنا جاهز.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "That's right.",
+"ar": "هذا صحيح.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Let's go.",
+"ar": "هيا بنا.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Me too.",
+"ar": "وأنا أيضًا.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Not yet.",
+"ar": "ليس بعد.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Maybe later.",
+"ar": "ربما لاحقًا.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Of course.",
+"ar": "بالطبع.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "I'm busy.",
+"ar": "أنا مشغول.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "I'm free now.",
+"ar": "أنا متفرغ الآن.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Take your time.",
+"ar": "خذ وقتك.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "It's my turn.",
+"ar": "إنه دوري.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Here you are.",
+"ar": "تفضل.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Just a minute.",
+"ar": "دقيقة واحدة.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Happy birthday!",
+"ar": "عيد ميلاد سعيد!",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Good luck!",
+"ar": "حظًا موفقًا!",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Well done!",
+"ar": "أحسنت!",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Be careful.",
+"ar": "احذر.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Drive safely.",
+"ar": "قُد بأمان.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Welcome home.",
+"ar": "أهلًا بعودتك.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Safe travels.",
+"ar": "رحلة آمنة.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "I'm home.",
+"ar": "أنا في البيت.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Dinner is ready.",
+"ar": "العشاء جاهز.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "The door is open.",
+"ar": "الباب مفتوح.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "It's very hot.",
+"ar": "الجو حار جدًا.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "The food smells good.",
+"ar": "رائحة الأكل طيبة.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "I love this song.",
+"ar": "أحب هذه الأغنية.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "She is my sister.",
+"ar": "هي أختي.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "He is a doctor.",
+"ar": "هو طبيب.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "We are friends.",
+"ar": "نحن أصدقاء.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "The bus is late.",
+"ar": "الحافلة متأخرة.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "My phone is dead.",
+"ar": "هاتفي فصل شحنه.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "I need water.",
+"ar": "أحتاج ماء.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "I like tea.",
+"ar": "أحب الشاي.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "It's raining.",
+"ar": "إنها تمطر.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "The baby is sleeping.",
+"ar": "الطفل نائم.",
+"k": "sentence",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "How are you?",
+"ar": "كيف حالك؟",
+"k": "question",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "What's your name?",
+"ar": "ما اسمك؟",
+"k": "question",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Where are you from?",
+"ar": "من أين أنت؟",
+"k": "question",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "What time is it?",
+"ar": "كم الساعة؟",
+"k": "question",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Are you okay?",
+"ar": "هل أنت بخير؟",
+"k": "question",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Can you help me?",
+"ar": "هل تستطيع مساعدتي؟",
+"k": "question",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "How much is this?",
+"ar": "بكم هذا؟",
+"k": "question",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Where is the bathroom?",
+"ar": "أين الحمام؟",
+"k": "question",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Do you speak English?",
+"ar": "هل تتحدث الإنجليزية؟",
+"k": "question",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "What's this?",
+"ar": "ما هذا؟",
+"k": "question",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Who is that?",
+"ar": "من ذلك؟",
+"k": "question",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Is it far?",
+"ar": "هل هو بعيد؟",
+"k": "question",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Are you ready?",
+"ar": "هل أنت جاهز؟",
+"k": "question",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "What happened?",
+"ar": "ماذا حدث؟",
+"k": "question",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Why not?",
+"ar": "لِمَ لا؟",
+"k": "question",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Really?",
+"ar": "حقًا؟",
+"k": "question",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Which one?",
+"ar": "أيهما؟",
+"k": "question",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "How old are you?",
+"ar": "كم عمرك؟",
+"k": "question",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Do you understand?",
+"ar": "هل تفهم؟",
+"k": "question",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Can I sit here?",
+"ar": "هل يمكنني الجلوس هنا؟",
+"k": "question",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Is this seat taken?",
+"ar": "هل هذا المقعد محجوز؟",
+"k": "question",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "What do you do?",
+"ar": "ماذا تعمل؟",
+"k": "question",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Where do you live?",
+"ar": "أين تسكن؟",
+"k": "question",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Need any help?",
+"ar": "هل تحتاج مساعدة؟",
+"k": "question",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Want some tea?",
+"ar": "هل تريد شايًا؟",
+"k": "question",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "I don't know.",
+"ar": "لا أعرف.",
+"k": "negative",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "I don't mind.",
+"ar": "لا مانع عندي.",
+"k": "negative",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Don't worry.",
+"ar": "لا تقلق.",
+"k": "negative",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Don't be late.",
+"ar": "لا تتأخر.",
+"k": "negative",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Don't touch that.",
+"ar": "لا تلمس ذلك.",
+"k": "negative",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "I can't hear you.",
+"ar": "لا أسمعك.",
+"k": "negative",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "I can't wait.",
+"ar": "لا أطيق الانتظار.",
+"k": "negative",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "It's not working.",
+"ar": "إنه لا يعمل.",
+"k": "negative",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "I'm not sure.",
+"ar": "لست متأكدًا.",
+"k": "negative",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "I'm not hungry.",
+"ar": "لست جائعًا.",
+"k": "negative",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "He isn't here.",
+"ar": "إنه ليس هنا.",
+"k": "negative",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "That's not mine.",
+"ar": "هذا ليس لي.",
+"k": "negative",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "No problem.",
+"ar": "لا مشكلة.",
+"k": "negative",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Not at all.",
+"ar": "أبدًا.",
+"k": "negative",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "I didn't see it.",
+"ar": "لم أره.",
+"k": "negative",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Don't give up.",
+"ar": "لا تستسلم.",
+"k": "negative",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Never mind.",
+"ar": "لا يهم.",
+"k": "negative",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "No smoking here.",
+"ar": "ممنوع التدخين هنا.",
+"k": "negative",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "I won't forget.",
+"ar": "لن أنسى.",
+"k": "negative",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "We can't stay.",
+"ar": "لا نستطيع البقاء.",
+"k": "negative",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Break a leg!",
+"ar": "بالتوفيق!",
+"k": "idiom",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Piece of cake.",
+"ar": "سهل جدًا.",
+"k": "idiom",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "No pain, no gain.",
+"ar": "لا ألم بلا مكسب.",
+"k": "idiom",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Time flies.",
+"ar": "الوقت يطير.",
+"k": "idiom",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Better late than never.",
+"ar": "أن تأتي متأخرًا خير من ألا تأتي.",
+"k": "idiom",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Easy come, easy go.",
+"ar": "ما يأتي بسهولة يذهب بسهولة.",
+"k": "idiom",
+"l": "medium",
+"d": "general",
+"j": false
+},
+{
+"t": "It's a deal.",
+"ar": "اتفقنا.",
+"k": "idiom",
+"l": "medium",
+"d": "general",
+"j": false
+},
+{
+"t": "Keep it up.",
+"ar": "استمر على هذا.",
+"k": "idiom",
+"l": "medium",
+"d": "general",
+"j": false
+},
+{
+"t": "Count me in.",
+"ar": "احسبني معكم.",
+"k": "idiom",
+"l": "medium",
+"d": "general",
+"j": false
+},
+{
+"t": "Fair enough.",
+"ar": "معقول.",
+"k": "idiom",
+"l": "medium",
+"d": "general",
+"j": false
+},
+{
+"t": "Long story short.",
+"ar": "باختصار.",
+"k": "idiom",
+"l": "medium",
+"d": "general",
+"j": false
+},
+{
+"t": "Cut it out.",
+"ar": "كفّ عن هذا.",
+"k": "idiom",
+"l": "medium",
+"d": "general",
+"j": false
+},
+{
+"t": "Let it go.",
+"ar": "دع الأمر يمضي.",
+"k": "idiom",
+"l": "medium",
+"d": "general",
+"j": false
+},
+{
+"t": "Hang in there.",
+"ar": "اصمد.",
+"k": "idiom",
+"l": "medium",
+"d": "general",
+"j": false
+},
+{
+"t": "That rings a bell.",
+"ar": "هذا يذكرني بشيء.",
+"k": "idiom",
+"l": "medium",
+"d": "general",
+"j": false
+},
+{
+"t": "Wake up.",
+"ar": "استيقظ.",
+"k": "phrasal",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Sit down.",
+"ar": "اجلس.",
+"k": "phrasal",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Stand up.",
+"ar": "قف.",
+"k": "phrasal",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Come back soon.",
+"ar": "عد قريبًا.",
+"k": "phrasal",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Turn it off.",
+"ar": "أطفئه.",
+"k": "phrasal",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Turn it on.",
+"ar": "شغّله.",
+"k": "phrasal",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Hurry up.",
+"ar": "أسرع.",
+"k": "phrasal",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Look out!",
+"ar": "انتبه!",
+"k": "phrasal",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Try it on.",
+"ar": "جرّبه.",
+"k": "phrasal",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Pick it up.",
+"ar": "التقطه.",
+"k": "phrasal",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Put it down.",
+"ar": "ضعه.",
+"k": "phrasal",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Give it back.",
+"ar": "أعده.",
+"k": "phrasal",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Slow down.",
+"ar": "خفّف السرعة.",
+"k": "phrasal",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Calm down.",
+"ar": "اهدأ.",
+"k": "phrasal",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Cheer up.",
+"ar": "ابتهج.",
+"k": "phrasal",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Fill it in.",
+"ar": "املأه.",
+"k": "phrasal",
+"l": "medium",
+"d": "general",
+"j": false
+},
+{
+"t": "Check it out.",
+"ar": "اطّلع عليه.",
+"k": "phrasal",
+"l": "medium",
+"d": "general",
+"j": false
+},
+{
+"t": "Figure it out.",
+"ar": "اكتشفه.",
+"k": "phrasal",
+"l": "medium",
+"d": "general",
+"j": false
+},
+{
+"t": "Work it out.",
+"ar": "حلّه.",
+"k": "phrasal",
+"l": "medium",
+"d": "general",
+"j": false
+},
+{
+"t": "Run out of time.",
+"ar": "نفد الوقت.",
+"k": "phrasal",
+"l": "medium",
+"d": "general",
+"j": false
+},
+{
+"t": "Make tea.",
+"ar": "اصنع الشاي.",
+"k": "collocation",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Take a break.",
+"ar": "خذ استراحة.",
+"k": "collocation",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Have lunch.",
+"ar": "تناول الغداء.",
+"k": "collocation",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Do homework.",
+"ar": "أنجز الواجب.",
+"k": "collocation",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Take a shower.",
+"ar": "خذ حمامًا.",
+"k": "collocation",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Catch a bus.",
+"ar": "اركب الحافلة.",
+"k": "collocation",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Pay attention.",
+"ar": "انتبه.",
+"k": "collocation",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Make a mistake.",
+"ar": "ارتكب خطأ.",
+"k": "collocation",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Save money.",
+"ar": "وفّر المال.",
+"k": "collocation",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Take a photo.",
+"ar": "التقط صورة.",
+"k": "collocation",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Make a call.",
+"ar": "أجرِ مكالمة.",
+"k": "collocation",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Ask a question.",
+"ar": "اطرح سؤالًا.",
+"k": "collocation",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Tell the truth.",
+"ar": "قل الحقيقة.",
+"k": "collocation",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Keep a secret.",
+"ar": "احتفظ بسر.",
+"k": "collocation",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Heavy rain.",
+"ar": "مطر غزير.",
+"k": "collocation",
+"l": "easy",
+"d": "general",
+"j": false
+},
+{
+"t": "Reach a decision.",
+"ar": "توصّل إلى قرار.",
+"k": "collocation",
+"l": "medium",
+"d": "general",
+"j": false
+},
+{
+"t": "Break the news.",
+"ar": "أبلغ الخبر.",
+"k": "collocation",
+"l": "medium",
+"d": "general",
+"j": false
+},
+{
+"t": "Meet a deadline.",
+"ar": "التزم بموعد التسليم.",
+"k": "collocation",
+"l": "medium",
+"d": "general",
+"j": false
+},
+{
+"t": "Run a business.",
+"ar": "أدر عملًا.",
+"k": "collocation",
+"l": "medium",
+"d": "general",
+"j": false
+},
+{
+"t": "Draw a conclusion.",
+"ar": "استخلص نتيجة.",
+"k": "collocation",
+"l": "medium",
+"d": "general",
+"j": false
+}
+]
