@@ -116,14 +116,56 @@
     if (!REC.steps.length) return;
     guideEditor();
   }
+  /* ---------- 🎙 short voice notes (small, kept for a few days only) ---------- */
+  var VR = { rec: null, chunks: [], target: null, stream: null };
+  async function vStart(target, onDone) {
+    try {
+      VR.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      var mt = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].filter(function (t) { return window.MediaRecorder && MediaRecorder.isTypeSupported(t); })[0] || '';
+      VR.rec = new MediaRecorder(VR.stream, mt ? { mimeType: mt, audioBitsPerSecond: 24000 } : { audioBitsPerSecond: 24000 }); VR.chunks = [];
+      VR.rec.ondataavailable = function (e) { if (e.data && e.data.size) VR.chunks.push(e.data); };
+      VR.rec.onstop = function () { VR.stream.getTracks().forEach(function (t) { t.stop(); }); var b = new Blob(VR.chunks, { type: VR.rec.mimeType || 'audio/webm' }); VR.rec = null; clearTimeout(VR.cut); onDone(b); };
+      VR.rec.start(); VR.cut = setTimeout(function () { vStop(); }, 60000); return true;
+    } catch (e) { alert('مش قادر أفتح المايك: ' + e.message); return false; }
+  }
+  function vStop() { if (VR.rec && VR.rec.state !== 'inactive') VR.rec.stop(); }
+  async function vUpload(blob, tag) {
+    var ext = /mp4/.test(blob.type) ? 'm4a' : 'webm', path = ID + '/' + Date.now() + '-' + tag + '.' + ext;
+    var r = await RF(SB + '/storage/v1/object/guide-voice/' + path, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok(), 'Content-Type': (blob.type || 'audio/webm').split(';')[0], 'x-upsert': 'true' }, body: blob });
+    if (!r.ok) { var j = null; try { j = await r.json(); } catch (e) { } throw new Error((j && (j.message || j.error)) || ('رفع الصوت فشل ' + r.status)); }
+    return SB + '/storage/v1/object/public/guide-voice/' + path;
+  }
+  /* voice notes are only needed for a short while: every time the admin opens this student, anything older than 3 days is deleted */
+  async function voiceCleanup() {
+    try {
+      var r = await RF(SB + '/storage/v1/object/list/guide-voice', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok(), 'Content-Type': 'application/json' }, body: JSON.stringify({ prefix: ID, limit: 200 }) });
+      var l = r.ok ? await r.json() : []; var old = (l || []).filter(function (o) { return o.name && o.created_at && Date.now() - new Date(o.created_at).getTime() > 3 * 864e5; }).map(function (o) { return ID + '/' + o.name; });
+      if (old.length) await RF(SB + '/storage/v1/object/guide-voice', { method: 'DELETE', headers: { apikey: KEY, Authorization: 'Bearer ' + tok(), 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: old }) });
+    } catch (e) { }
+  }
+  /* a tiny mic widget: returns html + wires itself; item = object that gets .blob */
+  function micHtml(k, item) { return '<span data-mic="' + k + '" style="display:inline-flex;gap:6px;align-items:center;margin-top:6px"><button data-mr="' + k + '" style="border:1px solid #7c3aed;background:#f5f3ff;border-radius:999px;padding:5px 12px;font:700 12px inherit">' + (item.blob ? '🎙 سجّل تاني' : '🎙 سجّل صوت') + '</button>' + (item.blob ? '<audio controls src="' + URL.createObjectURL(item.blob) + '" style="height:30px;max-width:160px"></audio><a href="#" data-mx="' + k + '" style="color:#dc2626">✕</a>' : '') + '</span>'; }
+  function micWire(root, get, repaint) {
+    root.querySelectorAll('[data-mr]').forEach(function (b) {
+      b.onclick = async function () {
+        var it = get(b.dataset.mr);
+        if (VR.rec) { vStop(); return; }
+        b.textContent = '⏹ وقّف التسجيل'; b.style.background = '#fee2e2';
+        var ok = await vStart(it, function (blob) { it.blob = blob; repaint(); });
+        if (!ok) repaint();
+      };
+    });
+    root.querySelectorAll('[data-mx]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); get(a.dataset.mx).blob = null; repaint(); }; });
+  }
   function guideEditor() {
     var d = document.createElement('div');
     d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.6);overflow:auto;padding:14px;direction:rtl;font-family:Cairo,Inter,sans-serif';
     function paint() {
       d.innerHTML = '<div style="background:#fff;color:#111;border-radius:16px;padding:14px;max-width:460px;margin:0 auto"><b>🖱 الإرشاد · ' + REC.steps.length + ' خطوة</b><p style="font-size:12px;margin:6px 0">اكتب رسالة صغيرة لكل خطوة (بتظهر جنب العنصر عند الطالب). الخطوة من غير رسالة بتتعرض بالإشارة بس.</p>'
-        + REC.steps.map(function (st, i) { return '<div style="border:1px solid #e5e7eb;border-radius:12px;padding:8px;margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><span>' + (i + 1) + '. ' + (st.kind === 'long' ? 'ضغطة مطولة' : 'ضغطة') + ' على: <b>' + esc(st.text || '(عنصر)') + '</b></span><a href="#" data-del="' + i + '" style="color:#dc2626">✕</a></div><input data-m="' + i + '" dir="auto" placeholder="رسالة الخطوة دي" value="' + esc(st.msg) + '" style="width:100%;box-sizing:border-box;margin-top:6px;padding:8px;border:1px solid #ccc;border-radius:10px;font:inherit"></div>'; }).join('')
-        + '<label style="font-size:12px">رسالة الإشعار</label><textarea data-main dir="auto" style="width:100%;box-sizing:border-box;min-height:70px;padding:8px;border:1px solid #ccc;border-radius:10px;font:inherit">' + esc(d._main || 'مدرّبك جهّزلك شرح خطوة بخطوة. دوس «ابدأ الإرشاد» وهيوريك.') + '</textarea>'
+        + REC.steps.map(function (st, i) { return '<div style="border:1px solid #e5e7eb;border-radius:12px;padding:8px;margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><span>' + (i + 1) + '. ' + (st.kind === 'long' ? 'ضغطة مطولة' : 'ضغطة') + ' على: <b>' + esc(st.text || '(عنصر)') + '</b></span><a href="#" data-del="' + i + '" style="color:#dc2626">✕</a></div><input data-m="' + i + '" dir="auto" placeholder="رسالة الخطوة دي (أو سجّل صوت)" value="' + esc(st.msg) + '" style="width:100%;box-sizing:border-box;margin-top:6px;padding:8px;border:1px solid #ccc;border-radius:10px;font:inherit">' + micHtml('s' + i, st) + '</div>'; }).join('')
+        + '<label style="font-size:12px">رسالة الإشعار</label><textarea data-main dir="auto" style="width:100%;box-sizing:border-box;min-height:70px;padding:8px;border:1px solid #ccc;border-radius:10px;font:inherit">' + esc(d._main || 'مدرّبك جهّزلك شرح خطوة بخطوة. دوس «ابدأ الإرشاد» وهيوريك.') + '</textarea>' + micHtml('main', d._mv || (d._mv = {}))
         + '<div style="display:flex;gap:8px;margin-top:10px"><button data-go style="flex:1;padding:10px;border:0;border-radius:10px;background:#7c3aed;color:#fff;font:700 14px inherit">ابعت الإرشاد</button><button data-x style="flex:1;padding:10px;border:0;border-radius:10px;background:#e5e7eb;font:700 14px inherit">إلغاء</button></div><p data-st style="font-size:12px;margin:6px 0 0"></p></div>';
+      micWire(d, function (k) { return k === 'main' ? d._mv : REC.steps[+k.slice(1)]; }, function () { var sc = d.scrollTop; paint(); d.scrollTop = sc; });
       d.querySelectorAll('[data-m]').forEach(function (i) { i.oninput = function () { REC.steps[+i.dataset.m].msg = i.value; }; });
       d.querySelector('[data-main]').oninput = function () { d._main = this.value; };
       d.querySelectorAll('[data-del]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); REC.steps.splice(+a.dataset.del, 1); if (!REC.steps.length) { d.remove(); return; } paint(); }; });
@@ -132,7 +174,10 @@
         var st = d.querySelector('[data-st]'), main = (d._main || d.querySelector('[data-main]').value).trim();
         st.textContent = 'جاري الإرسال…';
         try {
-          await api('notifications', 'POST', [{ trainee_id: ID, kind: 'message', title: '🖱 إرشاد من مدرّبك', body: main, meta: { category: 'general', persist: 'ack', guide: { steps: REC.steps.map(function (x) { return { page: x.page, chain: x.chain, text: x.text, kind: x.kind, msg: x.msg }; }) } } }]);
+          var vs = [];
+          for (var q = 0; q < REC.steps.length; q++) vs.push(REC.steps[q].blob ? await vUpload(REC.steps[q].blob, 's' + q) : null);
+          var mv = d._mv && d._mv.blob ? await vUpload(d._mv.blob, 'main') : null;
+          await api('notifications', 'POST', [{ trainee_id: ID, kind: 'message', title: '🖱 إرشاد من مدرّبك', body: main, meta: { category: 'general', persist: 'ack', voice: mv, guide: { steps: REC.steps.map(function (x, q) { return { page: x.page, chain: x.chain, text: x.text, kind: x.kind, msg: x.msg, voice: vs[q] }; }) } } }]);
           REC.steps = []; d.remove(); recPaint();
         } catch (e) { st.textContent = '❌ ' + e.message; }
       };
@@ -143,7 +188,7 @@
     var rows = []; try { rows = await api('trainee_guide_log?trainee_id=eq.' + encodeURIComponent(ID) + '&order=at.desc&limit=12'); } catch (e) { return 'مش قادر أجيب السجل: ' + e.message; }
     if (!rows.length) return 'مفيش نشاط إرشاد لسه.';
     var N = { started: 'بدأ الإرشاد', step_done: 'خلّص خطوة', understood: 'قال فهمت ✓', skipped: 'تخطّى' };
-    return rows.map(function (r) { return new Date(r.at).toLocaleString('en-GB', { timeZone: 'Africa/Cairo', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · ' + (N[r.event] || r.event) + (r.event === 'step_done' ? ' ' + (r.step + 1) : ''); }).join('<br>');
+    return rows.map(function (r) { return new Date(r.at).toLocaleString('en-GB', { timeZone: 'Africa/Cairo', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · ' + (N[r.event] || r.event) + (r.event === 'step_done' ? ' ' + (r.step + 1) : '') + (r.note ? ' — ' + esc(r.note) : ''); }).join('<br>');
   }
 
   /* ---------- the notification composer: auto text (editable), optional 📍 pointer, any time ---------- */
@@ -156,16 +201,18 @@
     if (txt) VE.log.push(txt.replace(/^[^:]*:\s*/, '').replace(/\.$/, ''));
     var d = document.createElement('div');
     d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl;font-family:Cairo,Inter,sans-serif';
-    d.innerHTML = '<div style="background:#fff;color:#111;border-radius:16px;padding:16px;max-width:420px;width:100%"><b>🔔 ابعت إشعار للطالب</b><textarea dir="auto" style="width:100%;box-sizing:border-box;min-height:90px;margin:10px 0 6px;padding:8px;border:1px solid #ccc;border-radius:10px;font:inherit"></textarea><div data-log style="font-size:11px;opacity:.75;margin:4px 0 8px;line-height:1.7"></div><div style="display:flex;gap:8px"><button data-s style="flex:1;padding:10px;border:0;border-radius:10px;background:#0f766e;color:#fff;font:700 14px inherit">ابعت</button><button data-n style="flex:1;padding:10px;border:0;border-radius:10px;background:#e5e7eb;font:700 14px inherit">من غير إشعار</button></div><p data-m style="font-size:12px;margin:6px 0 0"></p></div>';
-    var ta = d.querySelector('textarea'); ta.value = autoText();
+    d.innerHTML = '<div style="background:#fff;color:#111;border-radius:16px;padding:16px;max-width:420px;width:100%"><b>🔔 ابعت إشعار للطالب</b><textarea dir="auto" style="width:100%;box-sizing:border-box;min-height:90px;margin:10px 0 6px;padding:8px;border:1px solid #ccc;border-radius:10px;font:inherit"></textarea><div data-mw></div><div data-log style="font-size:11px;opacity:.75;margin:4px 0 8px;line-height:1.7"></div><div style="display:flex;gap:8px"><button data-s style="flex:1;padding:10px;border:0;border-radius:10px;background:#0f766e;color:#fff;font:700 14px inherit">ابعت</button><button data-n style="flex:1;padding:10px;border:0;border-radius:10px;background:#e5e7eb;font:700 14px inherit">من غير إشعار</button></div><p data-m style="font-size:12px;margin:6px 0 0"></p></div>';
+    var ta = d.querySelector('textarea'); ta.value = autoText(); var mv = {};
+    function paintMic() { var w = d.querySelector('[data-mw]'); w.innerHTML = micHtml('n', mv); micWire(w, function () { return mv; }, paintMic); }
+    paintMic();
     host().appendChild(d);
     guideLog().then(function (h) { var l = d.querySelector('[data-log]'); if (l) l.innerHTML = '<b>آخر نشاط الإرشاد:</b><br>' + h; });
     d.querySelector('[data-n]').onclick = function () { d.remove(); };
     d.querySelector('[data-s]').onclick = async function () {
       var t = ta.value.trim(), m = d.querySelector('[data-m]');
-      if (!t) { d.remove(); return; }
+      if (!t && !mv.blob) { d.remove(); return; }
       m.textContent = 'جاري الإرسال…';
-      try { await api('notifications', 'POST', [{ trainee_id: ID, kind: 'message', title: 'رسالة من مدرّبك', body: t, meta: { category: 'general', persist: 'ack' } }]); VE.log.length = 0; d.remove(); }
+      try { var vu = mv.blob ? await vUpload(mv.blob, 'n') : null; await api('notifications', 'POST', [{ trainee_id: ID, kind: 'message', title: 'رسالة من مدرّبك', body: t, meta: { category: 'general', persist: 'ack', voice: vu } }]); VE.log.length = 0; d.remove(); }
       catch (e) { m.textContent = '❌ ' + e.message; }
     };
   }
@@ -224,5 +271,6 @@
     mk('thVEgd', '🖱 Guide', '#7c3aed', guideToggle);
     host().appendChild(bar);
   }
+  voiceCleanup();
   if (document.body) btn(); else document.addEventListener('DOMContentLoaded', btn);
 })();
