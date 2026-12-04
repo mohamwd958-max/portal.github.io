@@ -11,7 +11,7 @@
    ['الدفع · Payment',[['subscription','الاشتراك الشهري (جنيه)','num'],['past_due','متأخر (جنيه)','num'],['pre_pay_due','مدفوع مقدّمًا (جنيه)','num'],['paid_month','آخر شهر اتدفع','text'],['paid_amount','آخر مبلغ اتدفع','num'],['due_date','ميعاد الاستحقاق','text'],['early_bill','فاتورة مبكرة (يوم 24)','bool'],['bill_mode','طريقة الدفع: advance مقدّمًا / arrears بعد الشهر','text'],['billing_note','ملاحظة الدفع (طريقة/ميعاد التذكير)','area']]],
    ['المواعيد · Schedule',[['days_a_week','الأيام','text'],['session_time','الساعة','text'],['session_tz','التوقيت (Timezone)','text'],['place','المكان (Online/Offline)','text'],['first_session','أول جلسة','date']]],
    ['التواصل · Contact',[['preferred_phone','الموبايل','text'],['preferred_email','الإيميل','text'],['preferred_language','اللغة','text'],['birth_date','تاريخ الميلاد','date'],['location','البلد/المدينة','text'],['residence_mostly','الإقامة','text'],['education_on_joining','التعليم عند الانضمام','text'],['schooling','الدراسة','text']]],
-   ['التقييم · Assessment',[['status_as_of_today','الحالة النهاردة','area'],['current_plan','الخطة الحالية','area'],['specification','التخصص','area'],['personal_skills_strength_points','نقاط القوة (شخصية)','area'],['personal_skills_weakness_points','نقاط الضعف (شخصية)','area'],['linguistic_strengths','نقاط القوة (لغوية)','area'],['linguistic_lacking','النقص اللغوي','area'],['consistency_issues','مشاكل الانتظام','area'],['protocols','Protocols','area'],['level_note','ملاحظة المستوى','area'],['first_thabit_scoring','أول تقييم ثابت','text'],['first_approved_english_test','أول اختبار إنجليزي','text'],['first_psychological_approved_test','أول اختبار نفسي','text']]]];
+   ['التقييم · Assessment',[['status_as_of_today','الحالة النهاردة','area'],['current_plan','الخطة الحالية','area'],['specification','التخصص','area'],['personal_skills_strength_points','نقاط القوة (شخصية)','area'],['personal_skills_weakness_points','نقاط الضعف (شخصية)','area'],['linguistic_strengths','نقاط القوة (لغوية)','area'],['linguistic_lacking','النقص اللغوي','area'],['consistency_issues','مشاكل الانتظام','area'],['protocols','Protocols','area'],['first_thabit_scoring','أول تقييم ثابت','text'],['first_approved_english_test','أول اختبار إنجليزي','text'],['first_psychological_approved_test','أول اختبار نفسي','text']]]];
   var esc = function (x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   function tok() {
     var s = null; try { s = JSON.parse(localStorage.getItem('thabit_admin_session') || 'null'); } catch (e) { }
@@ -260,6 +260,84 @@
     b.style.background = VE.on ? '#f59e0b' : '#374151'; b.textContent = VE.on ? '🔧 التعديل ON' : '🔧 تعديل';
     window.dispatchEvent(new Event('thve-toggle'));
   }
+  /* ---------- 🧭 Compass editor: level, progress, stations, pace, tip, skills (incl. personal skills) ---------- */
+  var LV = ['wood', 'bronze', 'gold', 'diamond', 'legend'], LVN = { wood: 'خشبي', bronze: 'برونزي', gold: 'ذهبي', diamond: 'ألماسي', legend: 'أسطوري' };
+  var SKN = { creative: 'الملَكة الإبداعية', rasf: 'القدرة على الرصف', tone: 'التحكم في النبرة' };
+  async function compassEditor() {
+    if (document.getElementById('thVEcp')) return;
+    var o = document.createElement('div'); o.id = 'thVEcp';
+    o.style.cssText = 'position:fixed;inset:0;z-index:2147483640;background:#0b1220;color:#e5e7eb;overflow:auto;direction:rtl;font-family:Cairo,Inter,sans-serif;padding:14px 14px 96px';
+    o.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="font-size:17px">🧭 Compass · ' + esc(S.getItem('thVWname') || '') + '</b><button data-x style="background:#374151;color:#fff;border:0;border-radius:999px;width:34px;height:34px;font-size:16px">✕</button></div><p data-msg style="font-size:13px">جاري التحميل…</p><div data-body></div>';
+    host().appendChild(o);
+    var dirty = false, msg = o.querySelector('[data-msg]');
+    function close() { if (dirty && !confirm('فيه تعديلات ما اتحفظتش. تقفل من غير حفظ؟')) return; o.remove(); }
+    o.querySelector('[data-x]').onclick = close;
+    try {
+      var row = (await api('basic_info?id=eq.' + encodeURIComponent(ID) + '&select=level,level_note,path,skills'))[0];
+      var cur = (await api('thabit_curriculum?id=eq.1&select=data'))[0];
+      var levels = (cur && cur.data && cur.data.levels) || [];
+      if (!row) throw new Error('الطالب مش موجود');
+      var st = { level: row.level || 'wood', note: row.level_note || '', path: JSON.parse(JSON.stringify(row.path || {})), skills: JSON.parse(JSON.stringify(row.skills || {})) };
+      st.path.milestones = st.path.milestones || {};
+      var oldLevel = st.level, inp = 'width:100%;box-sizing:border-box;background:#111827;color:#fff;border:1px solid #374151;border-radius:10px;padding:8px;font:inherit', box = 'background:#111827;border:1px solid #1f2937;border-radius:14px;padding:12px;margin-bottom:12px', lab = 'display:block;font-size:12px;opacity:.7;margin:10px 0 3px';
+      function paint() {
+        var lv = levels.filter(function (l) { return l.key === st.level; })[0], ms = ((lv && lv.milestones) || []).filter(function (m) { return !m.removed; });
+        o.querySelector('[data-body]').innerHTML =
+          '<div style="' + box + '"><b>المستوى</b><label style="' + lab + '">المستوى الحالي</label><select data-f="level" style="' + inp + '">' + LV.map(function (k) { return '<option value="' + k + '"' + (k === st.level ? ' selected' : '') + '>' + LVN[k] + ' (' + k + ')</option>'; }).join('') + '</select>'
+          + '<label style="' + lab + '">نسبة التقدّم في المستوى (%)</label><input data-f="percent" type="number" min="0" max="100" value="' + (st.path.percent == null ? '' : st.path.percent) + '" style="' + inp + '">'
+          + '<label style="' + lab + '">ملاحظة على المستوى (بتظهر للطالب)</label><textarea dir="auto" data-f="note" style="' + inp + ';min-height:56px">' + esc(st.note) + '</textarea></div>'
+          + '<div style="' + box + '"><b>المحطات · ' + esc(lv ? lv.name.ar : st.level) + '</b>' + (ms.length ? ms.map(function (m) { var v = st.path.milestones[m.id] || ''; return '<label style="' + lab + '">' + esc(m.name) + '</label><select data-ms="' + esc(m.id) + '" style="' + inp + '">' + [['', 'لسه'], ['doing', 'شغالين عليها'], ['done', 'ثبتت ✓']].map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === v ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>'; }).join('') : '<p style="font-size:12px;opacity:.7">مفيش محطات للمستوى ده.</p>') + '</div>'
+          + '<div style="' + box + '"><b>الوتيرة والنصيحة</b><label style="' + lab + '">الوتيرة</label><select data-f="pace" style="' + inp + '">' + [['', '— من غير —'], ['slow', 'محتاجين نزوّد الخطوة'], ['steady', 'ماشي بمعدل كويس'], ['fast', 'ماشي بسرعة حلوة']].map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === (st.path.pace || '') ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>'
+          + '<label style="' + lab + '">نصيحة المدرّب</label><textarea dir="auto" data-f="tip" style="' + inp + ';min-height:56px">' + esc(st.path.tip || '') + '</textarea></div>'
+          + '<div style="' + box + '"><b>المهارات</b>' + Object.keys(st.skills).map(function (k) { return '<div style="display:flex;gap:6px;align-items:end"><div style="flex:1"><label style="' + lab + '">' + esc(SKN[k] || k) + '</label><input dir="auto" data-sk="' + esc(k) + '" value="' + esc(st.skills[k]) + '" style="' + inp + '"></div><button data-skx="' + esc(k) + '" style="background:#7f1d1d;color:#fff;border:0;border-radius:10px;padding:9px 11px">✕</button></div>'; }).join('')
+          + '<div style="display:flex;gap:6px;margin-top:12px"><input data-nsk placeholder="مهارة شخصية جديدة (الاسم)" dir="auto" style="' + inp + ';flex:1"><button data-add style="background:#7c3aed;color:#fff;border:0;border-radius:10px;padding:0 14px;font-weight:800">+ ضيف</button></div>'
+          + '<p style="font-size:11px;opacity:.6;margin:6px 0 0">المهارات الجاهزة: ' + Object.keys(SKN).map(function (k) { return '<a href="#" data-pre="' + k + '" style="color:#a78bfa">' + SKN[k] + '</a>'; }).join(' · ') + '</p></div>'
+          + '<div style="position:fixed;left:0;right:0;bottom:0;padding:12px;background:#0b1220;border-top:1px solid #1f2937"><button data-save style="width:100%;padding:12px;border:0;border-radius:12px;background:#0f766e;color:#fff;font:800 15px inherit">Save · حفظ</button></div>';
+        wire();
+      }
+      function pull() {
+        var g = function (q) { return o.querySelector(q); }, v;
+        if ((v = g('[data-f=level]'))) st.level = v.value;
+        if ((v = g('[data-f=percent]'))) st.path.percent = v.value === '' ? undefined : Math.max(0, Math.min(100, +v.value));
+        if ((v = g('[data-f=note]'))) st.note = v.value.trim();
+        if ((v = g('[data-f=pace]'))) { if (v.value) st.path.pace = v.value; else delete st.path.pace; }
+        if ((v = g('[data-f=tip]'))) { if (v.value.trim()) st.path.tip = v.value.trim(); else delete st.path.tip; }
+        o.querySelectorAll('[data-ms]').forEach(function (e) { if (e.value) st.path.milestones[e.dataset.ms] = e.value; else delete st.path.milestones[e.dataset.ms]; });
+        o.querySelectorAll('[data-sk]').forEach(function (e) { st.skills[e.dataset.sk] = e.value; });
+      }
+      function wire() {
+        o.querySelector('[data-f=level]').onchange = function () { pull(); dirty = true; paint(); };
+        o.querySelectorAll('input,select,textarea').forEach(function (e) { e.addEventListener('input', function () { dirty = true; }); });
+        o.querySelector('[data-add]').onclick = function () { pull(); var n = o.querySelector('[data-nsk]').value.trim(); if (n && !(n in st.skills)) { st.skills[n] = ''; dirty = true; paint(); } };
+        o.querySelectorAll('[data-skx]').forEach(function (b) { b.onclick = function () { pull(); delete st.skills[b.dataset.skx]; dirty = true; paint(); }; });
+        o.querySelectorAll('[data-pre]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); pull(); if (!(a.dataset.pre in st.skills)) { st.skills[a.dataset.pre] = ''; dirty = true; paint(); } }; });
+        o.querySelector('[data-save]').onclick = save;
+      }
+      async function save() {
+        pull(); msg.textContent = 'جاري الحفظ…';
+        var today = new Date().toLocaleDateString('en-CA'), ch = [];
+        if (st.level !== oldLevel) {
+          var hi = st.path.history = st.path.history || [], a = LV.indexOf(oldLevel), b = LV.indexOf(st.level);
+          if (b > a) hi.push({ level: oldLevel, from: st.path.since || today, to: today }); else st.path.history = hi.filter(function (h) { return LV.indexOf(h.level) < b; });
+          st.path.since = today; ch.push('المستوى ← ' + LVN[st.level]);
+        }
+        if (st.path.percent == null) st.path.percent = 0;
+        if ((row.path || {}).percent !== st.path.percent) ch.push('نسبة التقدّم ' + st.path.percent + '%');
+        if (JSON.stringify((row.path || {}).milestones || {}) !== JSON.stringify(st.path.milestones)) ch.push('محطات المنهج');
+        if ((row.path || {}).pace !== st.path.pace || (row.path || {}).tip !== st.path.tip) ch.push('الوتيرة والنصيحة');
+        if (JSON.stringify(row.skills || {}) !== JSON.stringify(st.skills)) ch.push('المهارات');
+        if ((row.level_note || '') !== st.note) ch.push('ملاحظة المستوى');
+        if (!ch.length) { msg.textContent = 'مفيش تغيير.'; return; }
+        try {
+          await api('basic_info?id=eq.' + encodeURIComponent(ID), 'PATCH', { level: st.level, level_note: st.note || null, path: st.path, skills: st.skills });
+          row = { level: st.level, level_note: st.note, path: JSON.parse(JSON.stringify(st.path)), skills: JSON.parse(JSON.stringify(st.skills)) }; oldLevel = st.level;
+          dirty = false; msg.textContent = 'اتحفظ ✓'; askText('اتحدّثت بوصلتك: ' + ch.join('، ') + '.');
+        } catch (e) { msg.textContent = '❌ ' + e.message; }
+      }
+      msg.textContent = ''; paint();
+    } catch (e) { msg.textContent = '❌ ' + e.message; }
+  }
+
   function btn() {
     if (document.getElementById('thVEbar') || !document.body) return;
     var bar = document.createElement('div'); bar.id = 'thVEbar';
@@ -268,6 +346,7 @@
     mk('thVEbtn', '👤 Profile', '#0f766e', open);
     mk('thVEtog', '🔧 تعديل', '#374151', toggle);
     mk('thVEnot', '🔔 إشعار', '#2563eb', function () { askText(''); });
+    mk('thVEcpb', '🧭 Compass', '#b45309', compassEditor);
     mk('thVEgd', '🖱 Guide', '#7c3aed', guideToggle);
     host().appendChild(bar);
   }

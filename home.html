@@ -633,8 +633,8 @@ html body.th-member:not(#zz):not(#zy):not(#zq):not(#zp)>*:not(#thApp):not(#thld)
       levels().forEach(function (l) { var on = data.placed !== false && l.key === data.level; a.appendChild(item(COL[l.key] || '#999', l.name[lang] + (on ? T(' · إنت هنا', ' · you are here') : ''), l.desc[lang], on)); });
       if (data.placed === false) a.appendChild(el('p', 'tp-sub', T('مدربك لسه ما حددش مستواك على البرنامج.', 'Your trainer has not set your level yet.')));
       var note = (window.thProfile || {}).level_note; if (note) a.appendChild(el('p', 'tp-sub', note));
-      var b = card(T('المهارات', 'Skills')), sk = data.skills || (window.thProfile || {}).skills || {}, have = Object.keys(SK).filter(function (k) { return Object.prototype.hasOwnProperty.call(sk, k); });
-      have.forEach(function (k) { b.appendChild(item('#a78bfa', SK[k][isAr() ? 0 : 1], sk[k])); });
+      var b = card(T('المهارات', 'Skills')), sk = data.skills || (window.thProfile || {}).skills || {}, have = Object.keys(sk).filter(function (k) { return sk[k] !== '' && sk[k] != null; });
+      have.forEach(function (k) { b.appendChild(item('#a78bfa', SK[k] ? SK[k][isAr() ? 0 : 1] : k, sk[k])); });
       if (!have.length) b.appendChild(el('p', 'tp-sub', T('لسه المدرب مسجلش مهارات.', 'No skills recorded yet.')));
       var x = el('button', 'tp-x', T('إغلاق', 'Close')); x.type = 'button'; x.onclick = close; b.appendChild(x);
       ov.onclick = function (e) { if (e.target === ov) close(); }; document.addEventListener('keydown', esc); W.appendChild(ov);
