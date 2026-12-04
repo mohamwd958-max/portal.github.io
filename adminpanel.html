@@ -689,15 +689,15 @@ function dsView(){
   +'<fieldset id="ds_form" disabled><div class="card"><div class="g2"><div><h4>Session #</h4><input type="number" min="1" step="1" class="in num" id="ds_no"></div><div><h4>Type</h4><div class="seg"><button data-type="mono">Mono</button><button data-type="separated">Separate</button></div></div></div><div id="ds_parts" class="seg" style="margin-top:10px"></div></div>'
   +time('start','Start')
   +'<div class="card"><h4>Title</h4><input class="in" id="ds_title" dir="auto" placeholder="Title"><h4 style="margin-top:12px">Subtitle</h4><input class="in" id="ds_sub" dir="auto" placeholder="Subtitle"></div>'
-  +box('ds_notes','Notes','word - معنى (سطر لكل كلمة)',1)+box('ds_task','Tasks','سطر لكل task جديد').replace('<div id="ds_task_list"></div>','<div id="ds_task_list"></div><div id="tk_ui">'+tkList()+'</div>')+box('ds_tefl','TFL','TFL')+box('ds_qol','QOL','QOL')+box('ds_dandana','دندنة','سطر لكل عنصر جديد: English | العربي')
-  +'<div class="card"><h4>توقيت الـ Tasks والدندنة الجديدة</h4><div class="g2"><div><h4>Range (ساعات)</h4><input type="number" class="in" id="ds_range" min="0.5" max="720" step="0.5" value="12"></div><div><h4>التكرار (1–5)</h4><input type="number" class="in" id="ds_rep" min="1" max="5" step="1" value="1"></div></div><p class="hint">بيبدأ من لحظة الحفظ.</p></div>'
+  +box('ds_notes','Notes','word - معنى (سطر لكل كلمة)',1)+'<div hidden style="display:none">'+box('ds_task','Tasks','سطر لكل task جديد').replace('<div id="ds_task_list"></div>','<div id="ds_task_list"></div><div id="tk_ui">'+tkList()+'</div>')+'</div>'+box('ds_tefl','TEFL','TEFL')+box('ds_qol','QOL','QOL')+'<div class="card"><h4>دندنة</h4><p class="hint">بتتدار من Profile ← كارت «دندنة · جمل الطالب» (Generate، إرسال تلقائي، مراجعة متباعدة).</p></div><div hidden>'+box('ds_dandana','دندنة','')+'</div>'
+  +'<div hidden><div class="card"><h4>توقيت</h4><div class="g2"><div><h4>Range (ساعات)</h4><input type="number" class="in" id="ds_range" min="0.5" max="720" step="0.5" value="12"></div><div><h4>التكرار (1–5)</h4><input type="number" class="in" id="ds_rep" min="1" max="5" step="1" value="1"></div></div><p class="hint">بيبدأ من لحظة الحفظ.</p></div></div>'
   +'<div class="card" id="ds_cells"><h4>خلايا الطالب · Student cells</h4><div id="dc_body" class="hint">…</div></div>'
   +time('end','End')
   +'<div class="row"><button class="btn ghost" data-act="part">+ Session today</button><button class="btn ghost" data-act="copy">Copy last</button><button class="btn ac" data-act="save" id="ds_save">Save</button></div></fieldset></div>';
 }
 
 /* ---- student cells (same editor as the student app); admin can add / edit, sees original + final + deleted ---- */
-const DC={tab:'qol',rows:[],keys:[['qol','Words · قاموسك'],['tefl','TFL'],['notes','Notes'],['scrib','Scribbles']]};
+const DC={tab:'qol',rows:[],keys:[['qol','Words · قاموسك'],['tefl','TEFL'],['notes','Notes'],['scrib','Scribbles']]};
 async function dcLoad(){
   const d=D,b=$('dc_body');if(!b)return;
   try{const r=await getJ('trainee_notes?select=*&trainee_id=eq.'+encodeURIComponent(d.id)+'&order=entry_date.desc,id.desc&limit=300');if(d!==D||page!=='ds')return;DC.rows=r;dcPaint()}
