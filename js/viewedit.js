@@ -159,7 +159,7 @@
   }
   function guideEditor() {
     var d = document.createElement('div');
-    d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.6);overflow:auto;padding:14px;direction:rtl;font-family:Cairo,Inter,sans-serif';
+    d.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.6);overflow:auto;padding:14px;direction:rtl;font-family:Cairo,Inter,sans-serif';
     function paint() {
       d.innerHTML = '<div style="background:#fff;color:#111;border-radius:16px;padding:14px;max-width:460px;margin:0 auto"><b>🖱 الإرشاد · ' + REC.steps.length + ' خطوة</b><p style="font-size:12px;margin:6px 0">اكتب رسالة صغيرة لكل خطوة (بتظهر جنب العنصر عند الطالب). الخطوة من غير رسالة بتتعرض بالإشارة بس.</p>'
         + REC.steps.map(function (st, i) { return '<div style="border:1px solid #e5e7eb;border-radius:12px;padding:8px;margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><span>' + (i + 1) + '. ' + (st.kind === 'long' ? 'ضغطة مطولة' : 'ضغطة') + ' على: <b>' + esc(st.text || '(عنصر)') + '</b></span><a href="#" data-del="' + i + '" style="color:#dc2626">✕</a></div><input data-m="' + i + '" dir="auto" placeholder="رسالة الخطوة دي (أو سجّل صوت)" value="' + esc(st.msg) + '" style="width:100%;box-sizing:border-box;margin-top:6px;padding:8px;border:1px solid #ccc;border-radius:10px;font:inherit">' + micHtml('s' + i, st) + '</div>'; }).join('')
@@ -200,7 +200,7 @@
   function askText(txt) {
     if (txt) VE.log.push(txt.replace(/^[^:]*:\s*/, '').replace(/\.$/, ''));
     var d = document.createElement('div');
-    d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl;font-family:Cairo,Inter,sans-serif';
+    d.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl;font-family:Cairo,Inter,sans-serif';
     d.innerHTML = '<div style="background:#fff;color:#111;border-radius:16px;padding:16px;max-width:420px;width:100%"><b>🔔 ابعت إشعار للطالب</b><textarea dir="auto" style="width:100%;box-sizing:border-box;min-height:90px;margin:10px 0 6px;padding:8px;border:1px solid #ccc;border-radius:10px;font:inherit"></textarea><div data-mw></div><div data-log style="font-size:11px;opacity:.75;margin:4px 0 8px;line-height:1.7"></div><div style="display:flex;gap:8px"><button data-s style="flex:1;padding:10px;border:0;border-radius:10px;background:#0f766e;color:#fff;font:700 14px inherit">ابعت</button><button data-n style="flex:1;padding:10px;border:0;border-radius:10px;background:#e5e7eb;font:700 14px inherit">من غير إشعار</button></div><p data-m style="font-size:12px;margin:6px 0 0"></p></div>';
     var ta = d.querySelector('textarea'); ta.value = autoText(); var mv = {};
     function paintMic() { var w = d.querySelector('[data-mw]'); w.innerHTML = micHtml('n', mv); micWire(w, function () { return mv; }, paintMic); }
@@ -242,7 +242,7 @@
           if (f[2] === 'area') return lab + '<textarea dir="auto" data-pf="' + k + '" style="' + inp + ';min-height:64px">' + esc(v) + '</textarea>';
           return lab + '<input dir="auto" data-pf="' + k + '" type="' + (f[2] === 'num' ? 'number' : f[2] === 'date' ? 'date' : 'text') + '"' + (f[2] === 'num' ? ' step="any"' : '') + ' value="' + esc(v) + '" style="' + inp + '">';
         }).join('') + '</div>';
-      }).join('') + '<div style="position:fixed;left:0;right:0;bottom:0;padding:12px;background:#0b1220;border-top:1px solid #1f2937"><button data-save style="width:100%;padding:12px;border:0;border-radius:12px;background:#0f766e;color:#fff;font:800 15px inherit">Save · حفظ</button></div>';
+      }).join('') + '<div style="position:fixed;left:0;right:0;bottom:var(--thVEh,0px);padding:12px;background:#0b1220;border-top:1px solid #1f2937"><button data-save style="width:100%;padding:12px;border:0;border-radius:12px;background:#0f766e;color:#fff;font:800 15px inherit">Save · حفظ</button></div>';
       ov.querySelector('[data-msg]').textContent = '';
       ov.addEventListener('input', function () { dirty = true; }); ov.addEventListener('change', function () { dirty = true; });
       ov.querySelector('[data-save]').onclick = save;
@@ -292,7 +292,7 @@
           + '<div style="' + box + '"><b>المهارات</b>' + Object.keys(st.skills).map(function (k) { return '<div style="display:flex;gap:6px;align-items:end"><div style="flex:1"><label style="' + lab + '">' + esc(SKN[k] || k) + '</label><input dir="auto" data-sk="' + esc(k) + '" value="' + esc(st.skills[k]) + '" style="' + inp + '"></div><button data-skx="' + esc(k) + '" style="background:#7f1d1d;color:#fff;border:0;border-radius:10px;padding:9px 11px">✕</button></div>'; }).join('')
           + '<div style="display:flex;gap:6px;margin-top:12px"><input data-nsk placeholder="مهارة شخصية جديدة (الاسم)" dir="auto" style="' + inp + ';flex:1"><button data-add style="background:#7c3aed;color:#fff;border:0;border-radius:10px;padding:0 14px;font-weight:800">+ ضيف</button></div>'
           + '<p style="font-size:11px;opacity:.6;margin:6px 0 0">المهارات الجاهزة: ' + Object.keys(SKN).map(function (k) { return '<a href="#" data-pre="' + k + '" style="color:#a78bfa">' + SKN[k] + '</a>'; }).join(' · ') + '</p></div>'
-          + '<div style="position:fixed;left:0;right:0;bottom:0;padding:12px;background:#0b1220;border-top:1px solid #1f2937"><button data-save style="width:100%;padding:12px;border:0;border-radius:12px;background:#0f766e;color:#fff;font:800 15px inherit">Save · حفظ</button></div>';
+          + '<div style="position:fixed;left:0;right:0;bottom:var(--thVEh,0px);padding:12px;background:#0b1220;border-top:1px solid #1f2937"><button data-save style="width:100%;padding:12px;border:0;border-radius:12px;background:#0f766e;color:#fff;font:800 15px inherit">Save · حفظ</button></div>';
         wire();
       }
       function pull() {
@@ -338,17 +338,92 @@
     } catch (e) { msg.textContent = '❌ ' + e.message; }
   }
 
+  /* ---------- ⏱ Punch: session timer. Step 2 = button + timer + 1h alert + auto-pause. Saving the session = Step 3 ---------- */
+  var HOUR = 3600000, GRACE = 600000, PK = 'thVEpunch:' + ID, PL = 'thVEpunchLast:' + ID;
+  var P = { st: 'idle', startAt: 0, acc: 0, since: 0, next: HOUR, alertAt: 0, split: false };
+  try { var sv = JSON.parse(localStorage.getItem(PK) || 'null'); if (sv && sv.st) { P = Object.assign(P, sv); P.split = false; } } catch (e) { }
+  var pSave = function () { try { localStorage.setItem(PK, JSON.stringify(P)); } catch (e) { } };
+  var pEl = function () { return P.acc + (P.st === 'run' ? Date.now() - P.since : 0); };
+  var pFmt = function (ms) { var s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), z = function (n) { return (n < 10 ? '0' : '') + n; }; return z(h) + ':' + z(m) + ':' + z(s % 60); };
+  function pToast(t) {
+    var o = document.getElementById('thVEtoast'); if (o) o.remove();
+    var d = document.createElement('div'); d.id = 'thVEtoast'; d.textContent = t;
+    d.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--thVEh,0px) + 10px);z-index:2147483646;background:#111827;color:#fff;border:1px solid #374151;border-radius:12px;padding:9px 14px;font:700 13px Cairo,Inter,sans-serif;direction:rtl;max-width:calc(100vw - 20px);text-align:center';
+    host().appendChild(d); setTimeout(function () { if (d.parentNode) d.remove(); }, 6000);
+  }
+  function pAlertClose() { var a = document.getElementById('thVEal'); if (a) a.remove(); }
+  function pAlertShow() {
+    if (document.getElementById('thVEal')) return;
+    if (!P.alertAt) { P.alertAt = Date.now(); pSave(); try { if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]); } catch (e) { } }
+    var d = document.createElement('div'); d.id = 'thVEal';
+    d.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl;font-family:Cairo,Inter,sans-serif';
+    d.innerHTML = '<div style="background:#fff;color:#111;border-radius:16px;padding:16px;max-width:380px;width:100%;text-align:center"><b style="font-size:17px">⏱ عدّى ' + pFmt(P.next).slice(0, 5) + ' ساعة</b>'
+      + '<p style="font-size:13px;color:#555;margin:8px 0 14px">لو ما ردّيتش خلال 10 دقايق هوقّف التايمر لوحدي.</p>'
+      + '<div style="display:flex;gap:8px"><button data-a="go" style="flex:1;padding:10px;border:0;border-radius:10px;background:#16a34a;color:#fff;font:800 13px Cairo,sans-serif">كمّل</button>'
+      + '<button data-a="pause" style="flex:1;padding:10px;border:0;border-radius:10px;background:#d97706;color:#fff;font:800 13px Cairo,sans-serif">⏸ Pause</button>'
+      + '<button data-a="end" style="flex:1;padding:10px;border:0;border-radius:10px;background:#dc2626;color:#fff;font:800 13px Cairo,sans-serif">⏹ End</button></div></div>';
+    d.onclick = function (e) {
+      var a = e.target.getAttribute && e.target.getAttribute('data-a'); if (!a) return;
+      if (a === 'go') { P.next += HOUR; P.alertAt = 0; pSave(); pAlertClose(); }
+      else if (a === 'pause') { pAlertClose(); pPause(); }
+      else { pAlertClose(); pEnd(); }
+    };
+    host().appendChild(d);
+  }
+  function pIn() { P = { st: 'run', startAt: Date.now(), acc: 0, since: Date.now(), next: HOUR, alertAt: 0, split: false }; pSave(); pPaint(); }
+  function pPause() { P.acc = pEl(); P.st = 'pause'; P.split = false; P.alertAt = 0; pSave(); pPaint(); }
+  function pResume() { P.since = Date.now(); P.st = 'run'; P.split = false; pSave(); pPaint(); }
+  function pEnd() {
+    var ms = pEl(), rec = { startAt: P.startAt, endAt: Date.now(), ms: ms };
+    try { localStorage.setItem(PL, JSON.stringify(rec)); } catch (e) { }
+    P = { st: 'idle', startAt: 0, acc: 0, since: 0, next: HOUR, alertAt: 0, split: false }; pSave(); pAlertClose(); pPaint();
+    pToast('الجلسة خلصت · ' + pFmt(ms) + ' (حفظها في الخطوة 3)');
+  }
+  function pAuto() { /* nobody answered: pause, and don't count the minutes nobody was there */
+    var ms = Math.min(pEl(), P.next); pAlertClose(); P.acc = ms; P.st = 'pause'; P.alertAt = 0; P.split = false; pSave(); pPaint();
+    pToast('التايمر اتوقّف لوحده عند ' + pFmt(ms) + ' (محدّش رد)');
+  }
+  function pTick() {
+    if (P.st === 'run') {
+      if (!P.alertAt && pEl() >= P.next) pAlertShow();
+      if (P.alertAt) { if (Date.now() - P.alertAt >= GRACE) pAuto(); else pAlertShow(); }
+    }
+    pPaint();
+  }
+  function pBtn(id, txt, bg, fn) {
+    var b = document.createElement('button'); b.type = 'button'; if (id) b.id = id; b.textContent = txt;
+    b.style.cssText = 'background:' + bg + ';color:#fff;border:0;padding:6px 12px;font:800 12px Cairo,Inter,sans-serif'; b.onclick = fn; return b;
+  }
+  function pPaint() {
+    var w = document.getElementById('thVEpw'); if (!w) return;
+    var split = P.st === 'pause' || P.split, key = P.st + (split ? 's' : '');
+    if (w.getAttribute('data-k') !== key) {
+      w.setAttribute('data-k', key); w.innerHTML = '';
+      if (P.st === 'idle') w.appendChild(pBtn('thVEpt', '▶ Punch', '#16a34a', pIn));
+      else if (P.st === 'run' && !split) w.appendChild(pBtn('thVEpt', '', '#0d9488', function () { P.split = true; pPaint(); setTimeout(function () { if (P.split && P.st === 'run') { P.split = false; pPaint(); } }, 6000); }));
+      else if (P.st === 'run') { w.appendChild(pBtn('thVEpt', '', '#d97706', pPause)); w.appendChild(pBtn('thVEpe', '⏹ End', '#dc2626', pEnd)); }
+      else { w.appendChild(pBtn('thVEpt', '', '#16a34a', pResume)); w.appendChild(pBtn('thVEpe', '⏹ End', '#dc2626', pEnd)); }
+    }
+    var t = document.getElementById('thVEpt');
+    if (t && P.st === 'run') t.textContent = (split ? '⏸ Pause · ' : '⏱ ') + pFmt(pEl());
+    else if (t && P.st === 'pause') t.textContent = '▶ Resume · ' + pFmt(pEl());
+  }
+
   function btn() {
     if (document.getElementById('thVEbar') || !document.body) return;
     var bar = document.createElement('div'); bar.id = 'thVEbar';
-    bar.style.cssText = 'position:fixed;top:30px;left:6px;z-index:2147483639;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100vw - 12px)';
+    bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:2147483647;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 12px);box-sizing:border-box;padding:7px 8px;border-radius:22px;background:rgba(11,18,32,.88);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(148,163,184,.25);box-shadow:0 8px 28px rgba(0,0,0,.5)';
     var mk = function (id, txt, bg, fn) { var b = document.createElement('button'); b.id = id; b.type = 'button'; b.textContent = txt; b.style.cssText = 'background:' + bg + ';color:#fff;border:0;border-radius:999px;padding:6px 12px;font:800 12px Cairo,Inter,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.35)'; b.onclick = fn; bar.appendChild(b); };
     mk('thVEbtn', '👤 Profile', '#0f766e', open);
     mk('thVEtog', '🔧 تعديل', '#374151', toggle);
     mk('thVEnot', '🔔 إشعار', '#2563eb', function () { askText(''); });
     mk('thVEcpb', '🧭 Compass', '#b45309', compassEditor);
     mk('thVEgd', '🖱 Guide', '#7c3aed', guideToggle);
+    var pw = document.createElement('div'); pw.id = 'thVEpw'; pw.style.cssText = 'display:flex;direction:ltr;border-radius:999px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.35)'; bar.insertBefore(pw, bar.firstChild);
     host().appendChild(bar);
+    var sync = function () { var h = Math.max(0, window.innerHeight - bar.getBoundingClientRect().top); document.documentElement.style.setProperty('--thVEh', h + 'px'); };
+    pPaint(); pTick(); setInterval(pTick, 1000); document.addEventListener('visibilitychange', pTick);
+    sync(); window.addEventListener('resize', sync); if (window.ResizeObserver) new ResizeObserver(sync).observe(bar);
   }
   voiceCleanup();
   if (document.body) btn(); else document.addEventListener('DOMContentLoaded', btn);
