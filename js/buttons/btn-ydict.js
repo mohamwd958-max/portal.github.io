@@ -18,7 +18,17 @@
 
     /* ---- the screen ---- */
     const L = window.ThabitLists, S = L ? L.screen(ctx, ['qol']) : null;
-    function render(b) { if (S) S.render(b); else ctx.ucPage(b, 'ydictMsg'); }
+    function render(b) {
+      if (S) S.render(b); else ctx.ucPage(b, 'ydictMsg');
+      /* دندنة: جمل اليوم (جزء منفصل عن الكلمات والـQOL) */
+      try {
+        const A = (typeof thDetectLang === 'function' ? thDetectLang() : 'ar') === 'ar', c = document.createElement('button');
+        c.type = 'button'; c.textContent = A ? '🎵 دندنة · جمل اليوم' : "🎵 Dandana · today's sentences";
+        c.style.cssText = 'display:block;width:calc(100% - 24px);margin:10px 12px;padding:12px;border:0;border-radius:14px;background:rgba(52,211,153,.18);color:inherit;font:700 14px Cairo,Inter,sans-serif;cursor:pointer';
+        c.onclick = () => { if (window.thDandanaOpen) window.thDandanaOpen(); };
+        b.insertBefore(c, b.firstChild);
+      } catch (e) { }
+    }
 
     return { id: 'ydict', render: render, stop: S ? S.stop : undefined, full: function () { return !!S; } };
   };
