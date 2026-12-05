@@ -1550,6 +1550,17 @@ function acClick(e){
 }
 
 
+/* every Save button in the page floats as a small round button on the right (same button, same function), never down at the page bottom */
+const FSV_CSS='.fsv{position:fixed!important;right:14px;left:auto!important;bottom:calc(var(--bh,0px) + 14px + var(--fi,0)*54px);z-index:45;width:auto!important;min-width:0;height:46px;padding:0 20px;border-radius:999px;box-shadow:0 8px 26px rgba(0,0,0,.4);margin:0!important}#lbody.hasfsv{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}';
+(function(){const st=document.createElement('style');st.textContent=FSV_CSS;document.head.appendChild(st);let q=0;
+ const run=()=>{q=0;const lb=document.getElementById('lbody');if(!lb)return;
+  lb.querySelectorAll('.fsv').forEach(b=>{b.classList.remove('fsv');b.style.removeProperty('--fi')});
+  const c=[...lb.querySelectorAll('button')].filter(b=>/^\s*(💾\s*)?(احفظ|حفظ|Save)/i.test(b.textContent)&&b.offsetParent!==null&&!b.closest('#swrv,#swck'));
+  if(c.length&&c.length<=3){c.forEach((b,k)=>{b.classList.add('fsv');b.style.setProperty('--fi',k)});lb.classList.add('hasfsv')}else lb.classList.remove('hasfsv')};
+ const go=()=>{if(!q)q=requestAnimationFrame(run)};
+ const lb=document.getElementById('lbody');if(lb)new MutationObserver(go).observe(lb,{childList:true,subtree:true,characterData:true});
+})();
+
 /* ===== session flow. The live session lives in session_live (never in daily_supply until YOU approve it), so nothing unfinished counts anywhere.
    reminder 5 min BEFORE the session time -> start (punch in + View) / won't come / snooze; the timer survives closing the app; at 60 min "continue?" (auto-cut after 10 min -> pending);
    a punched-out or auto-cut session stays "pending" (🧩 list + ❗ in the calendar) until you review and approve or drop it ===== */
@@ -1563,6 +1574,7 @@ function swDays(t){t=String(t||'').toLowerCase();const m=[];t.replace(/(sun|mon|
 const swDue=(r,c,day)=>/^active$/i.test(String(r.status_as_of_today||'').trim())&&swMin(r.session_time)!=null&&(r.first_session===day||swDays(r.days_a_week).includes(c.getDay()));
 async function swNextNo(id){const l=await getJ('daily_supply?select=session_number&trainee_id=eq.'+id+'&order=session_number.desc.nullslast&limit=1'),l2=await getJ('session_live?select=session_number&trainee_id=eq.'+id+'&status=in.(running,pending,done)&order=session_number.desc.nullslast&limit=1');
   return Math.max((Array.isArray(l)&&l[0]&&+l[0].session_number)||0,(Array.isArray(l2)&&l2[0]&&+l2[0].session_number)||0)+1}
+const swSkipped=(id,day)=>{try{return !!localStorage.getItem('thSWx:'+day+':'+id)}catch(e){return false}};
 async function swTick(){
   if(SW.busy||!ST.length||!sess.get())return;SW.busy=1;
   try{
@@ -1570,9 +1582,9 @@ async function swTick(){
     const cand=ST.map((x,i)=>[x,i]).filter(([x])=>swDue(x[2],c,day)&&nm>=swMin(x[2].session_time)-5);
     const out=[];
     if(cand.length){
-      const [sup,liv,abs]=await Promise.all([getJ('daily_supply?select=trainee_id,start_time&supply_date=eq.'+day),getJ('session_live?select=trainee_id&day=eq.'+day+'&status=neq.dropped'),getJ('trainee_absences?select=trainee_id&day=eq.'+day)]);
-      const skip=new Set([].concat((Array.isArray(sup)?sup:[]).filter(x=>x.start_time).map(x=>x.trainee_id),(Array.isArray(liv)?liv:[]).map(x=>x.trainee_id),(Array.isArray(abs)?abs:[]).map(x=>x.trainee_id)));
-      for(const [x,i] of cand){if(skip.has(x[2].id))continue;out.push({i,n:await swNextNo(x[2].id),delta:nm-swMin(x[2].session_time)})}}
+      const [sup,liv,abs]=await Promise.all([getJ('daily_supply?select=trainee_id,start_time,session_number,total_minutes&supply_date=eq.'+day),getJ('session_live?select=trainee_id&day=eq.'+day+'&status=neq.dropped'),getJ('trainee_absences?select=trainee_id&day=eq.'+day)]);
+      const skip=new Set([].concat((Array.isArray(sup)?sup:[]).filter(x=>x.start_time||x.session_number||x.total_minutes).map(x=>x.trainee_id),(Array.isArray(liv)?liv:[]).map(x=>x.trainee_id),(Array.isArray(abs)?abs:[]).map(x=>x.trainee_id)));
+      for(const [x,i] of cand){if(skip.has(x[2].id)||swSkipped(x[2].id,day))continue;out.push({i,n:await swNextNo(x[2].id),delta:nm-swMin(x[2].session_time)})}}
     SW.list=out;swPaint();
   }catch(e){}
   SW.busy=0;
@@ -1602,9 +1614,9 @@ function swPaint(){
   if(!ch){ch=document.createElement('button');ch.id='swchip';ch.style.cssText='position:fixed;z-index:201;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));border:0;border-radius:999px;padding:8px 14px;background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;font:800 13px Cairo,Inter,sans-serif;box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer;direction:rtl';ch.onclick=()=>{SW.open=!SW.open;swPaint()};document.body.appendChild(ch)}
   ch.innerHTML='⏰ <span style="background:#fff;color:#ef4444;border-radius:999px;padding:1px 7px;margin:0 4px">'+L.length+'</span> جلسة قريبة · '+esc((GROUPS[ST[L[0].i][1]]&&GROUPS[ST[L[0].i][1]][1])||'Employees');
   if(!SW.open){if(b)b.remove();return}
-  if(!b){b=document.createElement('div');b.id='swbox';b.style.cssText='position:fixed;z-index:200;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(420px,94vw);display:flex;flex-direction:column;gap:8px';document.body.appendChild(b)}
+  if(!b){b=document.createElement('div');b.id='swbox';b.style.cssText='position:fixed;z-index:200;left:50%;transform:translateX(-50%);bottom:calc(var(--bh,0px) + 14px);width:min(420px,94vw);display:flex;flex-direction:column;gap:8px';document.body.appendChild(b)}
   b.innerHTML=L.map(x=>'<div class="card" style="margin:0;border-color:var(--ac);box-shadow:0 10px 36px rgba(0,0,0,.35)" dir="rtl"><b dir="auto">⏰ جلسة '+esc(ST[x.i][0])+' · Session #'+x.n+'</b><div class="hint" style="margin:4px 0 8px">ميعادها '+esc(ST[x.i][2].session_time||'')+(x.delta<0?' · بعد '+(-x.delta)+' دقايق':x.delta>0?' · عدّى '+x.delta+' دقيقة':' · دلوقتي')+'</div>'
-    +'<div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn ac" data-swgo="'+x.i+'" data-n="'+x.n+'">ابدأ الجلسة</button><button class="btn ghost" data-swno="'+x.i+'">مش هيحضر النهارده</button></div>'
+    +'<div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn ac" data-swgo="'+x.i+'" data-n="'+x.n+'">ابدأ الجلسة</button><button class="btn ghost" data-swno="'+x.i+'">مش هيحضر النهارده</button><button class="btn ghost" data-swdone="'+x.i+'">الجلسة اتسجّلت بالفعل</button></div>'
     +'<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><span class="hint" style="align-self:center">هيتأخر:</span><button class="btn ghost" data-swsn="'+x.i+'" data-m="10" style="height:34px">10 دقايق</button><button class="btn ghost" data-swsn="'+x.i+'" data-m="15" style="height:34px">15 دقيقة</button><button class="btn ghost" data-swno2="'+x.i+'" style="height:34px">ولا بكرة</button></div></div>').join('')
 }
 function swPunchIn(i,n){return SW.pin[i]||(SW.pin[i]=swPunchIn0(i,n).finally(()=>{setTimeout(()=>{delete SW.pin[i]},5000)}))}
@@ -1617,8 +1629,8 @@ async function swPunchIn0(i,n){
 async function swAutoIn(i){
   try{const r=ST[i][2],c=swNow(),day=cairoDate(),nm=c.getHours()*60+c.getMinutes(),t=swMin(r.session_time);
     if(!swDue(r,c,day)||nm<t-10||nm>t+120)return;
-    const [sup,liv,abs]=await Promise.all([getJ('daily_supply?select=start_time&trainee_id=eq.'+r.id+'&supply_date=eq.'+day),getJ('session_live?select=id&trainee_id=eq.'+r.id+'&day=eq.'+day+'&status=neq.dropped'),getJ('trainee_absences?select=day&trainee_id=eq.'+r.id+'&day=eq.'+day)]);
-    if((Array.isArray(sup)&&sup.some(q=>q.start_time))||(Array.isArray(liv)&&liv.length)||(Array.isArray(abs)&&abs.length))return;
+    const [sup,liv,abs]=await Promise.all([getJ('daily_supply?select=start_time,session_number,total_minutes&trainee_id=eq.'+r.id+'&supply_date=eq.'+day),getJ('session_live?select=id&trainee_id=eq.'+r.id+'&day=eq.'+day+'&status=neq.dropped'),getJ('trainee_absences?select=day&trainee_id=eq.'+r.id+'&day=eq.'+day)]);
+    if((Array.isArray(sup)&&sup.some(q=>q.start_time||q.session_number||q.total_minutes))||swSkipped(r.id,day)||(Array.isArray(liv)&&liv.length)||(Array.isArray(abs)&&abs.length))return;
     await swPunchIn(i,await swNextNo(r.id))}catch(e){}
 }
 
@@ -1694,6 +1706,7 @@ document.addEventListener('click',async e=>{
   if(b=t('[data-swsn]')){SW.later[+b.dataset.swsn]=Date.now()+(+b.dataset.m)*60000;swPaint();return}
   if(b=t('[data-swgo]')){const i=+b.dataset.swgo,n=+b.dataset.n;dashOpen(i);
     try{await swPunchIn(i,n);swChk(ST[i][2].id)}catch(x){alert('اتفتحت صفحة الطالب بس مقدرتش أسجّل الحضور (Punch in): '+x.message)}return}
+  if(b=t('[data-swdone]')){const i=+b.dataset.swdone;try{localStorage.setItem('thSWx:'+cairoDate()+':'+ST[i][2].id,'1')}catch(e){}SW.list=SW.list.filter(x=>x.i!==i);swPaint();return}
   if(b=t('[data-swchk]')){swChk(b.dataset.swchk);return}
   if(b=t('[data-swcont]')){const r=SW.run.find(x=>String(x.id)===b.dataset.swcont);if(!r)return;
     try{await write('session_live?id=eq.'+r.id,'PATCH',{ask_at:null,ask_after_min:(+r.ask_after_min||60)+60,updated_at:new Date().toISOString()});await swRunLoad()}catch(x){alert('ما اتحفظش: '+x.message)}return}

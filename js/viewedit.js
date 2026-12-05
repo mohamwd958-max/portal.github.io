@@ -248,7 +248,7 @@
           if (f[2] === 'area') return lab + '<textarea dir="auto" data-pf="' + k + '" style="' + inp + ';min-height:64px">' + esc(v) + '</textarea>';
           return lab + '<input dir="auto" data-pf="' + k + '" type="' + (f[2] === 'num' ? 'number' : f[2] === 'date' ? 'date' : 'text') + '"' + (f[2] === 'num' ? ' step="any"' : '') + ' value="' + esc(v) + '" style="' + inp + '">';
         }).join('') + '</div>';
-      }).join('') + '<div style="position:fixed;left:0;right:0;bottom:var(--thVEh,0px);padding:12px;background:#0b1220;border-top:1px solid #1f2937"><button data-save style="width:100%;padding:12px;border:0;border-radius:12px;background:#0f766e;color:#fff;font:800 15px inherit">Save · حفظ</button></div>';
+      }).join('') + '<div style="position:fixed;right:14px;bottom:calc(var(--thVEh,0px) + 14px);padding:0"><button data-save style="padding:12px 22px;border:0;border-radius:999px;box-shadow:0 8px 26px rgba(0,0,0,.45);background:#0f766e;color:#fff;font:800 15px inherit">Save · حفظ</button></div>';
       ov.querySelector('[data-msg]').textContent = '';
       ov.addEventListener('input', function () { dirty = true; }); ov.addEventListener('change', function () { dirty = true; });
       ov.querySelector('[data-save]').onclick = save;
@@ -321,7 +321,7 @@
           + '<div style="' + box + '"><b>المهارات</b>' + Object.keys(st.skills).map(function (k) { return '<div style="display:flex;gap:6px;align-items:end"><div style="flex:1"><label style="' + lab + '">' + esc(SKN[k] || k) + '</label><input dir="auto" data-sk="' + esc(k) + '" value="' + esc(st.skills[k]) + '" style="' + inp + '"></div><button data-skx="' + esc(k) + '" style="background:#7f1d1d;color:#fff;border:0;border-radius:10px;padding:9px 11px">✕</button></div>'; }).join('')
           + '<div style="display:flex;gap:6px;margin-top:12px"><input data-nsk placeholder="مهارة شخصية جديدة (الاسم)" dir="auto" style="' + inp + ';flex:1"><button data-add style="background:#7c3aed;color:#fff;border:0;border-radius:10px;padding:0 14px;font-weight:800">+ ضيف</button></div>'
           + '<p style="font-size:11px;opacity:.6;margin:6px 0 0">المهارات الجاهزة: ' + Object.keys(SKN).map(function (k) { return '<a href="#" data-pre="' + k + '" style="color:#a78bfa">' + SKN[k] + '</a>'; }).join(' · ') + '</p></div>'
-          + '<div style="position:fixed;left:0;right:0;bottom:var(--thVEh,0px);padding:12px;background:#0b1220;border-top:1px solid #1f2937"><button data-save style="width:100%;padding:12px;border:0;border-radius:12px;background:#0f766e;color:#fff;font:800 15px inherit">Save · حفظ</button></div>';
+          + '<div style="position:fixed;right:14px;bottom:calc(var(--thVEh,0px) + 14px);padding:0"><button data-save style="padding:12px 22px;border:0;border-radius:999px;box-shadow:0 8px 26px rgba(0,0,0,.45);background:#0f766e;color:#fff;font:800 15px inherit">Save · حفظ</button></div>';
         wire();
       }
       function pull() {
