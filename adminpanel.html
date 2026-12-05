@@ -1402,10 +1402,10 @@ async function ibClick(e){
 const AC={id:null,ym:'',data:null,sel:null,multi:null,drag:null,noclick:0,msg:'',busy:0,seq:0};
 const pad=n=>String(n).padStart(2,'0');
 const acBounds=ym=>{const [y,m]=ym.split('-').map(Number);return[ym+'-01',ym+'-'+pad(new Date(Date.UTC(y,m,0)).getUTCDate())]};
-function acInit(){const id=ST[cur][2].id;if(AC.id!==id||!AC.ym){AC.id=id;AC.ym=cairoDate().slice(0,7);AC.sel=cairoDate()}AC.data=null;AC.msg='';acLoad()}
+function acInit(){AC.edH=null;const id=ST[cur][2].id;if(AC.id!==id||!AC.ym){AC.id=id;AC.ym=cairoDate().slice(0,7);AC.sel=cairoDate()}AC.data=null;AC.msg='';acLoad()}
 async function acLoad(){
   const seq=++AC.seq,[a,b]=acBounds(AC.ym);acPaint();
-  try{const d=await rpcA('admin_calendar',{p_tid:AC.id,p_from:a,p_to:b});if(seq!==AC.seq)return;AC.data=d}
+  try{const d=await rpcA('admin_calendar',{p_tid:AC.id,p_from:a,p_to:b});if(seq!==AC.seq)return;AC.data=d;try{const pl=await getJ('day_plan?select=day,hour,text&day=gte.'+a+'&day=lte.'+b+'&order=hour.asc');AC.plan=Array.isArray(pl)?pl:[]}catch(e){AC.plan=[]}if(seq!==AC.seq)return}
   catch(x){if(seq!==AC.seq)return;AC.data={err:x.message}}
   acPaint();
 }
@@ -1427,8 +1427,35 @@ function acPaint(){
     cells+='<button class="acd'+c+(q.pnd?' pnd':'')+(q.hol?' hol':'')+(d===AC.data.today?' today':'')+((AC.multi?AC.multi.includes(d):d===AC.sel)?' sel':'')+'" data-acd="'+d+'">'+k+(nos.length?'<small>#'+nos.join(' #')+'</small>':'')+'</button>';
   }
   const leg=[['att','حضر'],['abs','ما جاش'],['lv','Planned leave'],['pnd','طلب مستني'],['off','إجازة أكيدة'],['hol','أجازة رسمية']].map(x=>'<span><i class="ack '+x[0]+'"></i>'+x[1]+'</span>').join('');
-  e.innerHTML='<div class="wrap"><div class="card">'+nav+'<div class="acg">'+cells+'</div><div class="acleg" dir="rtl">'+leg+'</div><p class="hint">الشهر ده: حضر '+na+' · ما جاش '+nx+'</p><p class="hint">اسحب صباعك على الأيام علشان تحدّد كذا يوم مرة واحدة.</p></div>'+(AC.multi&&AC.multi.length>1?acMulti():acPanel())+'</div>';
+  e.innerHTML='<div class="wrap"><div class="card">'+nav+'<div class="acg">'+cells+'</div><div class="acleg" dir="rtl">'+leg+'</div><p class="hint">الشهر ده: حضر '+na+' · ما جاش '+nx+'</p><p class="hint">اسحب صباعك على الأيام علشان تحدّد كذا يوم مرة واحدة.</p></div>'+(AC.multi&&AC.multi.length>1?acMulti():acPanel()+acPlan())+'</div>';
 }
+function acPlan(){
+  const d=AC.sel;if(!d||d.slice(0,7)!==AC.ym||!AC.data)return'';
+  const P={},S={};(AC.plan||[]).filter(x=>x.day===d).forEach(x=>{P[x.hour]=x});
+  (AC.data.sessions||[]).filter(s=>s.day===d&&s.start).forEach(s=>{const h=+String(s.start).slice(0,2);if(!S[h])S[h]=s});
+  const used=[];let rows='';
+  for(let h=0;h<24;h++){
+    const p=P[h],s=S[h];if(p||s)used.push(h);let c;
+    if(AC.edH===h)c='<input class="in" data-apin="'+h+'" dir="auto" maxlength="300" value="'+esc(p?p.text:s?(s.title||('Session '+(s.no||''))):'')+'" placeholder="اكتب اللي عايز تضيفه واضغط Enter" style="margin:0">';
+    else if(p)c='<span dir="auto">'+esc(p.text)+'</span><button type="button" class="btn ghost" data-apdel="'+h+'" style="padding:0 8px;margin-inline-start:auto" aria-label="امسح">🗑</button>';
+    else if(s)c='<span dir="auto" style="opacity:.75">🎓 '+(s.no!=null?'Session #'+esc(s.no)+' ':'')+esc(s.title||'')+'</span>';
+    else c='<span style="opacity:.3">＋</span>';
+    rows+='<div class="aph" data-aph="'+h+'" style="display:flex;align-items:center;gap:10px;padding:7px 8px;border-bottom:1px solid var(--gbd);cursor:pointer'+(p||s?';background:rgba(52,211,153,.10)':'')+'"><b style="min-width:46px;direction:ltr;opacity:.8">'+pad(h)+':00</b>'+c+'</div>';
+  }
+  const n=used.length,f=n?used[0]:0,l=n?used[n-1]+1:0,span=n?l-f:0;
+  const brief=n?'<b>'+n+' ساعة شغل</b> (كل سيشن = ساعة) · من '+pad(f)+':00 لـ '+pad(l%24)+':00'+(span>n?' · فاصل بينهم '+(span-n)+' ساعة':''):'لسه ما ضفتش حاجة في اليوم ده.';
+  return'<div class="card ibc"><h4><span>جدول اليوم · '+dayLbl(d)+'</span></h4><div class="hint" dir="rtl" style="margin-bottom:8px">'+brief+'</div><div id="ac_pl" style="max-height:440px;overflow:auto;border-radius:10px;border:1px solid var(--gbd)">'+rows+'</div><p class="hint">دوس على أي ساعة واكتب وهيتحفظ لوحده. السيشنز المسجّلة في Daily supply بتظهر 🎓 في ساعة بدايتها.</p></div>';
+}
+function apRepaint(){const x=document.getElementById('ac_pl'),y=x?x.scrollTop:0;acPaint();const n=document.getElementById('ac_pl');if(n)n.scrollTop=y}
+async function apSave(h,val){
+  const d=AC.sel,v=String(val||'').trim().slice(0,300);AC.edH=null;
+  AC.plan=(AC.plan||[]).filter(x=>!(x.day===d&&x.hour===h));if(v)AC.plan.push({day:d,hour:h,text:v});apRepaint();
+  try{if(v)await sb('day_plan?on_conflict=day,hour',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({day:d,hour:h,text:v,trainee_id:AC.id})});
+    else await sb('day_plan?day=eq.'+d+'&hour=eq.'+h,{method:'DELETE'})}
+  catch(x){AC.msg='ما اتحفظش: '+x.message;acLoad()}
+}
+document.addEventListener('keydown',e=>{const i=e.target.closest&&e.target.closest('#ac_ui [data-apin]');if(!i)return;if(e.key==='Enter'){e.preventDefault();i.blur()}else if(e.key==='Escape'){i.dataset.esc=1;AC.edH=null;apRepaint()}});
+document.addEventListener('focusout',e=>{const i=e.target.closest&&e.target.closest('#ac_ui [data-apin]');if(!i||i.dataset.esc||page!=='cal')return;apSave(+i.dataset.apin,i.value)});
 function acMulti(){
   const m=AC.multi,dis=AC.busy?' disabled':'';
   return'<div class="card ibc"><h4><span>'+m.length+' أيام محددة</span></h4><p class="hint">'+dayLbl(m[0])+' ← '+dayLbl(m[m.length-1])+'</p><p class="hint" role="status" dir="auto">'+esc(AC.msg)+'</p>'
@@ -1461,6 +1488,8 @@ function acClick(e){
   if(t('[data-acretry]')){AC.data=null;acLoad();return}
   if(!AC.data||AC.data.err||AC.busy)return;
   if(t('[data-acmx]')){AC.multi=null;acPaint();return}
+  if(b=t('[data-apdel]')){e.stopPropagation();apSave(+b.dataset.apdel,'');return}
+  if(b=t('[data-aph]')){if(t('input'))return;AC.edH=+b.dataset.aph;apRepaint();setTimeout(()=>{const i=document.querySelector('#ac_ui [data-apin]');if(i){i.focus();i.select()}},0);return}
   if(b=t('[data-acmk]')){const days=AC.multi.slice(),mk=b.dataset.acmk,id=AC.id;acWrite(async()=>{await rpcA('admin_cal_mark',{p_tid:id,p_days:days,p_mark:mk});AC.multi=null});return}
   if(b=t('[data-acmk1]')){const d=AC.sel,mk=b.dataset.acmk1,id=AC.id;acWrite(()=>rpcA('admin_cal_mark',{p_tid:id,p_days:[d],p_mark:mk}));return}
   if(AC.noclick){AC.noclick=0;return}
