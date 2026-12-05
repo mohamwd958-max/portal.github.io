@@ -442,9 +442,10 @@
     w.style.cssText = 'background:rgba(245,158,11,.12);border:1px dashed #f59e0b;border-radius:14px;padding:10px;margin:8px 0;font:600 13px Cairo,Inter,sans-serif';
     function paint() {
       var keep = { en: (w.querySelector('[data-en]') || {}).value || '', ar: (w.querySelector('[data-ar]') || {}).value || '' };
-      w.innerHTML = '<b>➕ جملة جديدة لدندنة</b><div style="display:flex;gap:8px;margin:8px 0;direction:ltr"><textarea data-en dir="ltr" placeholder="English" style="flex:1;min-height:70px;background:#0b1220;color:#fff;border:1px solid #374151;border-radius:10px;padding:8px;font:inherit"></textarea><textarea data-ar dir="rtl" placeholder="عربي" style="flex:1;min-height:70px;background:#0b1220;color:#fff;border:1px solid #374151;border-radius:10px;padding:8px;font:inherit"></textarea></div>' + micHtml('d', item) + '<div style="margin-top:8px"><button data-add style="background:#f59e0b;color:#111;border:0;border-radius:10px;padding:8px 16px;font:800 13px inherit">إضافة وإرسال للطالب</button> <span data-st></span></div>';
+      w.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b>➕ جملة جديدة لدندنة</b><button data-sug style="background:#34d399;color:#062;border:0;border-radius:999px;padding:5px 12px;font:800 12px inherit">💡 اقتراح</button></div><div style="display:flex;gap:8px;margin:8px 0;direction:ltr"><textarea data-en dir="ltr" placeholder="English" style="flex:1;min-height:70px;background:#0b1220;color:#fff;border:1px solid #374151;border-radius:10px;padding:8px;font:inherit"></textarea><textarea data-ar dir="rtl" placeholder="عربي" style="flex:1;min-height:70px;background:#0b1220;color:#fff;border:1px solid #374151;border-radius:10px;padding:8px;font:inherit"></textarea></div>' + micHtml('d', item) + '<div style="margin-top:8px"><button data-add style="background:#f59e0b;color:#111;border:0;border-radius:10px;padding:8px 16px;font:800 13px inherit">إضافة وإرسال للطالب</button> <span data-st></span></div>';
       w.querySelector('[data-en]').value = keep.en; w.querySelector('[data-ar]').value = keep.ar;
       micWire(w, function () { return item; }, paint);
+      w.querySelector('[data-sug]').onclick = function () { VE.dandanaSuggest(); };
       w.querySelector('[data-add]').onclick = async function () {
         var en = w.querySelector('[data-en]').value.trim(), ar = w.querySelector('[data-ar]').value.trim(), st = w.querySelector('[data-st]');
         if (!en && !ar) { st.textContent = 'اكتب الجملة الأول.'; return; }
@@ -464,6 +465,80 @@
       card.appendChild(x);
     });
   };
+
+  /* ---------- 💡 Dandana daily suggestion: ask, use the student's preferences (Profile "spec"), preview AR/EN, edit, send ---------- */
+  var DOM = { accounting: 'محاسبة', engineering: 'هندسة', medical: 'طب', retail: 'تجزئة', cafes: 'كافيهات', general: 'عام' }, STY = { mix: 'مختلط', jargon: 'مصطلحات متخصصة', everyday: 'يومي بسيط' };
+  var DNK = 'thVEdnSug:' + ID + ':' + new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+  function specNow(sp) {
+    var fl = sp.flow || []; if (!fl.length) return sp;
+    var st = sp.flow_start ? new Date(sp.flow_start) : new Date(), el = Math.max(0, Math.floor((Date.now() - st.getTime()) / 864e5)), acc = 0;
+    for (var i = 0; i < fl.length; i++) { acc += Math.max(+fl[i].days || 30, 1); if (el < acc || i === fl.length - 1) return fl[i]; }
+    return sp;
+  }
+  function modal(html) {
+    var d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.6);overflow:auto;padding:14px 14px calc(var(--thVEh,0px) + 20px);direction:rtl;font-family:Cairo,Inter,sans-serif';
+    d.innerHTML = '<div style="background:#fff;color:#111;border-radius:16px;padding:14px;max-width:460px;margin:0 auto">' + html + '</div>'; host().appendChild(d); return d;
+  }
+  async function dandanaSuggest() {
+    var row = (await api('basic_info?id=eq.' + encodeURIComponent(ID) + '&select=spec,trainee'))[0] || {}, spec = JSON.parse(JSON.stringify(row.spec || {}));
+    var eff = specNow(spec), doms = eff.domains || [];
+    if (!doms.length) {
+      var picked = {}, style = 'mix';
+      var d = modal('<b>🎯 إيه اهتمامات ' + esc(row.trainee || S.getItem('thVWname') || 'الطالب') + ' في دندنة؟</b><p style="font-size:12px;margin:6px 0">هتتحفظ في الـ Profile وتتطبّق على الجمل والكلمات التانية.</p><div data-ch style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">' + Object.keys(DOM).map(function (k) { return '<button data-d="' + k + '" style="padding:7px 12px;border-radius:999px;border:1px solid #7c3aed;background:#fff;font:700 13px inherit">' + DOM[k] + '</button>'; }).join('') + '</div><div data-sty style="display:flex;gap:6px;margin:8px 0">' + Object.keys(STY).map(function (k) { return '<button data-s="' + k + '" style="flex:1;padding:7px;border-radius:10px;border:1px solid #0f766e;background:' + (k === 'mix' ? '#ccfbf1' : '#fff') + ';font:700 12px inherit">' + STY[k] + '</button>'; }).join('') + '</div><div style="display:flex;gap:8px"><button data-ok style="flex:1;padding:10px;border:0;border-radius:10px;background:#7c3aed;color:#fff;font:700 14px inherit">حفظ وكمّل</button><button data-x style="flex:1;padding:10px;border:0;border-radius:10px;background:#e5e7eb;font:700 14px inherit">إلغاء</button></div><p data-m style="font-size:12px;margin:6px 0 0"></p>');
+      d.querySelectorAll('[data-d]').forEach(function (b) { b.onclick = function () { picked[b.dataset.d] = !picked[b.dataset.d]; b.style.background = picked[b.dataset.d] ? '#ede9fe' : '#fff'; }; });
+      d.querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { style = b.dataset.s; d.querySelectorAll('[data-s]').forEach(function (x) { x.style.background = x === b ? '#ccfbf1' : '#fff'; }); }; });
+      d.querySelector('[data-x]').onclick = function () { d.remove(); };
+      d.querySelector('[data-ok]').onclick = async function () {
+        var ds = Object.keys(picked).filter(function (k) { return picked[k]; }), m = d.querySelector('[data-m]');
+        if (!ds.length) { m.textContent = 'اختار مجال واحد على الأقل.'; return; }
+        try { spec.domains = ds; spec.style = style; await api('basic_info?id=eq.' + encodeURIComponent(ID), 'PATCH', { spec: spec }); d.remove(); dandanaPreview(spec, row); } catch (e) { m.textContent = '❌ ' + e.message; }
+      };
+      return;
+    }
+    dandanaPreview(spec, row);
+  }
+  async function dandanaPreview(spec, row) {
+    var eff = specNow(spec), doms = eff.domains || ['general'], lv = eff.levels || [], ln = eff.len || [], st = eff.style || 'mix';
+    var plan = (await api('dandana_plan?trainee_id=eq.' + encodeURIComponent(ID) + '&select=per_day'))[0] || {}, N = Math.min(Math.max(+plan.per_day || 3, 1), 10);
+    var q = 'thabit_phrases?select=id,text,ar,domain&domain=in.(' + doms.join(',') + ')&limit=600';
+    if (lv.length) q += '&level=in.(' + lv.join(',') + ')'; if (ln.length) q += '&len=in.(' + ln.join(',') + ')'; if (st === 'jargon') q += '&jargon=is.true'; else if (st === 'everyday') q += '&jargon=is.false';
+    var cand = await api(q), used = (await api('dandana_items?trainee_id=eq.' + encodeURIComponent(ID) + '&select=phrase_id')).map(function (x) { return x.phrase_id; });
+    cand = cand.filter(function (c) { return used.indexOf(c.id) < 0; }).sort(function () { return Math.random() - .5; });
+    var pick = cand.splice(0, N);
+    var d = modal('');
+    function paint() {
+      d.firstChild.innerHTML = '<b>🎵 دندنة النهارده · ' + esc(row.trainee || '') + '</b><p style="font-size:12px;margin:4px 0">حسب اهتماماته: ' + doms.map(function (k) { return DOM[k] || k; }).join('، ') + ' · ' + (STY[st] || st) + ' <a href="#" data-pref style="color:#7c3aed">غيّر</a></p>'
+        + (pick.length ? pick.map(function (p, i) { return '<div style="border:1px solid #e5e7eb;border-radius:12px;padding:8px;margin:8px 0"><div style="display:flex;gap:6px;direction:ltr"><textarea data-en="' + i + '" dir="ltr" style="flex:1;min-height:56px;border:1px solid #ccc;border-radius:8px;padding:6px;font:inherit">' + esc(p.text) + '</textarea><textarea data-ar="' + i + '" dir="rtl" style="flex:1;min-height:56px;border:1px solid #ccc;border-radius:8px;padding:6px;font:inherit">' + esc(p.ar || '') + '</textarea></div><div style="margin-top:4px;font-size:12px"><a href="#" data-sw="' + i + '" style="color:#0f766e">🔄 غيّرها</a> · <a href="#" data-rm="' + i + '" style="color:#dc2626">✕ شيلها</a></div></div>'; }).join('') : '<p>مفيش جمل متاحة بالاهتمامات دي (كلها اتبعتت قبل كده).</p>')
+        + '<div style="display:flex;gap:8px;margin-top:8px"><button data-go style="flex:1;padding:10px;border:0;border-radius:10px;background:#0f766e;color:#fff;font:700 14px inherit"' + (pick.length ? '' : ' disabled') + '>أضف ' + pick.length + ' وابعت</button><button data-more style="padding:10px;border:0;border-radius:10px;background:#fde68a;font:700 13px inherit">+ واحدة كمان</button><button data-x style="padding:10px;border:0;border-radius:10px;background:#e5e7eb;font:700 13px inherit">إلغاء</button></div><p data-m style="font-size:12px;margin:6px 0 0"></p>';
+      var sync = function () { d.querySelectorAll('[data-en]').forEach(function (e) { pick[+e.dataset.en].text = e.value; }); d.querySelectorAll('[data-ar]').forEach(function (e) { pick[+e.dataset.ar].ar = e.value; }); };
+      d.querySelectorAll('[data-sw]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); sync(); var n = cand.shift(); if (n) pick[+a.dataset.sw] = n; paint(); }; });
+      d.querySelectorAll('[data-rm]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); sync(); pick.splice(+a.dataset.rm, 1); paint(); }; });
+      d.querySelector('[data-more]').onclick = function () { sync(); var n = cand.shift(); if (n) pick.push(n); paint(); };
+      d.querySelector('[data-pref]').onclick = function (e) { e.preventDefault(); d.remove(); spec.domains = []; if (spec.flow && spec.flow.length) { alert('اهتمامات الطالب ده متقسّمة على مراحل. عدّلها من Profile على لوحة الأدمن.'); return; } dandanaSuggest(); };
+      d.querySelector('[data-x]').onclick = function () { d.remove(); };
+      d.querySelector('[data-go]').onclick = async function () {
+        sync(); var m = d.querySelector('[data-m]'), today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }), due = new Date(Date.now() + 2 * 864e5).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+        var rows = pick.filter(function (p) { return (p.text || '').trim() || (p.ar || '').trim(); }).map(function (p) { return { trainee_id: ID, phrase_id: p.id, text: (p.text || '').trim(), ar: (p.ar || '').trim() || null, domain: p.domain || 'admin', sent_on: today, next_due: due }; });
+        if (!rows.length) return; m.textContent = 'جاري الإرسال…';
+        try { await api('dandana_items', 'POST', rows); try { S.setItem(DNK, 'done'); localStorage.setItem(DNK, 'done'); } catch (e) { } d.remove(); logAdd(rows.length + ' جمل جديدة في دندنة'); setTimeout(function () { askText(''); }, 300); }
+        catch (e) { m.textContent = '❌ ' + e.message; }
+      };
+    }
+    paint();
+  }
+  VE.dandanaSuggest = function () { dandanaSuggest().catch(function (e) { alert('❌ ' + e.message); }); };
+  /* once a day per student: a small card asking if there should be a Dandana today */
+  function dandanaAsk() {
+    try { if (localStorage.getItem(DNK) || document.getElementById('thVEdq')) return; } catch (e) { return; }
+    var c = document.createElement('div'); c.id = 'thVEdq';
+    c.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--thVEh,0px) + 12px);z-index:2147483645;width:calc(100vw - 24px);max-width:420px;box-sizing:border-box;background:#111827;color:#fff;border:1px solid #34d399;border-radius:16px;padding:12px;direction:rtl;font:700 13px Cairo,Inter,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.5)';
+    c.innerHTML = '🎵 تضيف دندنة النهارده لـ ' + esc(S.getItem('thVWname') || 'الطالب') + '؟<div style="display:flex;gap:8px;margin-top:8px"><button data-y style="flex:1;padding:8px;border:0;border-radius:10px;background:#34d399;color:#062;font:800 13px inherit">آه</button><button data-n style="flex:1;padding:8px;border:0;border-radius:10px;background:#374151;color:#fff;font:800 13px inherit">لأ النهارده</button></div>';
+    host().appendChild(c);
+    c.querySelector('[data-y]').onclick = function () { c.remove(); VE.dandanaSuggest(); };
+    c.querySelector('[data-n]').onclick = function () { try { localStorage.setItem(DNK, 'no'); } catch (e) { } c.remove(); };
+  }
+  setTimeout(dandanaAsk, 4000);
 
   function btn() {
     if (document.getElementById('thVEbar') || !document.body) return;
