@@ -343,8 +343,8 @@ $('sbtn').innerHTML=svg('menu');$('back').innerHTML=svg('back');
 function pdot(){const t=cur!==null&&ST[cur]?ST[cur][3]:'';return t?'<i class="pdot" style="background:'+FL[t][1]+'" role="img" aria-label="'+FL[t][0]+'" title="'+FL[t][0]+'"></i>':''}
 function paintLt(){if(page==='ds'&&ST[cur])$('lt').parentNode.querySelectorAll('.pdot').forEach(x=>x.remove()),$('lt').parentNode.insertAdjacentHTML('beforeend',pdot());else $('lt').parentNode.querySelectorAll('.pdot').forEach(x=>x.remove())}
 function renderAcc(){renderTabs()}
-const BAR=[['dash','Dashboard','grid'],['g:stu','Trainee','user'],['msg','Messenger','chat'],['ann','Updates','bell'],['g:bk','Buckets','box'],['voi','Upload voices','up'],['rep','Inbound','flag'],['tt','Timeline','cal'],['arc','Archive','star'],['space','Space','sq'],['ai','Assistant','bot']];
-const BGRP={stu:['Trainee',[['ds','Daily supply','pen'],['cal','Timeline','cal'],['stu','المنهج','flag'],['lib','الوسائط المتعددة','box'],['prof','Profile','user']]],bk:['Buckets',[['path:cur','المسار والمنهج','grid'],['path:words','مستودع الكلمات','grid'],['sup','Support resources','help'],['prot','Protocols','flag'],['phr','Phrases bucket','chat']]]};
+const BAR=[['dash','Dashboard','grid'],['msg','Messenger','chat'],['ann','Updates','bell'],['g:bk','Buckets','box'],['voi','Upload voices','up'],['rep','Inbound','flag'],['tt','Timeline','cal'],['arc','Archive','star'],['space','Space','sq'],['ai','Assistant','bot']];
+const BGRP={stu:['Trainee',[['cal','Timeline','cal'],['stu','المنهج','flag'],['lib','الوسائط المتعددة','box']]],bk:['Buckets',[['path:cur','المسار والمنهج','grid'],['path:words','مستودع الكلمات','grid'],['sup','Support resources','help'],['prot','Protocols','flag'],['phr','Phrases bucket','chat']]]};
 const UPD=['ann','task','mo','wavs'];
 function renderSide(){
   const sk=$('sub').dataset.k||'';
@@ -1210,7 +1210,7 @@ const PF={i:null,msg:'',busy:0};
 const PFG=[
  ['الدفع · Payment',[['subscription','الاشتراك الشهري (جنيه)','num'],['past_due','متأخر (جنيه)','num'],['pre_pay_due','مدفوع مقدّمًا (جنيه)','num'],['paid_month','آخر شهر اتدفع','text'],['paid_amount','آخر مبلغ اتدفع','num'],['due_date','ميعاد الاستحقاق','text'],['early_bill','فاتورة مبكرة (يوم 24)','bool'],['bill_mode','طريقة الدفع: advance مقدّمًا / arrears بعد الشهر','text'],['billing_note','ملاحظة الدفع (طريقة/ميعاد التذكير)','area']]],
  ['المواعيد · Schedule',[['days_a_week','الأيام','text'],['session_time','الساعة','text'],['session_tz','التوقيت (Timezone)','text'],['place','المكان (Online/Offline)','text'],['joining_date','تاريخ الانضمام','date'],['first_session','أول جلسة','date']]],
- ['التواصل · Contact',[['preferred_phone','الموبايل','text'],['preferred_email','الإيميل','text'],['preferred_language','اللغة','text'],['birth_date','تاريخ الميلاد','date'],['location','البلد/المدينة','text'],['residence_mostly','الإقامة','text'],['education_on_joining','التعليم عند الانضمام','text'],['schooling','الدراسة','text']]],
+ ['التواصل · Contact',[['trainee','الاسم','text'],['preferred_phone','الموبايل','text'],['preferred_email','الإيميل','text'],['preferred_language','اللغة','text'],['birth_date','تاريخ الميلاد','date'],['location','البلد/المدينة','text'],['residence_mostly','الإقامة','text'],['education_on_joining','التعليم عند الانضمام','text'],['schooling','الدراسة','text']]],
  ['التقييم · Assessment',[['status_as_of_today','الحالة النهاردة','area'],['current_plan','الخطة الحالية','area'],['specification','التخصص','area'],['personal_skills_strength_points','نقاط القوة (شخصية)','area'],['personal_skills_weakness_points','نقاط الضعف (شخصية)','area'],['linguistic_strengths','نقاط القوة (لغوية)','area'],['linguistic_lacking','النقص اللغوي','area'],['consistency_issues','مشاكل الانتظام','area'],['protocols','Protocols','area'],['level_note','ملاحظة المستوى','area'],['first_thabit_scoring','أول تقييم ثابت','text'],['first_approved_english_test','أول اختبار إنجليزي','text'],['first_psychological_approved_test','أول اختبار نفسي','text']]]];
 const pfInp=(r,f)=>{const [k,l,t]=f,v=r[k],e=v==null?'':v;
   const lab='<label class="hint" style="display:block;margin:10px 0 3px">'+esc(l)+'</label>';
@@ -1219,7 +1219,7 @@ const pfInp=(r,f)=>{const [k,l,t]=f,v=r[k],e=v==null?'':v;
   return lab+'<input class="in" dir="auto" data-pf="'+k+'" type="'+(t==='num'?'number':t==='date'?'date':'text')+'"'+(t==='num'?' step="any"':'')+' value="'+esc(e)+'">'};
 function pfInit(){PF.i=cur;PF.msg='';PF.dn=null;{const sp=ST[cur]&&ST[cur][2].spec||{};PF.fl=JSON.parse(JSON.stringify(sp.flow||[]));PF.flStart=sp.flow_start||null}pfPaint();pfDnLoad()}
 function pfPaint(){
-  const e=$('pf_ui');if(!e||page!=='prof'||PF.i==null||!ST[PF.i])return;const s=ST[PF.i],r=s[2];
+  const e=$('pf_ui');if(!e||(page!=='prof'&&!(page==='dash'&&DB.view==='profile'))||PF.i==null||!ST[PF.i])return;const s=ST[PF.i],r=s[2];
   const disc=Array.isArray(r.discounts)&&r.discounts.length?r.discounts.map(d=>esc(d.month)+': −'+esc(d.amount)+' ('+esc(d.type)+')').join(' · '):'—';
   e.innerHTML='<div class="wrap"><div class="card" style="text-align:center"><b dir="auto" style="font-size:17px">'+esc(s[0])+'</b><div class="hint">'+esc(GROUPS[s[1]]?GROUPS[s[1]][1]:'')+'</div><button class="btn ghost" data-pfview="1" style="margin-top:8px">👁 View · شوفه زي ما هو شايف</button></div>'
    +PFG.map(g=>'<div class="card"><h4>'+g[0]+'</h4>'+g[1].map(f=>pfInp(r,f)).join('')+(g[0].startsWith('الدفع')?'<small class="hint">الخصومات: '+disc+'</small>':'')+'</div>').join('')
@@ -1821,7 +1821,7 @@ function dashRow(s,i){
   let h='<button class="st" data-di="'+i+'"><span class="av">'+esc(s[0].trim().charAt(0).toUpperCase())+'</span><span dir="auto">'+esc(s[0])+'</span>'+dwBadge(s[2])+'<i class="td" style="background:'+FL[s[3]||'all'][1]+'"></i></button>';
   if(DB.open===i)h+='<div class="card" style="margin:4px 0 10px;padding:10px">'+attSeg(i)+dwLoginBox(i)
     +(DB.msg&&DB.open===i?'<p class="hint" role="status" style="margin:10px 0 0;font-weight:700">'+esc(DB.msg)+(DB.link&&!DB.busy?' <a href="'+esc(DB.link)+'" target="_blank" rel="noopener" style="color:#60a5fa;font-weight:800">افتح صفحة المتدرب ↗</a>':'')+'</p>':'')
-    +'<div class="row" style="margin-top:10px"><button class="btn ghost" data-dact="prof" data-i="'+i+'">Profile</button><button class="btn ghost" data-dact="view" data-i="'+i+'">View page</button><button class="btn ghost" data-dact="del" data-i="'+i+'" style="color:#ef4444">Delete account</button></div></div>';
+    +'<div class="row" style="margin-top:10px"><button class="btn ghost" data-dact="prof" data-i="'+i+'">Profile</button><button class="btn ghost" data-dact="cal" data-i="'+i+'">Timeline</button><button class="btn ghost" data-dact="stu" data-i="'+i+'">المنهج</button><button class="btn ghost" data-dact="lib" data-i="'+i+'">الوسائط</button><button class="btn ghost" data-dact="view" data-i="'+i+'">View page</button><button class="btn ghost" data-dact="del" data-i="'+i+'" style="color:#ef4444">Delete account</button></div></div>';
   return h;
 }
 function dashList(){
@@ -1929,14 +1929,14 @@ async function accSet(i,kind,v){
   DB.busy=false}
 function dashProfile(i){
   const s=ST[i],r=s[2],ks=Object.keys(r).filter(k=>!['id','trainee','level','level_note','skills','rank','rank_title','path'].includes(k));
-  return '<div class="wrap"><div class="card" id="acc_head" style="text-align:center'+(accKey(i)!=='active'?';opacity:.6':'')+'"><span class="av" style="margin:0 auto 8px;width:56px;height:56px;font-size:22px">'+esc(s[0].trim().charAt(0).toUpperCase())+'</span><b dir="auto" style="font-size:17px">'+esc(s[0])+'</b><div class="hint" id="acc_hint">'+esc(GROUPS[s[1]]?GROUPS[s[1]][1]:'')+'</div></div>'
+  return '<div id="pf_ui"></div><div class="wrap"><div class="card" id="acc_head" style="text-align:center'+(accKey(i)!=='active'?';opacity:.6':'')+'"><span class="av" style="margin:0 auto 8px;width:56px;height:56px;font-size:22px">'+esc(s[0].trim().charAt(0).toUpperCase())+'</span><b dir="auto" style="font-size:17px">'+esc(s[0])+'</b><div class="hint" id="acc_hint">'+esc(GROUPS[s[1]]?GROUPS[s[1]][1]:'')+'</div></div>'
     +accCard(i)
     +'<div class="card"><h4>المنهج · Curriculum</h4><p class="hint" id="path_lbl" dir="auto">'+esc(pathLbl(r))+'</p><button type="button" class="btn ac" data-lspath="'+i+'">المنهج</button></div>'+lsCard(i)
-    +'<div id="st_one">'+stOne(r.id)+'</div>'+dpForm(i)+'</div>';
+    +'<div id="st_one">'+stOne(r.id)+'</div></div>';
 }
 function dashPaint(){
   if(page!=='dash')return;
-  if(DB.view==='profile'){$('lt').textContent='Profile · '+ST[DB.prof][0];$('lbody').innerHTML=dashProfile(DB.prof)}
+  if(DB.view==='profile'){$('lt').textContent='Profile · '+ST[DB.prof][0];$('lbody').innerHTML=dashProfile(DB.prof);cur=DB.prof;pfInit()}
   else{$('lt').textContent='Dashboard';if(DB.tab==='stu'&&$('dlist'))$('dlist').innerHTML=dashList();else{$('lbody').innerHTML=dashView();statPaint()}}
   const m=$('dmsg');if(m){m.textContent=DB.msg||'';if(false){const a=document.createElement('a');a.href=DB.link;a.target='_blank';a.rel='noopener';a.textContent=' افتح صفحة المتدرب ↗';a.style.cssText='color:#60a5fa;font-weight:700';m.appendChild(a)}}
 }
@@ -1969,6 +1969,8 @@ async function dashDel(i){
 function dashAct(a,i){
   if(a==='prof'){DB.view='profile';DB.prof=i;dashPaint();$('lbody').scrollTop=0}
   else if(a==='view')dashOpen(i);else if(a==='del')dashDel(i);
+  else if(a==='cal'||a==='lib'){cur=i;page=null;openPage(a)}
+  else if(a==='stu'){if(!window.ThabitAdmin)return alert('ملف js/thabit-admin.js مش متحمّل.');ThabitAdmin.openStudent(ST[i][2].id)}
 }
 
 $('sbtn').onclick=()=>side(!$('side').classList.contains('on'));
@@ -2008,6 +2010,7 @@ $('lbody').onclick=e=>{
   if(page==='ann'){annClick(e);return}
   if(page==='lib'){lbClick(e);return}
   if(page==='prof'){pfClick(e);return}
+  if(page==='dash'&&DB.view==='profile'&&e.target.closest('#pf_ui')){pfClick(e);return}
   if(page==='prot'){ptClick(e);return}
   if(page==='phr'){phClick(e);return}
   if(page==='tt'){ttClick(e);return}
