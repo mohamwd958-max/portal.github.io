@@ -1548,6 +1548,53 @@ function acClick(e){
   if(t('[data-achx]')&&old&&confirm('تمسح «'+old.name+'» من كاليندر كل الطلاب؟'))acWrite(()=>write('holidays?day=eq.'+d,'DELETE'));
 }
 
+
+/* ===== session reminder: at the trainee's session time a small card asks to start (punch in) or mark him absent. Never auto-closes, never records attendance by itself ===== */
+const SW={busy:0,later:{},list:[]};
+function swMin(t){const m=/(\d{1,2}):(\d{2})\s*([AP]M)?/i.exec(String(t||''));if(!m)return null;let h=+m[1];const ap=(m[3]||'').toUpperCase();if(ap==='PM'&&h<12)h+=12;if(ap==='AM'&&h===12)h=0;return h*60+ +m[2]}
+const swNow=()=>new Date(new Date().toLocaleString('en-US',{timeZone:'Africa/Cairo'}));
+async function swTick(){
+  if(SW.busy||!ST.length||!sess.get())return;SW.busy=1;
+  try{
+    const c=swNow(),day=cairoDate(),nm=c.getHours()*60+c.getMinutes(),wd=['sun','mon','tue','wed','thu','fri','sat'][c.getDay()];
+    const cand=ST.map((x,i)=>[x,i]).filter(([x])=>{const r=x[2];if(!/^active$/i.test(String(r.status_as_of_today||'').trim()))return false;const t=swMin(r.session_time);if(t==null||nm<t)return false;return r.first_session===day||String(r.days_a_week||'').toLowerCase().includes(wd)});
+    if(!cand.length){SW.list=[];swPaint();return}
+    const [sup,abs]=await Promise.all([getJ('daily_supply?select=trainee_id,start_time&supply_date=eq.'+day),getJ('trainee_absences?select=trainee_id&day=eq.'+day)]);
+    const done=new Set((Array.isArray(sup)?sup:[]).filter(x=>x.start_time).map(x=>x.trainee_id)),no=new Set((Array.isArray(abs)?abs:[]).map(x=>x.trainee_id));
+    const out=[];
+    for(const [x,i] of cand){const id=x[2].id;if(done.has(id)||no.has(id))continue;
+      const r=await getJ('daily_supply?select=session_number&trainee_id=eq.'+id+'&order=session_number.desc.nullslast&limit=1');
+      out.push({i,n:((Array.isArray(r)&&r[0]&&+r[0].session_number)||0)+1,over:nm-swMin(x[2].session_time)})}
+    SW.list=out;swPaint();
+  }catch(e){}
+  SW.busy=0;
+}
+function swPaint(){
+  let b=document.getElementById('swbox');
+  const L=SW.list.filter(x=>!SW.later[x.i]||Date.now()>SW.later[x.i]);
+  if(!L.length){if(b)b.remove();return}
+  if(!b){b=document.createElement('div');b.id='swbox';b.style.cssText='position:fixed;z-index:200;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(420px,94vw);display:flex;flex-direction:column;gap:8px';document.body.appendChild(b)}
+  b.innerHTML=L.map(x=>'<div class="card" style="margin:0;border-color:var(--ac);box-shadow:0 10px 36px rgba(0,0,0,.35)" dir="rtl"><b dir="auto">⏰ جلسة '+esc(ST[x.i][0])+' · Session #'+x.n+'</b><div class="hint" style="margin:4px 0 8px">ميعادها '+esc(ST[x.i][2].session_time||'')+(x.over>=60?' · عدّت الساعة (لسه مفتوحة ومش متسجّل حضور)':x.over>0?' · بدأ من '+x.over+' دقيقة':'')+'</div>'
+    +'<div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn ac" data-swgo="'+x.i+'" data-n="'+x.n+'">ابدأ الجلسة</button><button class="btn ghost" data-swno="'+x.i+'">مش هيحضر النهارده</button><button class="btn ghost" data-swno2="'+x.i+'">ولا بكرة</button><button class="btn ghost" data-swlater="'+x.i+'">بعدين</button></div></div>').join('')
+}
+document.addEventListener('click',async e=>{
+  const t=q=>e.target.closest&&e.target.closest(q);let b;
+  if(b=t('[data-swlater]')){SW.later[+b.dataset.swlater]=Date.now()+5*60000;swPaint();return}
+  if(b=t('[data-swgo]')){const i=+b.dataset.swgo,n=+b.dataset.n,r=ST[i][2],day=cairoDate();
+    dashOpen(i);SW.later[i]=Date.now()+3600e3;swPaint();
+    try{const c=swNow(),hms=pad(c.getHours())+':'+pad(c.getMinutes())+':'+pad(c.getSeconds()),ex=await getJ('daily_supply?select=id,start_time&trainee_id=eq.'+r.id+'&supply_date=eq.'+day+'&limit=1');
+      if(Array.isArray(ex)&&ex[0]){if(!ex[0].start_time)await write('daily_supply?id=eq.'+ex[0].id,'PATCH',{start_time:hms})}
+      else await write('daily_supply','POST',{trainee_id:r.id,supply_date:day,session_number:n,session_title:'Session '+n,sub_title:n===1?'First session':null,start_time:hms,session_type:'mono'})}
+    catch(x){alert('اتفتحت صفحة الطالب بس مقدرتش أسجّل الحضور (Punch in): '+x.message)}
+    SW.list=SW.list.filter(x=>x.i!==i);swPaint();return}
+  if(b=t('[data-swno]')||t('[data-swno2]')){const two=!!t('[data-swno2]'),i=+(b.dataset.swno||b.dataset.swno2),r=ST[i][2],day=cairoDate();
+    try{await write('trainee_absences','POST',{trainee_id:r.id,day});
+      if(two){const nx=new Date(new Date(day+'T12:00:00Z').getTime()+864e5).toISOString().slice(0,10);await rpcA('admin_cal_mark',{p_tid:r.id,p_days:[nx],p_mark:'absent'})}
+      SW.list=SW.list.filter(x=>x.i!==i);swPaint()}catch(x){alert('ما اتحفظش: '+x.message)}}
+});
+setInterval(()=>{if(!document.hidden)swTick()},45000);
+setTimeout(swTick,4000);
+
 /* drag across days to select many at once */
 (function(){
   const dayAt=(x,y)=>{const el=document.elementFromPoint(x,y),b=el&&el.closest&&el.closest('[data-acd]');return b?b.dataset.acd:null};
