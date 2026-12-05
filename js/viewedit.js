@@ -159,7 +159,7 @@
   }
   function guideEditor() {
     var d = document.createElement('div');
-    d.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.6);overflow:auto;padding:14px;direction:rtl;font-family:Cairo,Inter,sans-serif';
+    d.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.6);overflow:auto;padding:14px 14px calc(var(--thVEh,0px) + 20px);direction:rtl;font-family:Cairo,Inter,sans-serif';
     function paint() {
       d.innerHTML = '<div style="background:#fff;color:#111;border-radius:16px;padding:14px;max-width:460px;margin:0 auto"><b>🖱 الإرشاد · ' + REC.steps.length + ' خطوة</b><p style="font-size:12px;margin:6px 0">اكتب رسالة صغيرة لكل خطوة (بتظهر جنب العنصر عند الطالب). الخطوة من غير رسالة بتتعرض بالإشارة بس.</p>'
         + REC.steps.map(function (st, i) { return '<div style="border:1px solid #e5e7eb;border-radius:12px;padding:8px;margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><span>' + (i + 1) + '. ' + (st.kind === 'long' ? 'ضغطة مطولة' : 'ضغطة') + ' على: <b>' + esc(st.text || '(عنصر)') + '</b></span><a href="#" data-del="' + i + '" style="color:#dc2626">✕</a></div><input data-m="' + i + '" dir="auto" placeholder="رسالة الخطوة دي (أو سجّل صوت)" value="' + esc(st.msg) + '" style="width:100%;box-sizing:border-box;margin-top:6px;padding:8px;border:1px solid #ccc;border-radius:10px;font:inherit">' + micHtml('s' + i, st) + '</div>'; }).join('')
@@ -198,21 +198,22 @@
     return page ? 'راجع حتة «' + page + '» عندك لو سمحت.' : 'من فضلك راجع حسابك.';
   }
   function askText(txt) {
-    if (txt) VE.log.push(txt.replace(/^[^:]*:\s*/, '').replace(/\.$/, ''));
+    if (txt) logAdd(txt.replace(/^[^:]*:\s*/, '').replace(/\.$/, ''));
     var d = document.createElement('div');
     d.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl;font-family:Cairo,Inter,sans-serif';
-    d.innerHTML = '<div style="background:#fff;color:#111;border-radius:16px;padding:16px;max-width:420px;width:100%"><b>🔔 ابعت إشعار للطالب</b><textarea dir="auto" style="width:100%;box-sizing:border-box;min-height:90px;margin:10px 0 6px;padding:8px;border:1px solid #ccc;border-radius:10px;font:inherit"></textarea><div data-mw></div><div data-log style="font-size:11px;opacity:.75;margin:4px 0 8px;line-height:1.7"></div><div style="display:flex;gap:8px"><button data-s style="flex:1;padding:10px;border:0;border-radius:10px;background:#0f766e;color:#fff;font:700 14px inherit">ابعت</button><button data-n style="flex:1;padding:10px;border:0;border-radius:10px;background:#e5e7eb;font:700 14px inherit">من غير إشعار</button></div><p data-m style="font-size:12px;margin:6px 0 0"></p></div>';
+    d.innerHTML = '<div style="background:#fff;color:#111;border-radius:16px;padding:16px;max-width:420px;width:100%;max-height:calc(100vh - var(--thVEh,0px) - 30px);overflow:auto"><b>🔔 ابعت إشعار للطالب' + (VE.log.length > 1 ? ' · ' + VE.log.length + ' حاجة هتتبعت مع بعض' : '') + '</b><textarea dir="auto" style="width:100%;box-sizing:border-box;min-height:90px;margin:10px 0 6px;padding:8px;border:1px solid #ccc;border-radius:10px;font:inherit"></textarea><div data-mw></div><div data-log style="font-size:11px;opacity:.75;margin:4px 0 8px;line-height:1.7"></div><div style="display:flex;gap:8px"><button data-s style="flex:1;padding:10px;border:0;border-radius:10px;background:#0f766e;color:#fff;font:700 14px inherit">📤 ابعتها دلوقتي</button><button data-n style="flex:1;padding:10px;border:0;border-radius:10px;background:#fde68a;font:700 14px inherit">⏳ استنى، هضيف كمان</button></div><div style="text-align:center;margin-top:6px"><a href="#" data-drop style="font-size:12px;color:#dc2626">تجاهل (ماتبعتش حاجة)</a></div><p data-m style="font-size:12px;margin:6px 0 0"></p></div>';
     var ta = d.querySelector('textarea'); ta.value = autoText(); var mv = {};
     function paintMic() { var w = d.querySelector('[data-mw]'); w.innerHTML = micHtml('n', mv); micWire(w, function () { return mv; }, paintMic); }
     paintMic();
     host().appendChild(d);
     guideLog().then(function (h) { var l = d.querySelector('[data-log]'); if (l) l.innerHTML = '<b>آخر نشاط الإرشاد:</b><br>' + h; });
-    d.querySelector('[data-n]').onclick = function () { d.remove(); };
+    d.querySelector('[data-n]').onclick = function () { pendSave(true); d.remove(); pToast && pToast(VE.log.length ? 'اتأجّل · في ' + VE.log.length + ' حاجة مستنية، هتتبعت مع بعض' : 'تمام'); };
+    d.querySelector('[data-drop]').onclick = function (e) { e.preventDefault(); if (!VE.log.length || confirm('تمسح ' + VE.log.length + ' حاجة معلّقة من غير ما تبعتها؟')) { logClear(); d.remove(); } };
     d.querySelector('[data-s]').onclick = async function () {
       var t = ta.value.trim(), m = d.querySelector('[data-m]');
       if (!t && !mv.blob) { d.remove(); return; }
       m.textContent = 'جاري الإرسال…';
-      try { var vu = mv.blob ? await vUpload(mv.blob, 'n') : null; await api('notifications', 'POST', [{ trainee_id: ID, kind: 'message', title: 'رسالة من مدرّبك', body: t, meta: { category: 'general', persist: 'ack', voice: vu } }]); VE.log.length = 0; d.remove(); }
+      try { var vu = mv.blob ? await vUpload(mv.blob, 'n') : null; await api('notifications', 'POST', [{ trainee_id: ID, kind: 'message', title: 'رسالة من مدرّبك', body: t, meta: { category: 'general', persist: 'ack', voice: vu } }]); logClear(); d.remove(); }
       catch (e) { m.textContent = '❌ ' + e.message; }
     };
   }
@@ -248,7 +249,12 @@
       ov.querySelector('[data-save]').onclick = save;
     } catch (e) { ov.querySelector('[data-msg]').textContent = '❌ ' + e.message; }
   }
-  var VE = window.__VE = { on: false, id: ID, dirtyFns: [], log: [], rpc: async function (fn, args) {
+  var PEND_K = 'thVEpend:' + ID;
+  function pendLoad() { try { var o = JSON.parse(localStorage.getItem(PEND_K) || 'null'); return o && o.items ? o : { items: [] }; } catch (e) { return { items: [] }; } }
+  function pendSave(touch) { try { if (!VE.log.length) { localStorage.removeItem(PEND_K); return; } var o = pendLoad(); localStorage.setItem(PEND_K, JSON.stringify({ id: ID, name: S.getItem('thVWname') || '', items: VE.log, t0: o.t0 || Date.now(), ask: touch ? Date.now() : (o.ask || Date.now()) })); } catch (e) { } }
+  function logAdd(t) { if (t && VE.log.indexOf(t) < 0) { VE.log.push(t); pendSave(true); } }
+  function logClear() { VE.log.length = 0; pendSave(); }
+  var VE = window.__VE = { on: false, id: ID, dirtyFns: [], log: pendLoad().items, rpc: async function (fn, args) {
     var r = await RF(SB + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok(), 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
     var t = await r.text(), j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { }
     if (!r.ok) throw new Error((j && (j.message || j.hint)) || ('خطأ ' + r.status)); return j;
@@ -266,7 +272,7 @@
   async function compassEditor() {
     if (document.getElementById('thVEcp')) return;
     var o = document.createElement('div'); o.id = 'thVEcp';
-    o.style.cssText = 'position:fixed;inset:0;z-index:2147483640;background:#0b1220;color:#e5e7eb;overflow:auto;direction:rtl;font-family:Cairo,Inter,sans-serif;padding:14px 14px 96px';
+    o.style.cssText = 'position:fixed;inset:0;z-index:2147483640;background:#0b1220;color:#e5e7eb;overflow:auto;direction:rtl;font-family:Cairo,Inter,sans-serif;padding:14px 14px calc(var(--thVEh,0px) + 96px)';
     o.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="font-size:17px">🧭 Compass · ' + esc(S.getItem('thVWname') || '') + '</b><button data-x style="background:#374151;color:#fff;border:0;border-radius:999px;width:34px;height:34px;font-size:16px">✕</button></div><p data-msg style="font-size:13px">جاري التحميل…</p><div data-body></div>';
     host().appendChild(o);
     var dirty = false, msg = o.querySelector('[data-msg]');
@@ -431,6 +437,7 @@
   }
   VE.dandanaTools = function (ov, reload) {
     var c = ov.querySelector('.c'); if (!c) return;
+    ov.style.paddingBottom = 'calc(var(--thVEh,0px) + 14px)'; c.style.maxHeight = 'calc(100vh - var(--thVEh,0px) - 40px)';
     var item = {}, w = document.createElement('div'), cairoToday = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
     w.style.cssText = 'background:rgba(245,158,11,.12);border:1px dashed #f59e0b;border-radius:14px;padding:10px;margin:8px 0;font:600 13px Cairo,Inter,sans-serif';
     function paint() {
@@ -445,7 +452,7 @@
         try {
           var au = item.blob ? await uploadAudio(item.blob, 'dandana') : null;
           await api('dandana_items', 'POST', [{ trainee_id: ID, text: en, ar: ar || null, audio_url: au, domain: 'admin', sent_on: cairoToday, next_due: new Date(Date.now() + 2 * 864e5).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) }]);
-          VE.log.push('جملة جديدة في دندنة'); item.blob = null; reload();
+          logAdd('جملة جديدة في دندنة'); item.blob = null; reload();
           setTimeout(function () { askText(''); }, 400);
         } catch (e) { st.textContent = '❌ ' + e.message; }
       };
@@ -471,9 +478,17 @@
     mk('thVEgd', '🖱 Guide', '#7c3aed', guideToggle);
     var pw = document.createElement('div'); pw.id = 'thVEpw'; pw.style.cssText = 'display:flex;direction:ltr;width:100%;border-radius:999px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.35)'; bar.insertBefore(pw, bar.firstChild);
     host().appendChild(bar);
-    var sync = function () { var h = Math.max(0, window.innerHeight - bar.getBoundingClientRect().top); document.documentElement.style.setProperty('--thVEh', h + 'px'); };
+    var pill = document.createElement('button'); pill.id = 'thVEpill'; pill.type = 'button'; pill.textContent = '🛠'; pill.setAttribute('aria-label', 'show tools');
+    pill.style.cssText = 'position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:2147483647;width:44px;height:44px;border-radius:50%;border:0;background:#0f766e;color:#fff;font-size:20px;display:none;box-shadow:0 2px 12px rgba(0,0,0,.5)';
+    var col = document.createElement('button'); col.type = 'button'; col.textContent = '⌄'; col.setAttribute('aria-label', 'hide tools');
+    col.style.cssText = 'position:absolute;top:-20px;right:18px;width:42px;height:22px;border:0;border-radius:12px 12px 0 0;background:rgba(11,18,32,.88);color:#fff;font:800 14px Inter,sans-serif;line-height:18px';
+    bar.appendChild(col); host().appendChild(pill);
+    var setCol = function (v) { bar.style.display = v ? 'none' : 'flex'; pill.style.display = v ? 'block' : 'none'; try { S.setItem('thVEcol', v ? '1' : ''); } catch (e) { } sync(); };
+    col.onclick = function () { setCol(true); }; pill.onclick = function () { setCol(false); };
+    var sync = function () { var h = bar.style.display === 'none' ? 0 : Math.max(0, window.innerHeight - bar.getBoundingClientRect().top); document.documentElement.style.setProperty('--thVEh', h + 'px'); };
     pPaint(); pTick(); setInterval(pTick, 1000); document.addEventListener('visibilitychange', function () { if (document.hidden) { if (P.st === 'run') { P.beat = Date.now(); pSave(); } } else pTick(); }); window.addEventListener('pagehide', function () { if (P.st === 'run') { P.beat = Date.now(); pSave(); } });
     try { var oc = 0; for (var i = 0; i < localStorage.length; i++) { var kk = localStorage.key(i); if (kk && kk.indexOf('thVEpunch:') === 0 && kk !== PK) { var o = JSON.parse(localStorage.getItem(kk) || 'null'); if (o && (o.st === 'run' || o.st === 'pause')) oc++; } } if (oc) setTimeout(function () { pToast('في ' + oc + ' جلسة مفتوحة عند طالب تاني'); }, 800); } catch (e) { }
+    try { if (S.getItem('thVEcol')) setCol(true); } catch (e) { }
     sync(); window.addEventListener('resize', sync); if (window.ResizeObserver) new ResizeObserver(sync).observe(bar);
   }
   voiceCleanup();
