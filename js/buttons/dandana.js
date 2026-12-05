@@ -71,5 +71,5 @@
       open(D, true);
     });
   }
-  setTimeout(auto, 9000);
+  /* no automatic opening: the trainee (or the trainer) opens it from the button */
 })();

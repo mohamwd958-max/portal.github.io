@@ -26,6 +26,9 @@
         c.type = 'button'; c.textContent = A ? '🎵 دندنة · جمل اليوم' : "🎵 Dandana · today's sentences";
         c.style.cssText = 'display:block;width:calc(100% - 24px);margin:10px 12px;padding:12px;border:0;border-radius:14px;background:rgba(52,211,153,.18);color:inherit;font:700 14px Cairo,Inter,sans-serif;cursor:pointer';
         c.onclick = () => { if (window.thDandanaOpen) window.thDandanaOpen(); };
+        c.style.flex = 'none';
+        b.style.display = 'flex'; b.style.flexDirection = 'column';
+        const w = b.querySelector('.vsw'); if (w) { w.style.flex = '1 1 0'; w.style.minHeight = '0'; w.style.height = 'auto'; }
         b.insertBefore(c, b.firstChild);
       } catch (e) { }
     }
