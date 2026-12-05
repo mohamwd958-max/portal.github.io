@@ -339,7 +339,7 @@
   }
 
   /* ---------- ⏱ Punch: session timer. Step 2 = button + timer + 1h alert + auto-pause. Saving the session = Step 3 ---------- */
-  var HOUR = 3600000, GRACE = 600000, PK = 'thVEpunch:' + ID, PL = 'thVEpunchLast:' + ID;
+  var HOUR = 3600000, GRACE = 600000, STALE = 30000, PK = 'thVEpunch:' + ID, PL = 'thVEpunchLast:' + ID;
   var P = { st: 'idle', startAt: 0, acc: 0, since: 0, next: HOUR, alertAt: 0, split: false };
   try { var sv = JSON.parse(localStorage.getItem(PK) || 'null'); if (sv && sv.st) { P = Object.assign(P, sv); P.split = false; } } catch (e) { }
   var pSave = function () { try { localStorage.setItem(PK, JSON.stringify(P)); } catch (e) { } };
@@ -371,8 +371,8 @@
     host().appendChild(d);
   }
   function pIn() { P = { st: 'run', startAt: Date.now(), acc: 0, since: Date.now(), next: HOUR, alertAt: 0, split: false }; pSave(); pPaint(); }
-  function pPause() { P.acc = pEl(); P.st = 'pause'; P.split = false; P.alertAt = 0; pSave(); pPaint(); }
-  function pResume() { P.since = Date.now(); P.st = 'run'; P.split = false; pSave(); pPaint(); }
+  function pPause() { P.note = ''; P.acc = pEl(); P.st = 'pause'; P.split = false; P.alertAt = 0; pSave(); pPaint(); }
+  function pResume() { P.note = ''; P.since = Date.now(); P.st = 'run'; P.split = false; pSave(); pPaint(); }
   function pEnd() {
     var ms = pEl(), rec = { startAt: P.startAt, endAt: Date.now(), ms: ms };
     try { localStorage.setItem(PL, JSON.stringify(rec)); } catch (e) { }
@@ -381,10 +381,20 @@
   }
   function pAuto() { /* nobody answered: pause, and don't count the minutes nobody was there */
     var ms = Math.min(pEl(), P.next); pAlertClose(); P.acc = ms; P.st = 'pause'; P.alertAt = 0; P.split = false; pSave(); pPaint();
-    pToast('التايمر اتوقّف لوحده عند ' + pFmt(ms) + ' (محدّش رد)');
+    P.note = 'في جلسة مفتوحة · التايمر اتوقّف لوحده عند ' + pFmt(ms) + ' (محدّش رد)'; pSave(); pPaint();
   }
+  function pStale(last) { /* page was closed, locked, or left: stop at the last moment we really saw it alive */
+    pAlertClose(); var ms = P.acc + Math.max(0, last - P.since);
+    P.acc = ms; P.st = 'pause'; P.alertAt = 0; P.split = false;
+    P.note = 'في جلسة مفتوحة · اتوقّفت تلقائي عند ' + pFmt(ms) + ' لما الصفحة اتقفلت أو اتساب'; pSave(); pPaint();
+  }
+  var wl = null;
+  function pWake() { try { if (P.st === 'run' && !document.hidden && navigator.wakeLock && !wl) { navigator.wakeLock.request('screen').then(function (l) { wl = l; l.addEventListener('release', function () { wl = null; }); }).catch(function () { }); } else if (P.st !== 'run' && wl) { wl.release(); wl = null; } } catch (e) { } }
   function pTick() {
+    if (document.hidden) return;
     if (P.st === 'run') {
+      var last = P.beat || P.since; if (Date.now() - last > STALE) { pStale(last); return; }
+      P.beat = Date.now(); pSave();
       if (!P.alertAt && pEl() >= P.next) pAlertShow();
       if (P.alertAt) { if (Date.now() - P.alertAt >= GRACE) pAuto(); else pAlertShow(); }
     }
@@ -392,7 +402,7 @@
   }
   function pBtn(id, txt, bg, fn) {
     var b = document.createElement('button'); b.type = 'button'; if (id) b.id = id; b.textContent = txt;
-    b.style.cssText = 'background:' + bg + ';color:#fff;border:0;padding:6px 12px;font:800 12px Cairo,Inter,sans-serif'; b.onclick = fn; return b;
+    b.style.cssText = 'background:' + bg + ';color:#fff;border:0;flex:1;padding:9px 12px;font:800 13px Cairo,Inter,sans-serif;text-align:center'; b.onclick = fn; return b;
   }
   function pPaint() {
     var w = document.getElementById('thVEpw'); if (!w) return;
@@ -404,6 +414,9 @@
       else if (P.st === 'run') { w.appendChild(pBtn('thVEpt', '', '#d97706', pPause)); w.appendChild(pBtn('thVEpe', '⏹ End', '#dc2626', pEnd)); }
       else { w.appendChild(pBtn('thVEpt', '', '#16a34a', pResume)); w.appendChild(pBtn('thVEpe', '⏹ End', '#dc2626', pEnd)); }
     }
+    var n = document.getElementById('thVEnote');
+    if (P.note && P.st !== 'run') { if (!n) { n = document.createElement('div'); n.id = 'thVEnote'; n.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--thVEh,0px) + 10px);z-index:2147483646;background:#111827;color:#fff;border:1px solid #374151;border-radius:12px;padding:9px 14px;font:700 13px Cairo,Inter,sans-serif;direction:rtl;width:calc(100vw - 24px);max-width:420px;box-sizing:border-box;text-align:center;line-height:1.6'; host().appendChild(n); } n.textContent = P.note; } else if (n) n.remove();
+    pWake();
     var t = document.getElementById('thVEpt');
     if (t && P.st === 'run') t.textContent = (split ? '⏸ Pause · ' : '⏱ ') + pFmt(pEl());
     else if (t && P.st === 'pause') t.textContent = '▶ Resume · ' + pFmt(pEl());
@@ -412,17 +425,19 @@
   function btn() {
     if (document.getElementById('thVEbar') || !document.body) return;
     var bar = document.createElement('div'); bar.id = 'thVEbar';
-    bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:2147483647;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 12px);box-sizing:border-box;padding:7px 8px;border-radius:22px;background:rgba(11,18,32,.88);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(148,163,184,.25);box-shadow:0 8px 28px rgba(0,0,0,.5)';
-    var mk = function (id, txt, bg, fn) { var b = document.createElement('button'); b.id = id; b.type = 'button'; b.textContent = txt; b.style.cssText = 'background:' + bg + ';color:#fff;border:0;border-radius:999px;padding:6px 12px;font:800 12px Cairo,Inter,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.35)'; b.onclick = fn; bar.appendChild(b); };
+    bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:2147483647;display:flex;flex-direction:column;gap:6px;width:calc(100vw - 12px);max-width:440px;box-sizing:border-box;padding:7px;border-radius:22px;background:rgba(11,18,32,.88);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(148,163,184,.25);box-shadow:0 8px 28px rgba(0,0,0,.5)';
+    var row = document.createElement('div'); row.style.cssText = 'display:flex;gap:5px;flex-wrap:nowrap;width:100%'; bar.appendChild(row);
+    var mk = function (id, txt, bg, fn) { var b = document.createElement('button'); b.id = id; b.type = 'button'; b.textContent = txt; b.style.cssText = 'background:' + bg + ';color:#fff;border:0;border-radius:999px;flex:1 1 0;min-width:0;padding:7px 2px;font:800 11px Cairo,Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 10px rgba(0,0,0,.35)'; b.onclick = fn; row.appendChild(b); };
     mk('thVEbtn', '👤 Profile', '#0f766e', open);
     mk('thVEtog', '🔧 تعديل', '#374151', toggle);
     mk('thVEnot', '🔔 إشعار', '#2563eb', function () { askText(''); });
     mk('thVEcpb', '🧭 Compass', '#b45309', compassEditor);
     mk('thVEgd', '🖱 Guide', '#7c3aed', guideToggle);
-    var pw = document.createElement('div'); pw.id = 'thVEpw'; pw.style.cssText = 'display:flex;direction:ltr;border-radius:999px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.35)'; bar.insertBefore(pw, bar.firstChild);
+    var pw = document.createElement('div'); pw.id = 'thVEpw'; pw.style.cssText = 'display:flex;direction:ltr;width:100%;border-radius:999px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.35)'; bar.insertBefore(pw, bar.firstChild);
     host().appendChild(bar);
     var sync = function () { var h = Math.max(0, window.innerHeight - bar.getBoundingClientRect().top); document.documentElement.style.setProperty('--thVEh', h + 'px'); };
-    pPaint(); pTick(); setInterval(pTick, 1000); document.addEventListener('visibilitychange', pTick);
+    pPaint(); pTick(); setInterval(pTick, 1000); document.addEventListener('visibilitychange', function () { if (document.hidden) { if (P.st === 'run') { P.beat = Date.now(); pSave(); } } else pTick(); }); window.addEventListener('pagehide', function () { if (P.st === 'run') { P.beat = Date.now(); pSave(); } });
+    try { var oc = 0; for (var i = 0; i < localStorage.length; i++) { var kk = localStorage.key(i); if (kk && kk.indexOf('thVEpunch:') === 0 && kk !== PK) { var o = JSON.parse(localStorage.getItem(kk) || 'null'); if (o && (o.st === 'run' || o.st === 'pause')) oc++; } } if (oc) setTimeout(function () { pToast('في ' + oc + ' جلسة مفتوحة عند طالب تاني'); }, 800); } catch (e) { }
     sync(); window.addEventListener('resize', sync); if (window.ResizeObserver) new ResizeObserver(sync).observe(bar);
   }
   voiceCleanup();
