@@ -422,6 +422,42 @@
     else if (t && P.st === 'pause') t.textContent = '▶ Resume · ' + pFmt(pEl());
   }
 
+  /* ---------- 🎵 Dandana: admin adds whole sentences (Arabic + English, optional voice) in the student's own popup ---------- */
+  async function uploadAudio(blob, folder) {
+    var ext = /mp4/.test(blob.type) ? 'm4a' : 'webm', path = folder + '/' + ID + '/' + Date.now() + '.' + ext;
+    var r = await RF(SB + '/storage/v1/object/audio-files/' + path, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok(), 'Content-Type': (blob.type || 'audio/webm').split(';')[0], 'x-upsert': 'true' }, body: blob });
+    if (!r.ok) { var j = null; try { j = await r.json(); } catch (e) { } throw new Error((j && (j.message || j.error)) || ('رفع الصوت فشل ' + r.status)); }
+    return SB + '/storage/v1/object/public/audio-files/' + path;
+  }
+  VE.dandanaTools = function (ov, reload) {
+    var c = ov.querySelector('.c'); if (!c) return;
+    var item = {}, w = document.createElement('div'), cairoToday = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+    w.style.cssText = 'background:rgba(245,158,11,.12);border:1px dashed #f59e0b;border-radius:14px;padding:10px;margin:8px 0;font:600 13px Cairo,Inter,sans-serif';
+    function paint() {
+      var keep = { en: (w.querySelector('[data-en]') || {}).value || '', ar: (w.querySelector('[data-ar]') || {}).value || '' };
+      w.innerHTML = '<b>➕ جملة جديدة لدندنة</b><div style="display:flex;gap:8px;margin:8px 0;direction:ltr"><textarea data-en dir="ltr" placeholder="English" style="flex:1;min-height:70px;background:#0b1220;color:#fff;border:1px solid #374151;border-radius:10px;padding:8px;font:inherit"></textarea><textarea data-ar dir="rtl" placeholder="عربي" style="flex:1;min-height:70px;background:#0b1220;color:#fff;border:1px solid #374151;border-radius:10px;padding:8px;font:inherit"></textarea></div>' + micHtml('d', item) + '<div style="margin-top:8px"><button data-add style="background:#f59e0b;color:#111;border:0;border-radius:10px;padding:8px 16px;font:800 13px inherit">إضافة وإرسال للطالب</button> <span data-st></span></div>';
+      w.querySelector('[data-en]').value = keep.en; w.querySelector('[data-ar]').value = keep.ar;
+      micWire(w, function () { return item; }, paint);
+      w.querySelector('[data-add]').onclick = async function () {
+        var en = w.querySelector('[data-en]').value.trim(), ar = w.querySelector('[data-ar]').value.trim(), st = w.querySelector('[data-st]');
+        if (!en && !ar) { st.textContent = 'اكتب الجملة الأول.'; return; }
+        st.textContent = 'جاري الإضافة…';
+        try {
+          var au = item.blob ? await uploadAudio(item.blob, 'dandana') : null;
+          await api('dandana_items', 'POST', [{ trainee_id: ID, text: en, ar: ar || null, audio_url: au, domain: 'admin', sent_on: cairoToday, next_due: new Date(Date.now() + 2 * 864e5).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) }]);
+          VE.log.push('جملة جديدة في دندنة'); item.blob = null; reload();
+          setTimeout(function () { askText(''); }, 400);
+        } catch (e) { st.textContent = '❌ ' + e.message; }
+      };
+    }
+    paint(); c.insertBefore(w, c.querySelector('h3').nextSibling);
+    c.querySelectorAll('.s[data-id]').forEach(function (card) {
+      var id = card.dataset.id, x = document.createElement('button'); x.textContent = '🗑 مسح'; x.style.cssText = 'margin-top:6px;background:#7f1d1d!important;color:#fff';
+      x.onclick = async function () { if (!confirm('تمسح الجملة دي من عند الطالب؟')) return; try { await api('dandana_items?id=eq.' + id, 'DELETE'); reload(); } catch (e) { alert(e.message); } };
+      card.appendChild(x);
+    });
+  };
+
   function btn() {
     if (document.getElementById('thVEbar') || !document.body) return;
     var bar = document.createElement('div'); bar.id = 'thVEbar';
