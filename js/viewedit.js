@@ -31,6 +31,8 @@
       h = document.createElement('div'); h.id = 'thVEhost'; document.body.appendChild(h);
       var st = document.createElement('style'); st.textContent = 'html body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f)>#thVEhost{display:block!important;visibility:visible!important}';
       document.head.appendChild(st);
+      var sp = document.createElement('style'); sp.textContent = '#thVEhost button{white-space:normal;line-height:1.35;overflow-wrap:anywhere}#thVEhost button:not([id]){min-height:40px}#thVEhost [style*="position:fixed"]>div>*+*{margin-top:10px}#thVEhost textarea,#thVEhost input:not([type=checkbox]){margin-top:6px;margin-bottom:6px}';
+      document.head.appendChild(sp);
     }
     return h;
   }

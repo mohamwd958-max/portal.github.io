@@ -155,6 +155,24 @@ html body #layer.mg{z-index:60;inset:0 0 var(--bh) 0;padding-top:env(safe-area-i
 #side{z-index:2147483000!important}#sub{z-index:2147483001!important}
 body:has(#login.on) #side{display:none}
 </style>
+<style id="spacing-system">
+/* spacing system: roomy vertical rhythm, buttons always hold their words */
+.btn{height:auto!important;min-height:44px;padding:10px 20px;white-space:normal;line-height:1.35;text-align:center;overflow-wrap:anywhere;max-width:100%}
+.card{padding:16px;margin-bottom:16px}
+.card>*+*{margin-top:12px}
+.card>h4+*{margin-top:0}
+.row{gap:12px 10px}
+.g2{row-gap:16px}
+.in{min-height:44px}
+.hint{line-height:1.55}
+.chips{gap:8px}
+#lbody>*+*{margin-top:4px}
+#lbody label.hint{display:block;margin:12px 0 6px}
+.fit{height:auto!important;white-space:normal!important;line-height:1.35!important;padding-top:8px!important;padding-bottom:8px!important;overflow-wrap:anywhere}
+#lbody :has(.fsv){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;will-change:auto!important}
+#swchip{margin-bottom:12px}
+#swrun{gap:12px!important}
+</style>
 </head>
 <body>
 <div id="login" class="on"><div class="card lg"><h2 style="margin:0 0 4px">THABIT Admin</h2><p style="margin:0 0 14px;color:var(--ink2)">Sign in with the admin account</p>
@@ -1555,10 +1573,11 @@ const FSV_CSS='.fsv{position:fixed!important;right:14px;left:auto!important;bott
 (function(){const st=document.createElement('style');st.textContent=FSV_CSS;document.head.appendChild(st);let q=0;
  const run=()=>{q=0;const lb=document.getElementById('lbody');if(!lb)return;
   lb.querySelectorAll('.fsv').forEach(b=>{b.classList.remove('fsv');b.style.removeProperty('--fi')});
+  [...document.querySelectorAll('#lbody button,#sub button,#swbox button,#swrun button,#swrv button,#swck button')].slice(0,500).forEach(b=>{if(b.classList.contains('fit')||b.offsetParent===null)return;if(b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1)b.classList.add('fit')});
   const c=[...lb.querySelectorAll('button')].filter(b=>/^\s*(💾\s*)?(احفظ|حفظ|Save)/i.test(b.textContent)&&b.offsetParent!==null&&!b.closest('#swrv,#swck'));
   if(c.length&&c.length<=3){c.forEach((b,k)=>{b.classList.add('fsv');b.style.setProperty('--fi',k)});lb.classList.add('hasfsv')}else lb.classList.remove('hasfsv')};
  const go=()=>{if(!q)q=requestAnimationFrame(run)};
- const lb=document.getElementById('lbody');if(lb)new MutationObserver(go).observe(lb,{childList:true,subtree:true,characterData:true});
+ const lb=document.getElementById('lbody');document.body.addEventListener('transitionend',go,true);if(lb)new MutationObserver(go).observe(lb,{childList:true,subtree:true,characterData:true});
 })();
 
 /* ===== session flow. The live session lives in session_live (never in daily_supply until YOU approve it), so nothing unfinished counts anywhere.
