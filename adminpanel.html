@@ -46,7 +46,7 @@ textarea.in{min-height:96px;resize:vertical}
 .seg{display:flex;gap:4px;padding:4px;border-radius:20px;background:var(--gbg);border:1px solid var(--gbd)}
 .seg button{flex:1;height:34px;border:0;border-radius:16px;background:transparent;color:var(--ink2);font-weight:700;cursor:pointer}
 .seg button.on{background:var(--ink);color:var(--bg)}
-#ls_box .seg button{flex:1 1 45%}#ls_box [data-lsn]{margin:0 0 10px}
+#ls_box .seg button{flex:1 1 45%}#acc_box .seg{flex-wrap:wrap}#acc_box .seg button{flex:1 1 30%}.st.dim{opacity:.55}#ls_box [data-lsn]{margin:0 0 10px}
 .btn{height:44px;padding:0 20px;border-radius:22px;border:1px solid transparent;background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer}
 .btn.ghost{background:var(--gbg);color:var(--ink);border-color:var(--gbd)}
 .btn.ac,.tbtn.done{background:var(--ac);color:var(--onac)}
@@ -360,7 +360,7 @@ let PICK=null,OPEN=[];
 function stuList(sel){
   return '<input class="in" id="q" placeholder="Search · بحث" dir="auto">'+(ST.length?GROUPS.map((g,gi)=>{
     const rows=ST.map((s,i)=>[s,i]).filter(x=>x[0][1]===gi);if(!rows.length)return '';
-    return '<details'+(gi===0||rows.some(x=>x[1]===sel)?' open':'')+'><summary>'+esc(g[1])+' ('+rows.length+')</summary>'+rows.map(x=>'<button class="st'+(x[1]===sel?' on':'')+'" data-s="'+x[1]+'"><span class="av">'+esc(x[0][0].trim().charAt(0).toUpperCase())+'</span><span dir="auto">'+esc(x[0][0])+'</span><i class="td" style="background:'+FL[x[0][3]||'all'][1]+'"></i></button>').join('')+'</details>';
+    return '<details'+(gi===0||rows.some(x=>x[1]===sel)?' open':'')+'><summary>'+esc(g[1])+' ('+rows.length+')</summary>'+rows.map(x=>'<button class="st'+(x[1]===sel?' on':'')+(g[0]!=='active'?' dim':'')+'" data-s="'+x[1]+'"><span class="av">'+esc(x[0][0].trim().charAt(0).toUpperCase())+'</span><span dir="auto">'+esc(x[0][0])+'</span><i class="td" style="background:'+FL[x[0][3]||'all'][1]+'"></i></button>').join('')+'</details>';
   }).join(''):'<p style="color:var(--ink2)">No students loaded.</p>');
 }
 let SUBA=null;
@@ -1592,7 +1592,7 @@ function dashList(){
   return GROUPS.map((g,gi)=>{
     const rows=ST.map((s,i)=>[s,i]).filter(x=>x[0][1]===gi&&(!q||x[0][0].toLowerCase().includes(q)));
     if(!rows.length)return '';
-    return '<div class="tkg">'+esc(g[1])+' ('+rows.length+')</div>'+rows.map(x=>dashRow(x[0],x[1])).join('');
+    return '<div class="tkg">'+esc(g[1])+' ('+rows.length+')</div>'+rows.map(x=>g[0]!=='active'?'<div style="opacity:.55">'+dashRow(x[0],x[1])+'</div>':dashRow(x[0],x[1])).join('');
   }).join('')||'<div class="pcard">مفيش طلاب.</div>';
 }
 /* Rank + Level & Skills: what the student sees in his profile / behind the medal button and the Skills button (hidden there when empty) */
@@ -1602,7 +1602,7 @@ const RNKS=[['trainee','Trainee'],['trainer','Trainer'],['admin','Admin']];
 const SKLS=[['creative','الملَكة الإبداعية · Creative Faculty'],['rasf','القدرة على الرصف · Ability to Arrange'],['tone','التلاعب بالنبرة · Tone Manipulation']];
 function lsCard(i){
   const r=ST[i][2],sk=r.skills&&typeof r.skills==='object'?r.skills:{};
-  return '<div class="card" id="ls_box"><h4>الرتبة · Rank</h4><div class="seg">'+RNKS.map(x=>'<button type="button" data-lsr="'+x[0]+'" class="'+((r.rank||'trainee')===x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'</div>'
+  return '<div class="card" id="ls_box"><h4>اللقب · Title</h4>'
     +'<input class="in" id="ls_rt" dir="auto" maxlength="120" placeholder="لقب تاني تحت الرتبة (اختياري) · مثلاً: من العيلة" value="'+esc(r.rank_title||'')+'" style="margin-top:10px">'
     +'<h4 style="margin-top:14px">ملاحظة المستوى</h4>'
     +'<textarea class="in" id="ls_note" dir="auto" maxlength="1500" placeholder="ملاحظة تظهر للطالب تحت مستواه (اختياري)" style="margin-top:10px">'+esc(r.level_note||'')+'</textarea>'
@@ -1610,6 +1610,9 @@ function lsCard(i){
     +'<div class="row" style="margin-top:12px"><button type="button" class="btn ac" data-lssave="'+i+'">احفظ</button></div><p id="ls_msg" class="hint" role="status"></p></div>'}
 function lsClick(e){
   let b;
+  if(b=e.target.closest('[data-accst]')){accSet(DB.prof,'status',b.dataset.accst);return true}
+  if(b=e.target.closest('[data-acct]')){accSet(DB.prof,'type',b.dataset.acct);return true}
+  if(b=e.target.closest('[data-accrk]')){accSet(DB.prof,'rank',b.dataset.accrk);return true}
   if(b=e.target.closest('[data-dpsave]')){dpSave(+b.dataset.dpsave);return true}
   if(b=e.target.closest('[data-lsr]')){b.parentNode.querySelectorAll('[data-lsr]').forEach(x=>x.classList.toggle('on',x===b));return true}
   if(b=e.target.closest('[data-lsl]')){const on=!b.classList.contains('on');b.parentNode.querySelectorAll('[data-lsl]').forEach(x=>x.classList.remove('on'));b.classList.toggle('on',on);return true}
@@ -1621,15 +1624,14 @@ async function lsSave(i){
   const r=ST[i]&&ST[i][2],box=$('ls_box');if(!r||!box||DB.busy)return;
   const sk={};
   box.querySelectorAll('[data-lss].on').forEach(b=>{sk[b.dataset.lss]=box.querySelector('[data-lsn="'+b.dataset.lss+'"]').value.trim()});
-  const rk=box.querySelector('[data-lsr].on');
-  const row={rank:rk?rk.dataset.lsr:'trainee',rank_title:$('ls_rt').value.trim()||null,level_note:$('ls_note').value.trim()||null,skills:Object.keys(sk).length?sk:null};
+  const row={rank_title:$('ls_rt').value.trim()||null,level_note:$('ls_note').value.trim()||null,skills:Object.keys(sk).length?sk:null};
   DB.busy=true;$('ls_msg').textContent='جاري الحفظ…';
   try{await write('basic_info?id=eq.'+encodeURIComponent(r.id),'PATCH',row);Object.assign(r,row);if($('ls_msg'))$('ls_msg').textContent='اتحفظ ✓'}
   catch(e){if($('ls_msg'))$('ls_msg').textContent='❌ '+e.message}
   DB.busy=false}
 const prow=(k,v)=>'<div style="padding:8px 0;border-bottom:1px solid var(--gbd)"><div class="hint" style="margin:0">'+esc(k.replace(/_/g,' '))+'</div><div dir="auto" style="white-space:pre-wrap;overflow-wrap:anywhere;font-weight:600">'+esc(v==null||v===''?'—':typeof v==='object'?JSON.stringify(v):v)+'</div></div>';
 /* Profile editor (Dashboard > Employees > name > Profile): every basic_info column is editable and saved with PATCH */
-const DP_HIDE=['id','created_at','updated_at','spec','level','level_note','skills','rank','rank_title','path']; /* spec = Profile page chips; level/rank/skills/path = the cards above */
+const DP_HIDE=['id','created_at','updated_at','spec','status_as_of_today','attendance_type','level','level_note','skills','rank','rank_title','path']; /* spec = Profile page chips; level/rank/skills/path = the cards above */
 const dpKnown=()=>{const m={};PFG.forEach(g=>g[1].forEach(f=>{m[f[0]]=f}));return m};
 function dpField(r,k,K){
   const v=r[k],f=K[k];
@@ -1662,10 +1664,36 @@ async function dpSave(i){
     say('اتحفظ ✓ ('+Object.keys(body).length+' حقل)')}
   catch(x){say('❌ '+x.message)}
   DB.busy=false}
+/* ===== Account card (top of a student's Profile): Status, Type, Rank. One tap = saved at once ===== */
+const ACC_ST=[['active','Active · شغّال'],['pending','Pending · منتظر'],['paused','Paused · موقوف'],['past','Past · سابق'],['terminated','Terminated · منتهي']];
+const accKey=i=>{const g=GROUPS[ST[i][1]];return g?g[0]:'active'};
+function accCard(i){
+  const r=ST[i][2],k=accKey(i),raw=String(val(r,'status_as_of_today')||'').trim();
+  const bt=(a,v,t,on)=>'<button type="button" data-'+a+'="'+esc(v)+'" class="'+(on?'on':'')+'">'+t+'</button>';
+  return '<div class="card" id="acc_box"><h4>حالة الحساب · Status</h4><div class="seg">'+ACC_ST.map(x=>bt('accst',x[0],x[1],k===x[0])).join('')+(k.startsWith('x:')?'<button type="button" class="on" disabled>'+esc(raw)+'</button>':'')+'</div>'
+    +'<h4 style="margin-top:14px">النوع · Type</h4><div class="seg">'+bt('acct','full','Full-timer',ST[i][3]==='full')+bt('acct','part','Part-timer',ST[i][3]==='part')+'</div>'
+    +'<h4 style="margin-top:14px">الرتبة · Rank</h4><div class="seg">'+RNKS.map(x=>bt('accrk',x[0],x[1],(r.rank||'trainee')===x[0])).join('')+'</div>'
+    +'<p id="dmsg" class="hint" role="status"></p></div>'}
+async function accSet(i,kind,v){
+  const r=ST[i]&&ST[i][2];if(!r||DB.busy)return;
+  const body=kind==='status'?{status_as_of_today:v}:kind==='type'?{attendance_type:v}:{rank:v};
+  const say=t=>{const m=$('dmsg');if(m)m.textContent=t};
+  DB.busy=true;say('بيتحفظ…');
+  try{
+    await write('basic_info?id=eq.'+encodeURIComponent(r.id),'PATCH',body);Object.assign(r,body);
+    if(kind==='status'){const k=stat(r)[0];let gi=GROUPS.findIndex(g=>g[0]===k);if(gi<0){GROUPS.push([k,String(v)]);gi=GROUPS.length-1}ST[i][1]=gi}
+    if(kind==='type')ST[i][3]=v;
+    renderAcc();
+    const b=$('acc_box');if(b)b.outerHTML=accCard(i);
+    const h=$('acc_hint');if(h)h.textContent=GROUPS[ST[i][1]]?GROUPS[ST[i][1]][1]:'';
+    const hd=$('acc_head');if(hd)hd.style.opacity=accKey(i)!=='active'?'.6':'';
+    say('اتحفظ ✓'+(kind==='status'&&v!=='active'?' · الطالب هيشوف إن الأكاونت مقفول':''));
+  }catch(e){say('❌ '+e.message)}
+  DB.busy=false}
 function dashProfile(i){
   const s=ST[i],r=s[2],ks=Object.keys(r).filter(k=>!['id','trainee','level','level_note','skills','rank','rank_title','path'].includes(k));
-  return '<div class="wrap"><div class="card" style="text-align:center"><span class="av" style="margin:0 auto 8px;width:56px;height:56px;font-size:22px">'+esc(s[0].trim().charAt(0).toUpperCase())+'</span><b dir="auto" style="font-size:17px">'+esc(s[0])+'</b><div class="hint">'+esc(GROUPS[s[1]]?GROUPS[s[1]][1]:'')+'</div></div>'
-    +'<div class="card"><h4>Settings</h4>'+attSeg(i)+'<p id="dmsg" class="hint" role="status"></p></div>'
+  return '<div class="wrap"><div class="card" id="acc_head" style="text-align:center'+(accKey(i)!=='active'?';opacity:.6':'')+'"><span class="av" style="margin:0 auto 8px;width:56px;height:56px;font-size:22px">'+esc(s[0].trim().charAt(0).toUpperCase())+'</span><b dir="auto" style="font-size:17px">'+esc(s[0])+'</b><div class="hint" id="acc_hint">'+esc(GROUPS[s[1]]?GROUPS[s[1]][1]:'')+'</div></div>'
+    +accCard(i)
     +'<div class="card"><h4>المنهج · Curriculum</h4><p class="hint" id="path_lbl" dir="auto">'+esc(pathLbl(r))+'</p><button type="button" class="btn ac" data-lspath="'+i+'">المنهج</button></div>'+lsCard(i)
     +'<div id="st_one">'+stOne(r.id)+'</div>'+dpForm(i)+'</div>';
 }
