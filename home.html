@@ -2163,13 +2163,38 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
     return out.map(function (c) { c.nid = n.id; c.id = n.id + ':' + c.i; c.n = n; return c; });
   }
   function liveCards() {
-    var o = []; nots.forEach(function (n) { if (n.meta && n.meta.persist === 'ack' && !n.read_at && fresh24(n)) cardsOf(n).forEach(function (c) { if (!DONE[c.id]) o.push(c); }); }); return o;
+    var o = []; nots.forEach(function (n) { if (n.meta && n.meta.persist === 'ack' && !n.read_at && fresh24(n)) cardsOf(n).forEach(function (c) { if (!DONE[c.id]) o.push(c); }); });
+    if (REV.length) { var rid = 'rev:' + new Date().toDateString() + ':' + REV.length; if (!DONE[rid]) { var d0 = new Date(); d0.setHours(0, 0, 0, 0); o.unshift({ t: (ar() ? '🔁 مراجعة النهارده: ' + REV.length + ' عنصر' : '🔁 Today\'s revision: ' + REV.length + ' items'), k: null, rev: 1, i: 'r', nid: 'rev', id: rid, n: { id: 'rev', created_at: d0.toISOString(), meta: { persist: 'ack' } } }); } }
+    return o;
+  }
+  var REV = [];
+  var SRC = { dandana: ['جملة', 'Sentence'], qol: ['كلمة/جملة', 'Word'], dictation: ['إملاء', 'Dictation'], tefl: ['قطعة', 'Passage'] };
+  function revOpen() {
+    var W2 = R.getElementById('W'), items = REV.slice(), i = 0, rid = 'rev:' + new Date().toDateString() + ':' + REV.length, au = null;
+    var o = document.createElement('div'); o.id = 'thRev'; o.dir = ar() ? 'rtl' : 'ltr';
+    o.style.cssText = 'position:fixed;inset:0;z-index:520;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Cairo,Inter,sans-serif';
+    function end(fin) { try { if (au) au.pause(); } catch (e) { } o.remove(); if (fin) { DONE[rid] = 1; stSet('thCdDone', JSON.stringify(DONE)); REV = []; toast(ar() ? 'خلّصت مراجعة النهارده 🎉' : 'Revision done 🎉'); } }
+    function paint() {
+      var it = items[i]; if (!it) return end(true);
+      var sc = it.source && SRC[it.source] ? SRC[it.source][ar() ? 0 : 1] : '';
+      o.innerHTML = '<div style="width:min(100%,420px);max-height:86vh;overflow:auto;background:#1b1f2b;color:#ece8df;border-radius:20px;padding:18px;border:1px solid rgba(255,255,255,.15)"><div style="display:flex;justify-content:space-between;font:700 12px Inter;opacity:.7"><span>' + (i + 1) + '/' + items.length + (sc ? ' · ' + sc : '') + '</span><button data-x type="button" style="border:0;background:rgba(255,255,255,.14);color:inherit;border-radius:50%;width:28px;height:28px">✕</button></div><div data-f dir="auto" style="font:700 20px/1.6 Inter,Cairo;text-align:center;margin:22px 0;white-space:pre-wrap;word-break:break-word"></div><div data-b dir="auto" style="display:none;font:600 16px/1.6 Cairo;text-align:center;opacity:.85;margin-bottom:14px"></div><div data-r style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"></div></div>';
+      o.querySelector('[data-f]').textContent = it.title || ''; var bk = o.querySelector('[data-b]'); bk.textContent = it.ar || '';
+      var r = o.querySelector('[data-r]');
+      function b(t, bg, fn) { var x = document.createElement('button'); x.type = 'button'; x.textContent = t; x.style.cssText = 'border:0;border-radius:12px;padding:10px 18px;font:800 14px inherit;background:' + bg + ';color:#111'; x.onclick = fn; r.appendChild(x); }
+      if (it.audio) b('🔊', '#a78bfa', function () { try { if (au) au.pause(); au = new Audio(it.audio); au.play().catch(function () { }); } catch (e) { } });
+      function mark(res) { if (!VWM) rpc('trainee_revision_mark', { p_token: token, p_due: it.due_id, p_result: res }).catch(function () { }); i++; paint(); }
+      if (it.ar) b(ar() ? 'المعنى' : 'Meaning', '#ece8df', function () { bk.style.display = 'block'; });
+      b(ar() ? '✓ فاكرها' : '✓ Got it', '#34d399', function () { mark('ok'); });
+      b(ar() ? '✗ تاني' : '✗ Again', '#f87171', function () { mark('again'); });
+      o.querySelector('[data-x]').onclick = function () { end(false); };
+    }
+    paint(); W2.appendChild(o);
   }
   function leftTxt(n) { var ms = new Date(n.created_at).getTime() + 864e5 - Date.now(); if (ms <= 0) return ''; var h = Math.floor(ms / 36e5), m = Math.floor(ms % 36e5 / 6e4); return ar() ? 'فاضل ' + h + 'س ' + m + 'د' : h + 'h ' + m + 'm left'; }
   function curKey() { var b = R.querySelector('#side .sdi.on'); return b ? b.dataset.k : 'home'; }
   /* each page opened adds a browser-history step, so Back walks back through the pages the card sent the student through */
   function goTo(k) { var b = R.querySelector('#side .sdi[data-k="' + k + '"]'); if (b) b.click(); }
-  function doneCard(c) { DONE[c.id] = 1; stSet('thCdDone', JSON.stringify(DONE)); var left = cardsOf(c.n).filter(function (x) { return !DONE[x.id]; }); if (!left.length) { c.n.read_at = new Date().toISOString(); if (!VWM) rpc('trainee_notification_ack', { p_token: token, p_ids: [c.n.id] }).catch(function () { }); } }
+  function doneCard(c) { if (c.rev) { DONE[c.id] = 1; stSet('thCdDone', JSON.stringify(DONE)); return; } DONE[c.id] = 1; stSet('thCdDone', JSON.stringify(DONE)); var left = cardsOf(c.n).filter(function (x) { return !DONE[x.id]; }); if (!left.length) { c.n.read_at = new Date().toISOString(); if (!VWM) rpc('trainee_notification_ack', { p_token: token, p_ids: [c.n.id] }).catch(function () { }); } }
   function toast(txt) { var t = document.createElement('div'); t.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:2147483000;max-width:420px;margin:0 auto;padding:12px 14px;border-radius:14px;background:#161920;color:#fff;border:1px solid rgba(255,255,255,.2);font:700 13px/1.7 Cairo,Inter,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.45)'; t.dir = ar() ? 'rtl' : 'ltr'; t.textContent = txt; R.getElementById('W').appendChild(t); setTimeout(function () { t.remove(); }, 7000); }
   var CT = null;
   function showNots() {
@@ -2191,10 +2216,11 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
       function bt(txt, fn) { var b = document.createElement('button'); b.type = 'button'; b.className = 'anb sm'; b.textContent = txt; b.onclick = fn; row.appendChild(b); }
       var nm = c.n.meta || {};
       if (c.k) bt(ar() ? '▶ خلّصها دلوقتي' : '▶ Do it now', function () { nkClose(); clearInterval(CT); goTo(c.k); });
+      if (c.rev) bt(ar() ? '▶ ابدأ المراجعة' : '▶ Start revision', function () { nkClose(); clearInterval(CT); revOpen(); });
       if (c.i === 'b' && nm.guide) bt(ar() ? '▶ ابدأ الإرشاد' : '▶ Start the guide', function () { nkClose(); window.thGuide(nm.guide, c.nid); });
       if (c.i === 'b' && nm.point) bt(ar() ? '📍 وريني الحتة' : '📍 Show me where', function () { nkClose(); window.thPointAt(nm.point); });
-      bt(c.k ? (ar() ? 'بعدين' : 'Later') : (ar() ? 'فهمت' : 'Got it'), function () {
-        if (c.k) { LATER[c.nid] = Date.now(); stSet('thCdLater', JSON.stringify(LATER)); delete SHOWN[c.nid]; stSet('thCdShown', JSON.stringify(SHOWN), true); shownN[c.nid] = 0; toast(ar() ? 'تمام، هفكّرك كمان كام ساعة. وهتلاقيها في البوصلة.' : 'OK, I will remind you in a few hours. It is also in the Compass.'); }
+      bt((c.k || c.rev) ? (ar() ? 'بعدين' : 'Later') : (ar() ? 'فهمت' : 'Got it'), function () {
+        if (c.k || c.rev) { LATER[c.nid] = Date.now(); stSet('thCdLater', JSON.stringify(LATER)); delete SHOWN[c.nid]; stSet('thCdShown', JSON.stringify(SHOWN), true); shownN[c.nid] = 0; toast(ar() ? 'تمام، هفكّرك كمان كام ساعة. وهتلاقيها في البوصلة.' : 'OK, I will remind you in a few hours. It is also in the Compass.'); }
         else doneCard(c);
         cd.remove(); if (!sc.querySelector('div')) { nkClose(); clearInterval(CT); }
       });
@@ -2225,6 +2251,7 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
         var f = document.createElement('div'); f.style.cssText = 'display:flex;gap:8px;align-items:center;font-size:12px'; var lt = document.createElement('span'); lt.style.cssText = 'flex:1;opacity:.7'; lt.textContent = '⏳ ' + leftTxt(c.n); f.appendChild(lt);
         function bt(x, fn) { var b = document.createElement('button'); b.type = 'button'; b.textContent = x; b.style.cssText = 'border:0;border-radius:8px;padding:4px 10px;background:#ece8df;color:#15130f;font:700 12px inherit'; b.onclick = fn; f.appendChild(b); }
         if (c.k) bt(ar() ? 'روح' : 'Go', function () { goTo(c.k); });
+        if (c.rev) bt(ar() ? 'ابدأ' : 'Start', function () { revOpen(); });
         bt(ar() ? '✓ خلصت' : '✓ Done', function () { doneCard(c); window.thCompassTasks(box); });
         r.appendChild(f); w.appendChild(r);
       });
@@ -2238,7 +2265,8 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
     var b = rpc('trainee_tool_tasks', { p_token: token }).then(function (r) { tasks = Array.isArray(r) ? r : []; paint(); }).catch(function () { });
     var c = rpc('trainee_announcements', { p_token: token }).then(function (r) { anns = Array.isArray(r) ? r : []; paintAnn(); }).catch(function () { });
     var d = rpc('trainee_notifications', { p_token: token }).then(function (r) { nots = Array.isArray(r) ? r : []; showNots(); }).catch(function () { });
-    Promise.all([a, b, c, d]).then(function () { busy = false; });
+    var e = rpc('trainee_revision_today', { p_token: token }).then(function (r) { REV = Array.isArray(r) ? r : []; showNots(); }).catch(function () { });
+    Promise.all([a, b, c, d, e]).then(function () { busy = false; });
   }
   refresh(); setInterval(function () { paint(); paintAnn(); refresh(); }, 60000);
   document.addEventListener('visibilitychange', refresh);

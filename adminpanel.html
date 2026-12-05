@@ -1698,7 +1698,7 @@ const DB={view:'list',open:null,prof:null,q:'',msg:'',busy:false};
 const rpcA=async(n,b)=>(await sb('rpc/'+n,{method:'POST',body:JSON.stringify(b||{})})).json();
 const attSeg=i=>{const t=ST[i][3];return '<div class="seg"><button data-dat="full" data-i="'+i+'" class="'+(t==='full'?'on':'')+'">Full-timer</button><button data-dat="part" data-i="'+i+'" class="'+(t==='part'?'on':'')+'">Part-timer</button></div>'};
 function dashReset(){DB.view='list';DB.open=null;DB.prof=null;DB.q='';DB.msg='';DB.tab=DB.tab||'all'}
-const dashSeg=()=>'<div class="seg utab" style="gap:10px">'+[['all','Overall'],['stu','Employees'],['wv','Waves']].map(x=>'<button type="button" data-dtab="'+x[0]+'"'+(DB.tab===x[0]?' class="on"':'')+'>'+x[1]+'</button>').join('')+'</div>';
+const dashSeg=()=>'<div class="seg utab" style="gap:10px">'+[['all','Overall'],['stu','Employees'],['wv','Waves'],['rv','Revision']].map(x=>'<button type="button" data-dtab="'+x[0]+'"'+(DB.tab===x[0]?' class="on"':'')+'>'+x[1]+'</button>').join('')+'</div>';
 const dashSub=()=>'<div class="seg utab" style="gap:10px;margin-top:10px">'+[['t','Trainees'],['r','Trainers']].map(x=>'<button type="button" data-dsub="'+x[0]+'"'+((DB.sub||'t')===x[0]?' class="on"':'')+'>'+x[1]+'</button>').join('')+'</div>';
 function pendList(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('thVEpend:')===0){const o=JSON.parse(localStorage.getItem(k)||'null');if(o&&o.items&&o.items.length)out.push(o)}}}catch(e){}return out.sort((a,b)=>(a.t0||0)-(b.t0||0))}
 const pendHtml=()=>{const L=pendList();if(!L.length)return'';return'<div id="pendbox" style="margin:10px 0">'+L.map(o=>{const h=Math.floor((Date.now()-(o.ask||o.t0||Date.now()))/36e5),late=h>=12;return'<div style="border:1px solid '+(late?'#f59e0b':'#374151')+';background:'+(late?'rgba(245,158,11,.12)':'rgba(255,255,255,.04)')+';border-radius:14px;padding:10px;margin-bottom:8px"><b>'+(late?'⏰ ':'⏳ ')+esc(o.name||'طالب')+'</b> <span class="hint">· إشعار مؤجّل '+(h>=1?'من '+h+' ساعة':'من شوية')+(late?' · تبعتها دلوقتي ولا لسه؟':'')+'</span><div class="hint" style="margin:6px 0">'+o.items.map(esc).join('، ')+'</div><div class="row"><button class="btn" data-pend="send" data-id="'+esc(o.id)+'">📤 ابعتها دلوقتي</button><button class="btn ghost" data-pend="open" data-id="'+esc(o.id)+'">افتح View page</button><button class="btn ghost" data-pend="drop" data-id="'+esc(o.id)+'">تجاهل</button></div></div>'}).join('')+'</div>'};
@@ -1722,7 +1722,32 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-pend
     const m=document.createElement('div');m.style.cssText='position:fixed;left:10px;right:10px;bottom:60px;z-index:960;max-width:380px;background:#f59e0b;color:#111;border-radius:14px;padding:10px 12px;font:700 13px Cairo,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.4)';m.textContent='🧩 فيه '+L.length+' طالب لسه فيه حاجات ما اتبعتتش: '+L.map(o=>o.name||'طالب').slice(0,3).join('، ');m.onclick=()=>{m.remove();b.click()};document.body.appendChild(m);setTimeout(()=>m.remove(),9000)}
   setInterval(upd,15000);setInterval(remind,10*60000);setTimeout(()=>{upd();remind()},3000);
 })();
-const dashView=()=>'<div class="wrap">'+dashSeg()+pendHtml()+(DB.tab==='stu'?dashSub():'')+(DB.tab==='wv'?'<div id="dw_ui">'+dwHtml()+'</div>':DB.tab==='stu'&&DB.sub==='r'?'<p class="hint" style="margin-top:14px">قسم المدرّبين لسه تحت التجهيز.</p>':DB.tab==='stu'?dwNewHtml()+'<input class="in" id="dq" placeholder="Search · بحث" dir="auto" value="'+esc(DB.q)+'"><p id="dmsg" class="hint" role="status"></p><div id="dlist">'+dashList()+'</div>':'<div id="st_body"></div>')+'</div>';
+/* ===== Revision tab: spaced review for everyone (default) or custom per student; preview one student's schedule ===== */
+const RV={cfg:{},sel:{},pv:null,pid:'',msg:''};
+async function rvInit(){try{RV.cfg=await rpcA('admin_revision_get',{})||{}}catch(e){RV.msg=e.message}rvPaint()}
+function rvPaint(){const e=$('rv_ui');if(e)e.innerHTML=rvHtml()}
+function rvHtml(){
+  const all=RV.cfg.all||{daily_cap:12,tail:[14,30]},tl=all.tail||[];
+  const chips=(c)=>'<label style="margin-inline-end:10px"><input type="checkbox" data-rvt="14"'+((c.tail||[]).includes(14)?' checked':'')+'> 14 يوم</label><label><input type="checkbox" data-rvt="30"'+((c.tail||[]).includes(30)?' checked':'')+'> 30 يوم</label>';
+  const stu=ST.filter(s=>s[2]&&s[2].id).map(s=>'<label style="display:block;padding:4px 0"><input type="checkbox" data-rvs="'+esc(s[2].id)+'"'+(RV.sel[s[2].id]?' checked':'')+'> '+esc(s[0])+(RV.cfg[s[2].id]?' <span class="hint">· مخصص</span>':'')+'</label>').join('');
+  const pv=RV.pv?'<div style="margin-top:8px">'+RV.pv.days.map(d=>'<div style="border:1px solid #374151;border-radius:12px;padding:8px;margin:6px 0;'+(d.day===RV.pv.today?'border-color:#34d399':'')+'"><b>'+esc(d.day)+' '+new Date(d.day+'T12:00:00Z').toLocaleDateString('ar-EG',{weekday:'long',timeZone:'UTC'})+'</b>'+(d.day===RV.pv.today?' · النهارده':'')+' <span class="hint">· '+d.items.length+'</span><div class="hint" style="margin-top:4px;line-height:1.7">'+d.items.slice(0,12).map(i=>(i.kind==='carry'?'↪ ':i.kind==='tail'?'· ':'')+esc(String(i.t||'').slice(0,40))+(i.done?' ✓':'')).join('<br>')+(d.items.length>12?'<br>… +'+(d.items.length-12):'')+'</div></div>').join('')+'</div>':'';
+  return '<div style="margin-top:12px"><h3>🔁 Revision · للجميع</h3><p class="hint">أيام الدراسة: السبت–الأربعاء. الخميس والجمعة والإجازات وأيام الغياب بتتخطّاها المراجعة. أقل فرق بين مراجعتين 24 ساعة.</p>'
+   +'<div class="row" style="align-items:center;gap:10px;flex-wrap:wrap"><label>الحد الأقصى في اليوم <input class="in" id="rv_cap" type="number" min="3" max="40" style="width:80px" value="'+(all.daily_cap||12)+'"></label><span>مراجعات بعيدة بعد: '+chips(all)+'</span><button class="btn" data-rv="saveall">حفظ للجميع</button></div>'
+   +'<h3 style="margin-top:18px">مخصص</h3><div class="hint">اختار طالب أو أكتر، وعدّل الأرقام اللي فوق، واضغط «طبّق على المختارين».</div><div style="max-height:200px;overflow:auto;margin:6px 0">'+stu+'</div><div class="row"><button class="btn" data-rv="savesel">طبّق على المختارين</button><button class="btn ghost" data-rv="resetsel">رجّعهم للافتراضي</button></div>'
+   +'<h3 style="margin-top:18px">معاينة جدول طالب</h3><div class="row"><select class="in" id="rv_pid"><option value="">اختار طالب…</option>'+ST.filter(s=>s[2]&&s[2].id).map(s=>'<option value="'+esc(s[2].id)+'"'+(RV.pid===s[2].id?' selected':'')+'>'+esc(s[0])+'</option>').join('')+'</select><button class="btn" data-rv="preview">اعرض</button></div>'+pv
+   +'<p class="hint" role="status">'+esc(RV.msg)+'</p></div>'}
+document.addEventListener('change',e=>{const c=e.target.closest('[data-rvs]');if(c){RV.sel[c.dataset.rvs]=c.checked}if(e.target.id==='rv_pid')RV.pid=e.target.value});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-rv]');if(!b)return;const a=b.dataset.rv;
+  const params=()=>({daily_cap:Math.max(3,Math.min(40,+($('rv_cap').value)||12)),tail:[...document.querySelectorAll('[data-rvt]')].filter(x=>x.checked).map(x=>+x.dataset.rvt)});
+  try{
+    if(a==='saveall'){await rpcA('admin_revision_set',{p_scope:'all',p_params:Object.assign({off_dow:[4,5]},params())});RV.msg='اتحفظ للجميع ✓'}
+    else if(a==='savesel'){const ids=Object.keys(RV.sel).filter(k=>RV.sel[k]);if(!ids.length){RV.msg='اختار طالب الأول.';return rvPaint()}const p=params();for(const id of ids)await rpcA('admin_revision_set',{p_scope:id,p_params:p});RV.msg='اتطبّق على '+ids.length+' ✓'}
+    else if(a==='resetsel'){const ids=Object.keys(RV.sel).filter(k=>RV.sel[k]);for(const id of ids)await rpcA('admin_revision_set',{p_scope:id,p_params:null});RV.msg='رجعوا للافتراضي ✓'}
+    else if(a==='preview'){RV.pid=$('rv_pid').value;if(!RV.pid){RV.msg='اختار طالب.';return rvPaint()}RV.msg='جاري التحميل…';rvPaint();RV.pv=await rpcA('admin_revision_preview',{p_tid:RV.pid,p_days:14});RV.msg=''}
+    RV.cfg=await rpcA('admin_revision_get',{})||{};
+  }catch(x){RV.msg='❌ '+(x.message||x)}
+  rvPaint()});
+const dashView=()=>'<div class="wrap">'+dashSeg()+pendHtml()+(DB.tab==='stu'?dashSub():'')+(DB.tab==='rv'?'<div id="rv_ui">'+rvHtml()+'</div>':DB.tab==='wv'?'<div id="dw_ui">'+dwHtml()+'</div>':DB.tab==='stu'&&DB.sub==='r'?'<p class="hint" style="margin-top:14px">قسم المدرّبين لسه تحت التجهيز.</p>':DB.tab==='stu'?dwNewHtml()+'<input class="in" id="dq" placeholder="Search · بحث" dir="auto" value="'+esc(DB.q)+'"><p id="dmsg" class="hint" role="status"></p><div id="dlist">'+dashList()+'</div>':'<div id="st_body"></div>')+'</div>';
 function dashRow(s,i){
   let h='<button class="st" data-di="'+i+'"><span class="av">'+esc(s[0].trim().charAt(0).toUpperCase())+'</span><span dir="auto">'+esc(s[0])+'</span>'+dwBadge(s[2])+'<i class="td" style="background:'+FL[s[3]||'all'][1]+'"></i></button>';
   if(DB.open===i)h+='<div class="card" style="margin:4px 0 10px;padding:10px">'+attSeg(i)+dwLoginBox(i)
@@ -1903,7 +1928,7 @@ $('lbody').onclick=e=>{
   }
   if(page==='dash'){
     const sb2=e.target.closest('[data-dsub]');if(sb2){DB.sub=sb2.dataset.dsub;$('lbody').innerHTML=dashView();return}
-    const t=e.target.closest('[data-dtab]');if(t){DB.tab=t.dataset.dtab;DB.view='list';DB.msg='';$('lbody').innerHTML=dashView();statPaint();if(DB.tab==='wv')dwInit();return}
+    const t=e.target.closest('[data-dtab]');if(t){DB.tab=t.dataset.dtab;DB.view='list';DB.msg='';$('lbody').innerHTML=dashView();statPaint();if(DB.tab==='wv')dwInit();if(DB.tab==='rv')rvInit();return}
     if(e.target.closest('[data-sretry]')){statInit();return}
   }
   const ut=e.target.closest('[data-ut]');if(ut){if(ut.dataset.ut!==page){if(ut.dataset.ut==='ann'&&typeof annReset==='function')annReset();openPage(ut.dataset.ut)}return}
