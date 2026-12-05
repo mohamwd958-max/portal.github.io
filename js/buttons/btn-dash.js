@@ -318,8 +318,8 @@
 @keyframes vsLn{to{stroke-dashoffset:0}}@keyframes vsDot{to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.vsw svg.c2.ci .ln{stroke-dasharray:none;stroke-dashoffset:0;animation:none!important}.vsw svg.c2.ci .dot:not(.hit){opacity:1;animation:none!important}}
 .vsw .why{margin-top:6px;min-height:18px}
-.vsw .ovc{position:relative;border-color:transparent}
-.vsw .ovc::before{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;background:linear-gradient(90deg,#ff3b6b,#ff9f1c,#ffe14d,#2ee59d,#35c4ff,#5b7cff,#b45cff);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.vsw .ovc{position:relative}
+.vsw .ovc::before{display:none}
 .vsw .rb{background:linear-gradient(90deg,#ff3b6b,#ff9f1c,#ffe14d,#2ee59d,#35c4ff,#5b7cff,#b45cff);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
 .vsw .dot.total{fill:url(#thOvG)}
 .vsw .ovc h4.rb{display:inline-block;font-size:15px}
