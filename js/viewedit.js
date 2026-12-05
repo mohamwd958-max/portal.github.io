@@ -584,7 +584,13 @@
     bar.appendChild(col); host().appendChild(pill);
     var setCol = function (v) { bar.style.display = v ? 'none' : 'flex'; pill.style.display = v ? 'block' : 'none'; try { S.setItem('thVEcol', v ? '1' : ''); } catch (e) { } sync(); };
     col.onclick = function () { setCol(true); }; pill.onclick = function () { setCol(false); };
-    var sync = function () { var h = bar.style.display === 'none' ? 0 : Math.max(0, window.innerHeight - bar.getBoundingClientRect().top); document.documentElement.style.setProperty('--thVEh', h + 'px'); };
+    var sync = function () { var h = bar.style.display === 'none' ? 0 : Math.max(0, window.innerHeight - bar.getBoundingClientRect().top); document.documentElement.style.setProperty('--thVEh', h + 'px'); document.documentElement.style.setProperty('--thVEpad', h ? (h + 28) + 'px' : '0px'); padStyle(); };
+    /* the floating bar sits OVER the page: leave room under the content (main page + every opened screen) so nothing hides behind it */
+    var padStyle = function () {
+      if (!document.getElementById('thVEpadG')) { var g = document.createElement('style'); g.id = 'thVEpadG'; g.textContent = 'html body.th-member #thApp{padding-bottom:var(--thVEpad,0px)}'; document.head.appendChild(g); }
+      var R = APP(); if (R && !R.getElementById('thVEpadS')) { var q = document.createElement('style'); q.id = 'thVEpadS'; q.textContent = '#lbody:not(.full){padding-bottom:calc(var(--thVEpad,0px) + 40px)!important}'; R.appendChild(q); }
+    };
+    var padT = 0; var padRetry = setInterval(function () { padStyle(); if (++padT > 20) clearInterval(padRetry); }, 700);
     pPaint(); pTick(); setInterval(pTick, 1000); document.addEventListener('visibilitychange', function () { if (document.hidden) { if (P.st === 'run') { P.beat = Date.now(); pSave(); } } else pTick(); }); window.addEventListener('pagehide', function () { if (P.st === 'run') { P.beat = Date.now(); pSave(); } });
     try { var oc = 0; for (var i = 0; i < localStorage.length; i++) { var kk = localStorage.key(i); if (kk && kk.indexOf('thVEpunch:') === 0 && kk !== PK) { var o = JSON.parse(localStorage.getItem(kk) || 'null'); if (o && (o.st === 'run' || o.st === 'pause')) oc++; } } if (oc) setTimeout(function () { pToast('في ' + oc + ' جلسة مفتوحة عند طالب تاني'); }, 800); } catch (e) { }
     try { if (S.getItem('thVEcol')) setCol(true); } catch (e) { }
