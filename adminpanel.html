@@ -1698,7 +1698,10 @@ document.addEventListener('click',async e=>{
   if(b=t('[data-swcont]')){const r=SW.run.find(x=>String(x.id)===b.dataset.swcont);if(!r)return;
     try{await write('session_live?id=eq.'+r.id,'PATCH',{ask_at:null,ask_after_min:(+r.ask_after_min||60)+60,updated_at:new Date().toISOString()});await swRunLoad()}catch(x){alert('ما اتحفظش: '+x.message)}return}
   if(b=t('[data-swout]')){const r=SW.run.find(x=>String(x.id)===b.dataset.swout);if(!r)return;
-    try{await write('session_live?id=eq.'+r.id,'PATCH',{end_time:swHms(swNow()),status:'pending',ask_at:null,updated_at:new Date().toISOString()});SW.run=SW.run.filter(x=>x.id!==r.id);swRunPaint();await swRunLoad();swReview(r.id)}catch(x){alert('ما اتحفظش: '+x.message)}return}
+    try{const en=swHms(swNow());await write('session_live?id=eq.'+r.id,'PATCH',{end_time:en,status:'pending',ask_at:null,updated_at:new Date().toISOString()});
+      /* you punched out yourself, so the time really happened: bank it (calendar + stats) now; notes/title/notifications wait for your approval */
+      try{const mn=mins_(t5s(r.start_time),t5s(en));if(mn>0){const ex=await getJ('daily_supply?select=id&trainee_id=eq.'+r.trainee_id+'&supply_date=eq.'+r.day+'&limit=1'),bd={session_number:r.session_number,start_time:t5s(r.start_time),end_time:t5s(en),total_minutes:mn,parts_count:1,session_type:'mono'};if(Array.isArray(ex)&&ex[0])await write('daily_supply?id=eq.'+ex[0].id,'PATCH',bd);else await write('daily_supply','POST',Object.assign({trainee_id:r.trainee_id,supply_date:r.day},bd))}}catch(e2){}
+      SW.run=SW.run.filter(x=>x.id!==r.id);swRunPaint();await swRunLoad();swReview(r.id)}catch(x){alert('ما اتحفظش: '+x.message)}return}
   if(b=t('[data-swno]')||t('[data-swno2]')){const two=!!t('[data-swno2]'),i=+(b.dataset.swno||b.dataset.swno2),r=ST[i][2],day=cairoDate();
     try{await write('trainee_absences','POST',{trainee_id:r.id,day});
       if(two){const nx=new Date(new Date(day+'T12:00:00Z').getTime()+864e5).toISOString().slice(0,10);await rpcA('admin_cal_mark',{p_tid:r.id,p_days:[nx],p_mark:'absent'})}
