@@ -349,7 +349,7 @@ const UPD=['ann','task','mo','wavs'];
 function renderSide(){
   const sk=$('sub').dataset.k||'';
   const on=k=>{if(k.startsWith('g:')){const g=k.slice(2);return sk==='g:'+g||(sk==='pick'&&BGRP[g][1].some(x=>x[0]===PICK))||BGRP[g][1].some(x=>x[0]===page)}return k==='ann'?UPD.includes(page):page===k};
-  const bd=k=>k==='rep'&&ibOpen()?'<span class="bdg ibn">'+ibOpen()+'</span>':k==='msg'&&MG.unN?'<span class="bdg">'+MG.unN+'</span>':'';
+  const bd=k=>k==='dash'&&typeof swCnt==='function'&&swCnt()?'<span class="bdg">'+swCnt()+'</span>':k==='rep'&&ibOpen()?'<span class="bdg ibn">'+ibOpen()+'</span>':k==='msg'&&MG.unN?'<span class="bdg">'+MG.unN+'</span>':'';
   $('side').innerHTML=BAR.map(t=>'<button class="sdi'+(on(t[0])?' on':'')+'" data-b="'+t[0]+'">'+svg(t[2])+'<span>'+t[1]+'</span>'+bd(t[0])+'</button>').join('')
     +'<button class="sdi out" data-b="__out" title="'+esc(ctx.email||'')+'">'+svg('x')+'<span>Sign out</span></button>';
   const c=$('conn');if(c){c.textContent=connTxt();c.title=(ctx.email||'')+(ctx.role?' · '+ctx.role:'')}
@@ -1557,7 +1557,10 @@ const SW={busy:0,later:{},list:[],run:[],pend:[],pin:{}};
 function swMin(t){const m=/(\d{1,2}):(\d{2})\s*([AP]M)?/i.exec(String(t||''));if(!m)return null;let h=+m[1];const ap=(m[3]||'').toUpperCase();if(ap==='PM'&&h<12)h+=12;if(ap==='AM'&&h===12)h=0;return h*60+ +m[2]}
 const swNow=()=>new Date(new Date().toLocaleString('en-US',{timeZone:'Africa/Cairo'}));
 const swHms=c=>pad(c.getHours())+':'+pad(c.getMinutes())+':'+pad(c.getSeconds());
-const swDue=(r,c,day)=>{const wd=['sun','mon','tue','wed','thu','fri','sat'][c.getDay()];return /^active$/i.test(String(r.status_as_of_today||'').trim())&&swMin(r.session_time)!=null&&(r.first_session===day||String(r.days_a_week||'').toLowerCase().includes(wd))};
+const SWD=['sun','mon','tue','wed','thu','fri','sat'];
+function swDays(t){t=String(t||'').toLowerCase();const m=[];t.replace(/(sun|mon|tue|wed|thu|fri|sat)[a-z]*/g,(a,d)=>{m.push(SWD.indexOf(d));return a});
+  if(m.length===2&&/(till|until|to|through|thru)/.test(t)){const o=[];let k=m[0];for(let n=0;n<8;n++){o.push(k);if(k===m[1])break;k=(k+1)%7}return o}return m}
+const swDue=(r,c,day)=>/^active$/i.test(String(r.status_as_of_today||'').trim())&&swMin(r.session_time)!=null&&(r.first_session===day||swDays(r.days_a_week).includes(c.getDay()));
 async function swNextNo(id){const l=await getJ('daily_supply?select=session_number&trainee_id=eq.'+id+'&order=session_number.desc.nullslast&limit=1'),l2=await getJ('session_live?select=session_number&trainee_id=eq.'+id+'&status=in.(running,pending,done)&order=session_number.desc.nullslast&limit=1');
   return Math.max((Array.isArray(l)&&l[0]&&+l[0].session_number)||0,(Array.isArray(l2)&&l2[0]&&+l2[0].session_number)||0)+1}
 async function swTick(){
@@ -1589,10 +1592,16 @@ function swRunPaint(){
       +(r.ask_at?'<div style="margin-top:6px"><b>عدّى '+r.ask_after_min+' دقيقة. متأكد إنك عايز تكمل؟</b><div class="hint" style="margin:2px 0 6px">لو ما رديتش خلال '+ask+' دقيقة هتتقفل عند '+r.ask_after_min+' دقيقة وتفضل «لسه ما خلصتش» 🧩.</div><div class="row" style="gap:6px"><button class="btn ac" data-swcont="'+r.id+'" style="height:34px">أكمّل ساعة كمان</button><button class="btn ghost" data-swout="'+r.id+'" style="height:34px">اقفل دلوقتي</button></div></div>':'')+'</div>'}).join('')
 }
 setInterval(()=>{document.querySelectorAll('#swrun [data-swel]').forEach(e=>{const r=SW.run.find(x=>String(x.id)===e.dataset.swel);if(r)e.textContent=swEl(r)})},1000);
+const swCnt=()=>(SW.vis||[]).length;
 function swPaint(){
   let b=document.getElementById('swbox');
   const L=SW.list.filter(x=>!SW.later[x.i]||Date.now()>SW.later[x.i]);
-  if(!L.length){if(b)b.remove();return}
+  SW.vis=L;try{renderSide()}catch(e){}
+  let ch=document.getElementById('swchip');
+  if(!L.length){if(b)b.remove();if(ch)ch.remove();return}
+  if(!ch){ch=document.createElement('button');ch.id='swchip';ch.style.cssText='position:fixed;z-index:201;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));border:0;border-radius:999px;padding:8px 14px;background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;font:800 13px Cairo,Inter,sans-serif;box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer;direction:rtl';ch.onclick=()=>{SW.open=!SW.open;swPaint()};document.body.appendChild(ch)}
+  ch.innerHTML='⏰ <span style="background:#fff;color:#ef4444;border-radius:999px;padding:1px 7px;margin:0 4px">'+L.length+'</span> جلسة قريبة · '+esc((GROUPS[ST[L[0].i][1]]&&GROUPS[ST[L[0].i][1]][1])||'Employees');
+  if(!SW.open){if(b)b.remove();return}
   if(!b){b=document.createElement('div');b.id='swbox';b.style.cssText='position:fixed;z-index:200;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(420px,94vw);display:flex;flex-direction:column;gap:8px';document.body.appendChild(b)}
   b.innerHTML=L.map(x=>'<div class="card" style="margin:0;border-color:var(--ac);box-shadow:0 10px 36px rgba(0,0,0,.35)" dir="rtl"><b dir="auto">⏰ جلسة '+esc(ST[x.i][0])+' · Session #'+x.n+'</b><div class="hint" style="margin:4px 0 8px">ميعادها '+esc(ST[x.i][2].session_time||'')+(x.delta<0?' · بعد '+(-x.delta)+' دقايق':x.delta>0?' · عدّى '+x.delta+' دقيقة':' · دلوقتي')+'</div>'
     +'<div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn ac" data-swgo="'+x.i+'" data-n="'+x.n+'">ابدأ الجلسة</button><button class="btn ghost" data-swno="'+x.i+'">مش هيحضر النهارده</button></div>'
@@ -1624,10 +1633,19 @@ async function swReview(id){
    +'<div class="g2"><div><label class="hint">رقم الجلسة</label><input class="in" type="number" min="1" id="swv_n" value="'+(x.session_number||'')+'"></div><div><label class="hint">التاريخ</label><input class="in" type="date" id="swv_d" value="'+x.day+'"></div><div><label class="hint">البداية</label><input class="in" type="time" id="swv_s" value="'+t5s(x.start_time)+'"></div><div><label class="hint">النهاية</label><input class="in" type="time" id="swv_e" value="'+t5s(x.end_time)+'"></div></div>'
    +'<label class="hint" style="display:block;margin-top:8px">العنوان (من البوصلة، عدّله لو عايز)</label><input class="in" dir="auto" id="swv_t" value="'+esc(title)+'">'
    +'<label class="hint" style="display:block;margin-top:8px">العنوان الفرعي</label><input class="in" dir="auto" id="swv_u" value="'+esc(x.sub_title||'')+'">'
+   +'<label class="hint" style="display:block;margin-top:10px">اللي حصل في الجلسة (خلايا: عدّل/امسح/ضيف)</label><div id="swv_c"></div><button class="btn ghost" data-swv="add" style="height:34px;margin-top:4px">+ ضيف خلية</button>'
+   +'<label class="row" style="gap:6px;margin-top:8px"><input type="checkbox" id="swv_send" checked> ابعت للطالب إشعار واحد بعد الاعتماد</label>'
    +'<p class="hint" id="swv_m" role="status"></p><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn ac" data-swv="ok">اعتمد الجلسة</button><button class="btn ghost" data-swv="drop" style="color:#ef4444">امسح الجلسة</button><button class="btn ghost" data-swv="later">بعدين</button></div></div>';
+  let cells=(x.summary&&x.summary.cells)||[];
+  if(!cells.length){try{const pj=JSON.parse(localStorage.getItem('thVEpend:'+r.id)||'null');cells=((pj&&pj.cards)||[]).map(c=>c.t).filter(Boolean)}catch(er){}}
+  const cp=()=>{o.querySelector('#swv_c').innerHTML=cells.map((t,k)=>'<div class="row" style="gap:4px;margin:4px 0"><input class="in" dir="auto" data-swc="'+k+'" value="'+esc(t)+'" style="flex:1"><button class="btn ghost" data-swcx="'+k+'" style="height:34px;padding:0 10px">✕</button></div>').join('')||'<div class="hint">مفيش حاجة مسجّلة. ضيف بإيدك.</div>'};
+  o.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.swc;if(k!=null)cells[+k]=e.target.value});
+  setTimeout(cp,0);
   o.onclick=async e=>{
     if(e.target===o||e.target.closest('[data-swv=later]')){o.remove();return}
+    const cx=e.target.closest('[data-swcx]');if(cx){cells.splice(+cx.dataset.swcx,1);cp();return}
     const m=o.querySelector('#swv_m'),b=e.target.closest('[data-swv]');if(!b)return;
+    if(b.dataset.swv==='add'){cells.push('');cp();return}
     if(b.dataset.swv==='drop'){if(!confirm('تمسح الجلسة دي خالص؟ مش هتتحسب في أي حاجة.'))return;try{await write('session_live?id=eq.'+id,'PATCH',{status:'dropped',updated_at:new Date().toISOString()});o.remove();swRunLoad()}catch(er){m.textContent='❌ '+er.message}return}
     const v=k=>o.querySelector('#swv_'+k).value,st=v('s'),en=v('e'),day=v('d'),no=+v('n');
     if(!st||!en||!day||!(no>=1)){m.textContent='اكتب الرقم والتاريخ والبداية والنهاية';return}
@@ -1635,7 +1653,9 @@ async function swReview(id){
     b.disabled=true;m.textContent='جاري الحفظ…';
     try{const ex=await getJ('daily_supply?select=id&trainee_id=eq.'+r.id+'&supply_date=eq.'+day+'&limit=1'),body={session_number:no,session_title:v('t')||null,sub_title:v('u')||null,start_time:st,end_time:en,total_minutes:mins,parts_count:1,session_type:'mono'};
       if(Array.isArray(ex)&&ex[0])await write('daily_supply?id=eq.'+ex[0].id,'PATCH',body);else await write('daily_supply','POST',Object.assign({trainee_id:r.id,supply_date:day},body));
-      await write('session_live?id=eq.'+id,'PATCH',{status:'done',session_number:no,title:v('t'),sub_title:v('u'),updated_at:new Date().toISOString()});
+      const fin=cells.map(t=>String(t||'').trim()).filter(Boolean);
+      await write('session_live?id=eq.'+id,'PATCH',{status:'done',session_number:no,title:v('t'),sub_title:v('u'),summary:{cells:fin},updated_at:new Date().toISOString()});
+      if(fin.length&&o.querySelector('#swv_send').checked){await write('notifications','POST',[{trainee_id:r.id,kind:'message',title:'🔔 جلسة '+no+(v('t')?' · '+v('t'):'')+' — المطلوب منك',body:fin.join('، '),meta:{category:'general',persist:'ack',cards:fin.map(t=>({k:null,t}))}}]);try{localStorage.removeItem('thVEpend:'+r.id)}catch(er){}}
       o.remove();swRunLoad();if(page==='cal')acLoad()}catch(er){b.disabled=false;m.textContent='❌ '+er.message}};
   document.body.appendChild(o);
 }
