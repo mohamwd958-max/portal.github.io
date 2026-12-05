@@ -1706,8 +1706,22 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-pend
   if(!o){dashPaint();return}
   if(b.dataset.pend==='drop'){if(confirm('تمسح الإشعار المؤجّل ده من غير ما يتبعت؟')){localStorage.removeItem(k);dashPaint()}return}
   if(b.dataset.pend==='open'){const i=ST.findIndex(r=>r[2]&&r[2].id===id);if(i>=0)dashOpen(i);return}
-  if(b.dataset.pend==='send'){b.disabled=true;b.textContent='جاري الإرسال…';try{await write('notifications','POST',[{trainee_id:id,kind:'message',title:'رسالة من مدرّبك',body:'اتعدّل في حسابك: '+o.items.join('، ')+'. راجعها لو سمحت.',meta:{category:'general',persist:'ack'}}]);localStorage.removeItem(k)}catch(x){alert('❌ '+x.message)}dashPaint()}
+  if(b.dataset.pend==='send'){b.disabled=true;b.textContent='جاري الإرسال…';try{await write('notifications','POST',[{trainee_id:id,kind:'message',title:'رسالة من مدرّبك',body:'',meta:Object.assign({category:'general',persist:'ack',cards:(o.cards||o.items.map(t=>({k:null,t}))).map(c=>({k:c.k||null,t:c.t}))},o.keys&&Object.keys(o.keys).length?{badge:o.keys}:{})}]);localStorage.removeItem(k)}catch(x){alert('❌ '+x.message)}dashPaint()}
 });
+/* small floating 🧩: students who still have unsent / unfinished basket items. Tap = brief list, each row opens that student's View page. Reminds every ~5h. */
+(function(){
+  const b=document.createElement('button');b.id='puzBtn';b.type='button';b.textContent='🧩';b.setAttribute('aria-label','not completed');
+  b.style.cssText='position:fixed;left:10px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:900;width:38px;height:38px;border-radius:50%;border:0;background:#f59e0b;color:#111;font-size:18px;display:none;box-shadow:0 2px 10px rgba(0,0,0,.4)';
+  const n=document.createElement('i');n.style.cssText='position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;border-radius:9px;background:#ef4444;color:#fff;font:800 10px/17px sans-serif;text-align:center;font-style:normal';b.appendChild(n);
+  document.addEventListener('DOMContentLoaded',()=>document.body.appendChild(b));if(document.body)document.body.appendChild(b);
+  function upd(){const L=pendList();b.style.display=L.length?'block':'none';n.textContent=L.length;return L}
+  b.onclick=()=>{const L=upd();const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:950;background:rgba(0,0,0,.6);overflow:auto;padding:14px';
+    d.innerHTML='<div style="max-width:460px;margin:0 auto;background:#111827;border-radius:16px;padding:12px"><div style="display:flex;justify-content:space-between;align-items:center"><b>🧩 لسه ما خلصتش</b><button class="btn ghost" data-pz="x">✕</button></div>'+pendHtml()+'</div>';
+    d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-pz],[data-pend]')){setTimeout(()=>{d.remove();upd()},50)}});document.body.appendChild(d)};
+  function remind(){const L=upd();if(!L.length)return;let t=0;try{t=+localStorage.getItem('thPuzRem')||0}catch(e){}if(Date.now()-t<5*36e5)return;try{localStorage.setItem('thPuzRem',String(Date.now()))}catch(e){}
+    const m=document.createElement('div');m.style.cssText='position:fixed;left:10px;right:10px;bottom:60px;z-index:960;max-width:380px;background:#f59e0b;color:#111;border-radius:14px;padding:10px 12px;font:700 13px Cairo,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.4)';m.textContent='🧩 فيه '+L.length+' طالب لسه فيه حاجات ما اتبعتتش: '+L.map(o=>o.name||'طالب').slice(0,3).join('، ');m.onclick=()=>{m.remove();b.click()};document.body.appendChild(m);setTimeout(()=>m.remove(),9000)}
+  setInterval(upd,15000);setInterval(remind,10*60000);setTimeout(()=>{upd();remind()},3000);
+})();
 const dashView=()=>'<div class="wrap">'+dashSeg()+pendHtml()+(DB.tab==='stu'?dashSub():'')+(DB.tab==='wv'?'<div id="dw_ui">'+dwHtml()+'</div>':DB.tab==='stu'&&DB.sub==='r'?'<p class="hint" style="margin-top:14px">قسم المدرّبين لسه تحت التجهيز.</p>':DB.tab==='stu'?dwNewHtml()+'<input class="in" id="dq" placeholder="Search · بحث" dir="auto" value="'+esc(DB.q)+'"><p id="dmsg" class="hint" role="status"></p><div id="dlist">'+dashList()+'</div>':'<div id="st_body"></div>')+'</div>';
 function dashRow(s,i){
   let h='<button class="st" data-di="'+i+'"><span class="av">'+esc(s[0].trim().charAt(0).toUpperCase())+'</span><span dir="auto">'+esc(s[0])+'</span>'+dwBadge(s[2])+'<i class="td" style="background:'+FL[s[3]||'all'][1]+'"></i></button>';

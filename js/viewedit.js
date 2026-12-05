@@ -194,7 +194,7 @@
   /* ---------- the notification composer: auto text (editable), optional 📍 pointer, any time ---------- */
   function autoText(extra) {
     var app = APP(), tt = app && app.getElementById('ltitle'), page = tt && tt.textContent ? tt.textContent.trim() : '';
-    if (VE.log.length) return 'اتعدّل في حسابك: ' + VE.log.join('، ') + '. راجعها لو سمحت.';
+    if (VE.cards.length) return '';
     return page ? 'راجع حتة «' + page + '» عندك لو سمحت.' : 'من فضلك راجع حسابك.';
   }
   function askText(txt) {
@@ -213,10 +213,10 @@
     d.querySelector('[data-drop]').onclick = function (e) { e.preventDefault(); if (!VE.log.length || confirm('تمسح ' + VE.log.length + ' حاجة معلّقة من غير ما تبعتها؟')) { logClear(); d.remove(); } };
     d.querySelector('[data-s]').onclick = async function () {
       var big = !hasK || chk.checked, t = ta.value.trim(), m = d.querySelector('[data-m]'), bdg = hasK ? JSON.parse(JSON.stringify(VE.keys)) : null;
-      if (big && !t && !mv.blob) { d.remove(); return; }
+      if (big && !t && !mv.blob && !VE.cards.length) { d.remove(); return; }
       m.textContent = 'جاري الإرسال…';
       try {
-        if (big) { var vu = mv.blob ? await vUpload(mv.blob, 'n') : null, mt = { category: 'general', persist: 'ack', voice: vu }; if (bdg) mt.badge = bdg; await api('notifications', 'POST', [{ trainee_id: ID, kind: 'message', title: 'رسالة من مدرّبك', body: t, meta: mt }]); }
+        if (big) { var vu = mv.blob ? await vUpload(mv.blob, 'n') : null, mt = { category: 'general', persist: 'ack', voice: vu, cards: VE.cards.map(function (c) { return { k: c.k, t: c.t }; }) }; if (bdg) mt.badge = bdg; await api('notifications', 'POST', [{ trainee_id: ID, kind: 'message', title: 'رسالة من مدرّبك', body: t, meta: mt }]); }
         else await api('notifications', 'POST', [{ trainee_id: ID, kind: 'message', title: '🔔 فيه جديد عندك', body: VE.log.join('، '), meta: { category: 'general', persist: '24h', badge: bdg } }]);
         logClear(); d.remove(); }
       catch (e) { m.textContent = '❌ ' + e.message; }
@@ -257,10 +257,27 @@
   var PEND_K = 'thVEpend:' + ID;
   function pendLoad() { try { var o = JSON.parse(localStorage.getItem(PEND_K) || 'null'); return o && o.items ? o : { items: [] }; } catch (e) { return { items: [] }; } }
   /* VE.keys = {sidebarKey: count} of things added on a specific screen (they get a badge on that button); VE.plain = changes with no screen */
-  function pendSave(touch) { try { if (!VE.log.length) { localStorage.removeItem(PEND_K); return; } var o = pendLoad(); localStorage.setItem(PEND_K, JSON.stringify({ id: ID, name: S.getItem('thVWname') || '', items: VE.log, keys: VE.keys, plain: VE.plain, t0: o.t0 || Date.now(), ask: touch ? Date.now() : (o.ask || Date.now()) })); } catch (e) { } }
-  function logAdd(t, k, n) { if (!t) return; if (VE.log.indexOf(t) < 0) VE.log.push(t); if (k) VE.keys[k] = (VE.keys[k] || 0) + (n || 1); else VE.plain++; pendSave(true); }
-  function logClear() { VE.log.length = 0; VE.keys = {}; VE.plain = 0; pendSave(); }
-  var VE = window.__VE = { on: false, id: ID, dirtyFns: [], log: pendLoad().items, keys: pendLoad().keys || {}, plain: pendLoad().plain || 0, rpc: async function (fn, args) {
+  function pendSave(touch) { try { if (!VE.cards.length) { localStorage.removeItem(PEND_K); return; } var o = pendLoad(); localStorage.setItem(PEND_K, JSON.stringify({ id: ID, name: S.getItem('thVWname') || '', items: VE.log, cards: VE.cards, keys: VE.keys, plain: VE.plain, t0: o.t0 || Date.now(), ask: touch ? Date.now() : (o.ask || Date.now()) })); } catch (e) { } }
+  function derive() { VE.log.length = 0; VE.keys = {}; VE.plain = 0; VE.cards.forEach(function (c) { if (VE.log.indexOf(c.t) < 0) VE.log.push(c.t); if (c.k) VE.keys[c.k] = (VE.keys[c.k] || 0) + (c.n || 1); else VE.plain++; }); }
+  function logAdd(t, k, n) { if (!t) return; var f = VE.cards.filter(function (c) { return c.t === t && (c.k || null) === (k || null); })[0]; if (f) f.n = (f.n || 1) + (n || 1); else VE.cards.push({ k: k || null, t: t, n: n || 1 }); derive(); pendSave(true); updBasket(); }
+  function logClear() { VE.cards.length = 0; derive(); pendSave(); updBasket(); }
+  function updBasket() { var b = document.getElementById('thVEnot'); if (b) b.textContent = '🧺 السلة' + (VE.cards.length ? ' (' + VE.cards.length + ')' : ''); }
+  /* the basket: one small card per thing added for this student; ✕ drops it from the notification, ✎ edits its words, ✓ approves it */
+  function basket() {
+    var d = modal(''); var box = d.firstChild;
+    function paint() {
+      box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b>🧺 سلة ' + esc(S.getItem('thVWname') || 'الطالب') + '</b><button data-x style="border:0;background:#e5e7eb;border-radius:999px;width:30px;height:30px">✕</button></div>'
+        + (VE.cards.length ? VE.cards.map(function (c, i) { return '<div style="border:1px solid ' + (c.ok ? '#34d399' : '#e5e7eb') + ';border-radius:12px;padding:8px;margin:8px 0;background:' + (c.ok ? '#ecfdf5' : '#fff') + '">' + (c.k ? '<div style="font-size:11px;opacity:.6;margin-bottom:2px">زرار: ' + esc(c.k) + (c.n > 1 ? ' · ' + c.n : '') + '</div>' : '') + '<div data-t="' + i + '" style="font-size:14px;line-height:1.6">' + esc(c.t) + '</div><div style="margin-top:6px;display:flex;gap:6px;font-size:12px"><button data-ok="' + i + '" style="border:0;border-radius:8px;padding:4px 10px;background:#34d399;color:#062">✓ تمام</button><button data-ed="' + i + '" style="border:0;border-radius:8px;padding:4px 10px;background:#fde68a">✎ عدّل</button><button data-rm="' + i + '" style="border:0;border-radius:8px;padding:4px 10px;background:#fecaca">✕ شيل</button></div></div>'; }).join('') : '<p style="font-size:13px;opacity:.7">السلة فاضية. أي حاجة تضيفها للطالب هتتجمّع هنا.</p>')
+        + '<button data-go style="width:100%;margin-top:6px;padding:10px;border:0;border-radius:10px;background:#2563eb;color:#fff;font:800 14px inherit">🔔 ' + (VE.cards.length ? 'كمّل للإرسال' : 'ابعت رسالة') + '</button>';
+      box.querySelector('[data-x]').onclick = function () { d.remove(); };
+      box.querySelector('[data-go]').onclick = function () { d.remove(); askText(''); };
+      box.querySelectorAll('[data-ok]').forEach(function (b) { b.onclick = function () { var c = VE.cards[+b.dataset.ok]; c.ok = !c.ok; pendSave(); paint(); }; });
+      box.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { VE.cards.splice(+b.dataset.rm, 1); derive(); pendSave(); updBasket(); paint(); }; });
+      box.querySelectorAll('[data-ed]').forEach(function (b) { b.onclick = function () { var i = +b.dataset.ed, t = box.querySelector('[data-t="' + i + '"]'); t.innerHTML = '<textarea dir="auto" style="width:100%;box-sizing:border-box;min-height:60px;border:1px solid #ccc;border-radius:8px;padding:6px;font:inherit"></textarea><button style="margin-top:4px;border:0;border-radius:8px;padding:4px 12px;background:#0f766e;color:#fff">حفظ</button>'; var ta = t.firstChild; ta.value = VE.cards[i].t; t.lastChild.onclick = function () { if (ta.value.trim()) { VE.cards[i].t = ta.value.trim(); derive(); pendSave(); } paint(); }; }; });
+    }
+    paint();
+  }
+  var VE = window.__VE = { on: false, id: ID, dirtyFns: [], log: [], keys: {}, plain: 0, cards: (function () { var o = pendLoad(); return o.cards || (o.items || []).map(function (t) { return { k: null, t: t, n: 1 }; }); })(), rpc: async function (fn, args) {
     var r = await RF(SB + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok(), 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
     var t = await r.text(), j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { }
     if (!r.ok) throw new Error((j && (j.message || j.hint)) || ('خطأ ' + r.status)); return j;
@@ -548,13 +565,14 @@
 
   function btn() {
     if (document.getElementById('thVEbar') || !document.body) return;
+    derive();
     var bar = document.createElement('div'); bar.id = 'thVEbar';
     bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:2147483647;display:flex;flex-direction:column;gap:6px;width:calc(100vw - 12px);max-width:440px;box-sizing:border-box;padding:7px;border-radius:22px;background:rgba(11,18,32,.88);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(148,163,184,.25);box-shadow:0 8px 28px rgba(0,0,0,.5)';
     var row = document.createElement('div'); row.style.cssText = 'display:flex;gap:5px;flex-wrap:nowrap;width:100%'; bar.appendChild(row);
     var mk = function (id, txt, bg, fn) { var b = document.createElement('button'); b.id = id; b.type = 'button'; b.textContent = txt; b.style.cssText = 'background:' + bg + ';color:#fff;border:0;border-radius:999px;flex:1 1 0;min-width:0;padding:7px 2px;font:800 11px Cairo,Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 10px rgba(0,0,0,.35)'; b.onclick = fn; row.appendChild(b); };
     mk('thVEbtn', '👤 Profile', '#0f766e', open);
     mk('thVEtog', '🔧 تعديل', '#374151', toggle);
-    mk('thVEnot', '🔔 إشعار', '#2563eb', function () { askText(''); });
+    mk('thVEnot', '🧺 السلة', '#2563eb', basket); updBasket();
     mk('thVEcpb', '🧭 Compass', '#b45309', compassEditor);
     mk('thVEgd', '🖱 Guide', '#7c3aed', guideToggle);
     var pw = document.createElement('div'); pw.id = 'thVEpw'; pw.style.cssText = 'display:flex;direction:ltr;width:100%;border-radius:999px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.35)'; bar.insertBefore(pw, bar.firstChild);

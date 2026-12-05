@@ -665,6 +665,7 @@ html body.th-member:not(#zz):not(#zy):not(#zq):not(#zp)>*:not(#thApp):not(#thld)
       if (data.failed) return notice(box, T('الخريطة ما اتحمّلتش', 'The map did not load'), T('اتأكد من النت وجرّب تاني. لو فضلت كده بلّغ مدربك.', 'Check your connection and try again. If it stays like this, tell your trainer.'), function () { load().then(function () { if (box.isConnected) show(box); }); });
       if (data.placed === false) return notice(box, T('خريطتك لسه بتتجهّز', 'Your map is being prepared'), T('مدربك لسه ما حددش مستواك على البرنامج. في أقرب وقت هتلاقي بوصلتك وخريطة تقدمك هنا، وتقدر تستخدمها.', 'Your trainer has not set your level in the app yet. Your compass and progress map will appear here soon.'));
       draw(box); box.appendChild(el('div', 'tp-ver', VER));
+      if (window.thCompassTasks) window.thCompassTasks(box);
     } catch (e) { notice(box, T('حصلت مشكلة في عرض الخريطة', 'Something went wrong showing the map'), String(e && e.message || e), function () { show(box); }); }
   }
   function draw(box) {
@@ -2150,29 +2151,86 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
     el.addEventListener('pointerup', function () { dy = null; el.style.cursor = 'grab'; });
     R.getElementById('W').appendChild(el); VB = { id: n.id, a: a, el: el }; VAUD = a; a.play().catch(function () { });
   }
+  /* ===== reminder cards: one card per thing the trainer added. They stay (popup on open, then in the Compass) until the student marks them done or 24h pass ===== */
+  var MEM = {}; function stGet(k, sess) { if (VWM) return MEM[k] || null; try { return (sess ? sessionStorage : localStorage).getItem(k); } catch (e) { return MEM[k] || null; } }
+  function stSet(k, v, sess) { if (VWM) { MEM[k] = v; return; } try { (sess ? sessionStorage : localStorage).setItem(k, v); } catch (e) { MEM[k] = v; } }
+  function jget(k, sess) { try { return JSON.parse(stGet(k, sess) || '{}'); } catch (e) { return {}; } }
+  var DONE = jget('thCdDone'), LATER = jget('thCdLater'), SHOWN = jget('thCdShown', true);
+  function cardsOf(n) {
+    var m = n.meta || {}, out = [];
+    if (m.cards && m.cards.length) { if (n.body) out.push({ t: n.body, k: null, i: 'b' }); m.cards.forEach(function (c, i) { out.push({ t: c.t, k: c.k || null, i: i }); }); }
+    else out.push({ t: n.body || n.title || '', k: null, i: 'b' });
+    return out.map(function (c) { c.nid = n.id; c.id = n.id + ':' + c.i; c.n = n; return c; });
+  }
+  function liveCards() {
+    var o = []; nots.forEach(function (n) { if (n.meta && n.meta.persist === 'ack' && !n.read_at && fresh24(n)) cardsOf(n).forEach(function (c) { if (!DONE[c.id]) o.push(c); }); }); return o;
+  }
+  function leftTxt(n) { var ms = new Date(n.created_at).getTime() + 864e5 - Date.now(); if (ms <= 0) return ''; var h = Math.floor(ms / 36e5), m = Math.floor(ms % 36e5 / 6e4); return ar() ? 'فاضل ' + h + 'س ' + m + 'د' : h + 'h ' + m + 'm left'; }
+  function curKey() { var b = R.querySelector('#side .sdi.on'); return b ? b.dataset.k : 'home'; }
+  /* each page opened adds a browser-history step, so Back walks back through the pages the card sent the student through */
+  function goTo(k) { var b = R.querySelector('#side .sdi[data-k="' + k + '"]'); if (b) b.click(); }
+  function doneCard(c) { DONE[c.id] = 1; stSet('thCdDone', JSON.stringify(DONE)); var left = cardsOf(c.n).filter(function (x) { return !DONE[x.id]; }); if (!left.length) { c.n.read_at = new Date().toISOString(); if (!VWM) rpc('trainee_notification_ack', { p_token: token, p_ids: [c.n.id] }).catch(function () { }); } }
+  function toast(txt) { var t = document.createElement('div'); t.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:2147483000;max-width:420px;margin:0 auto;padding:12px 14px;border-radius:14px;background:#161920;color:#fff;border:1px solid rgba(255,255,255,.2);font:700 13px/1.7 Cairo,Inter,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.45)'; t.dir = ar() ? 'rtl' : 'ltr'; t.textContent = txt; R.getElementById('W').appendChild(t); setTimeout(function () { t.remove(); }, 7000); }
+  var CT = null;
   function showNots() {
     paintBadges(); voiceBar();
-    var list = nots.filter(function (n) { return n.meta && n.meta.persist === 'ack' && !n.read_at && fresh24(n); });
-    if (!list.length) { nkClose(); return; }
-    var fresh = list.filter(function (n) { return !shownN[n.id]; }); if (!fresh.length && !R.getElementById('nkov')) return;
-    nkClose(); list.forEach(function (n) { shownN[n.id] = 1; });
+    var now = Date.now(), all = liveCards();
+    var el = all.filter(function (c) { var l = LATER[c.nid]; return !SHOWN[c.nid] && !(l && now - l < 5.5 * 36e5); });
+    if (!el.length) { if (!R.getElementById('nkov')) return; if (!all.length) nkClose(); return; }
+    if (R.getElementById('nkov') && !el.some(function (c) { return !shownN[c.nid]; })) return;
+    nkClose(); clearInterval(CT); el.forEach(function (c) { shownN[c.nid] = 1; });
     var o = document.createElement('div'); o.id = 'nkov';
-    var bx = document.createElement('div'); bx.className = 'anbx'; bx.dir = ar() ? 'rtl' : 'ltr'; bx.setAttribute('role', 'dialog');
-    var h = document.createElement('h3'); h.textContent = ar() ? 'مهم · لازم تقول فهمت' : 'Important · please confirm'; bx.appendChild(h);
-    list.forEach(function (n) {
-      var it = document.createElement('div'); it.className = 'anit';
-      if (n.title) { var b = document.createElement('b'); b.dir = 'auto'; b.textContent = n.title; it.appendChild(b); }
-      if (n.body) { var p = document.createElement('p'); p.dir = 'auto'; p.textContent = n.body; it.appendChild(p); }
-      if (n.meta && n.meta.voice) { var vw = document.createElement('div'); vw.style.cssText = 'margin:8px 0'; vw.appendChild(vBubble(n.meta.voice, true)); it.appendChild(vw); }
-      if (n.meta && n.meta.guide) { var gb = document.createElement('button'); gb.type = 'button'; gb.className = 'anb sm'; gb.textContent = ar() ? '▶ ابدأ الإرشاد' : '▶ Start the guide'; gb.onclick = function () { nkClose(); window.thGuide(n.meta.guide, n.id); }; it.appendChild(gb); }
-      if (n.meta && n.meta.point) { var lk = document.createElement('button'); lk.type = 'button'; lk.className = 'anb sm'; lk.textContent = ar() ? '📍 وريني الحتة' : '📍 Show me where'; lk.onclick = function () { nkClose(); window.thPointAt(n.meta.point); }; it.appendChild(lk); }
-      var ok = document.createElement('button'); ok.type = 'button'; ok.className = 'anb sm'; ok.textContent = ar() ? 'فهمت' : 'Got it';
-      ok.onclick = function () { n.read_at = new Date().toISOString(); it.remove(); if (!bx.querySelector('.anit')) nkClose(); rpc('trainee_notification_ack', { p_token: token, p_ids: [n.id] }).catch(function () { }); };
-      it.appendChild(ok); bx.appendChild(it);
+    var bx = document.createElement('div'); bx.className = 'anbx'; bx.dir = ar() ? 'rtl' : 'ltr'; bx.setAttribute('role', 'dialog'); bx.style.cssText = 'padding:14px 14px 10px;max-height:78vh;overflow:hidden';
+    var hd = document.createElement('div'); hd.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font:800 14px Cairo,Inter,sans-serif'; hd.innerHTML = '<span></span><span style="font:700 12px Inter;opacity:.7"></span>'; hd.firstChild.textContent = ar() ? '🔔 تذكير من مدرّبك' : '🔔 Reminders from your trainer';
+    var xb = document.createElement('button'); xb.type = 'button'; xb.textContent = '✕'; xb.setAttribute('aria-label', 'close'); xb.style.cssText = 'border:0;background:rgba(255,255,255,.14);color:inherit;border-radius:50%;width:28px;height:28px'; hd.appendChild(xb); bx.appendChild(hd);
+    var sc = document.createElement('div'); sc.style.cssText = 'display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none'; bx.appendChild(sc);
+    el.forEach(function (c) {
+      var cd = document.createElement('div'); cd.style.cssText = 'scroll-snap-align:start;flex:none;padding:12px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)';
+      var p = document.createElement('p'); p.dir = 'auto'; p.style.cssText = 'margin:0 0 10px;line-height:1.7;font:600 14px Cairo,Inter,sans-serif'; p.textContent = c.t; cd.appendChild(p);
+      var row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap';
+      function bt(txt, fn) { var b = document.createElement('button'); b.type = 'button'; b.className = 'anb sm'; b.textContent = txt; b.onclick = fn; row.appendChild(b); }
+      var nm = c.n.meta || {};
+      if (c.k) bt(ar() ? '▶ خلّصها دلوقتي' : '▶ Do it now', function () { nkClose(); clearInterval(CT); goTo(c.k); });
+      if (c.i === 'b' && nm.guide) bt(ar() ? '▶ ابدأ الإرشاد' : '▶ Start the guide', function () { nkClose(); window.thGuide(nm.guide, c.nid); });
+      if (c.i === 'b' && nm.point) bt(ar() ? '📍 وريني الحتة' : '📍 Show me where', function () { nkClose(); window.thPointAt(nm.point); });
+      bt(c.k ? (ar() ? 'بعدين' : 'Later') : (ar() ? 'فهمت' : 'Got it'), function () {
+        if (c.k) { LATER[c.nid] = Date.now(); stSet('thCdLater', JSON.stringify(LATER)); delete SHOWN[c.nid]; stSet('thCdShown', JSON.stringify(SHOWN), true); shownN[c.nid] = 0; toast(ar() ? 'تمام، هفكّرك كمان كام ساعة. وهتلاقيها في البوصلة.' : 'OK, I will remind you in a few hours. It is also in the Compass.'); }
+        else doneCard(c);
+        cd.remove(); if (!sc.querySelector('div')) { nkClose(); clearInterval(CT); }
+      });
+      cd.appendChild(row); sc.appendChild(cd);
     });
-    var x = document.createElement('button'); x.type = 'button'; x.className = 'anx'; x.textContent = ar() ? 'لاحقًا' : 'Later'; x.onclick = nkClose; bx.appendChild(x);
+    function leave() {
+      el.forEach(function (c) { SHOWN[c.nid] = 1; }); stSet('thCdShown', JSON.stringify(SHOWN), true); nkClose(); clearInterval(CT);
+      var n0 = el[0].n; toast(ar() ? 'مش هتتمسح. هتفضل في البوصلة وتقدر تخلّصها منها' + (leftTxt(n0) ? ' (' + leftTxt(n0) + ')' : '') + '.' : 'It will not disappear. It stays in the Compass' + (leftTxt(n0) ? ' (' + leftTxt(n0) + ')' : '') + '.');
+    }
+    xb.onclick = leave; o.onclick = function (e) { if (e.target === o) leave(); };
+    /* auto-flip every 5s until the student touches it */
+    var idx = 0, stop = function () { clearInterval(CT); };
+    ['pointerdown', 'wheel', 'touchstart'].forEach(function (ev) { sc.addEventListener(ev, stop, { passive: true }); });
+    if (el.length > 1) CT = setInterval(function () { var k = sc.children; if (!k.length) return stop(); idx = (idx + 1) % k.length; sc.scrollTo({ top: k[idx].getBoundingClientRect().top - k[0].getBoundingClientRect().top, behavior: 'smooth' }); }, 5000);
     o.appendChild(bx); R.getElementById('W').appendChild(o);
+    if (el.length > 1) { var fh = sc.children[0].offsetHeight, H = Math.round(fh * 1.3); sc.style.maxHeight = H + 'px'; sc.style.height = H + 'px'; sc.style.paddingBottom = Math.max(0, H - sc.children[sc.children.length - 1].offsetHeight) + 'px'; }
   }
+  /* the Compass shows every open card with a countdown; called by the compass screen */
+  window.thCompassTasks = function (box) {
+    try {
+      var old = box.querySelector('.thct'); if (old) old.remove(); var L = liveCards(); if (!L.length) return;
+      var w = document.createElement('div'); w.className = 'thct'; w.dir = ar() ? 'rtl' : 'ltr'; w.style.cssText = 'position:relative;z-index:2;margin:0 0 14px;padding:10px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);font:600 13px Cairo,Inter,sans-serif;color:#ece8df';
+      var h = document.createElement('b'); h.textContent = ar() ? '📋 مهامك' : '📋 Your tasks'; h.style.display = 'block'; h.style.marginBottom = '6px'; w.appendChild(h);
+      L.forEach(function (c) {
+        var r = document.createElement('div'); r.style.cssText = 'padding:8px 0;border-top:1px solid rgba(255,255,255,.1)'; var t = document.createElement('div'); t.dir = 'auto'; t.style.lineHeight = '1.6'; t.textContent = c.t; r.appendChild(t);
+        var ms = new Date(c.n.created_at).getTime() + 864e5 - Date.now(), pc = Math.max(0, Math.min(100, ms / 864e5 * 100));
+        var bar = document.createElement('div'); bar.style.cssText = 'height:4px;border-radius:4px;background:rgba(255,255,255,.15);margin:6px 0;overflow:hidden'; bar.innerHTML = '<i style="display:block;height:100%;width:' + pc + '%;background:' + (pc < 20 ? '#ef4444' : '#a78bfa') + '"></i>'; r.appendChild(bar);
+        var f = document.createElement('div'); f.style.cssText = 'display:flex;gap:8px;align-items:center;font-size:12px'; var lt = document.createElement('span'); lt.style.cssText = 'flex:1;opacity:.7'; lt.textContent = '⏳ ' + leftTxt(c.n); f.appendChild(lt);
+        function bt(x, fn) { var b = document.createElement('button'); b.type = 'button'; b.textContent = x; b.style.cssText = 'border:0;border-radius:8px;padding:4px 10px;background:#ece8df;color:#15130f;font:700 12px inherit'; b.onclick = fn; f.appendChild(b); }
+        if (c.k) bt(ar() ? 'روح' : 'Go', function () { goTo(c.k); });
+        bt(ar() ? '✓ خلصت' : '✓ Done', function () { doneCard(c); window.thCompassTasks(box); });
+        r.appendChild(f); w.appendChild(r);
+      });
+      box.insertBefore(w, box.firstChild);
+    } catch (e) { }
+  };
 
   function refresh() {
     if (busy || document.hidden) return; busy = true;
