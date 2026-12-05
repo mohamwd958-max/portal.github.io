@@ -374,6 +374,15 @@ function showSub(k,a){
   u.style.setProperty('--sx',Math.max(12,Math.min(innerWidth-w-12,r?r.left+r.width/2-w/2:12))+'px');
   renderSide();
 }
+function gTabs(p){
+  const g=Object.keys(BGRP).find(x=>BGRP[x][1].some(y=>y[0]===p));if(!g)return'';
+  return'<div class="seg utab" id="gtabs" style="gap:6px;margin-bottom:12px;overflow:auto;flex-wrap:nowrap">'+BGRP[g][1].map(x=>'<button type="button" data-gt="'+x[0]+'"'+(x[0]===p?' class="on"':'')+' style="white-space:nowrap">'+esc(x[1])+'</button>').join('')+'</div>'}
+function gOpen(g){
+  const list=BGRP[g][1];if(list.some(x=>x[0]===page)){showSub(null);return}
+  showSub(null);want(g==='bk'?'sup':list[0][0])}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#gtabs [data-gt]');if(!b)return;e.stopPropagation();
+  const k=b.dataset.gt;if(k===page)return;if(dsBusy()||(page==='ds'&&!canLeave()))return;
+  if(NEEDS[k]&&cur!=null&&ST[cur]){D=null;page=null;openPage(k);renderSide();return}want(k)},true);
 function want(k){
   if(k.startsWith('path:')){showSub(null);if(!window.ThabitAdmin)return alert('ملف js/thabit-admin.js مش متحمّل.');if(k==='path:cur')ThabitAdmin.openCurriculum();else ThabitAdmin.openWords();return}
   if(NEEDS[k]){PICK=k;showSub('pick');const q=$('sub').querySelector('#q');if(q&&isDesk())q.focus();return}
@@ -895,6 +904,7 @@ function openPage(p){
   const t=TOOLS.find(x=>x[0]===p);
   $('lt').textContent=p==='ds'?'Daily supply · '+ST[cur][0]:p==='cal'?'Timeline · '+ST[cur][0]:p==='lib'?'الوسائط · '+ST[cur][0]:p==='prof'?'Profile · '+ST[cur][0]:p==='prot'?'Protocols':p==='phr'?'Phrases bucket':p==='wavs'?'Updates · Wave':p==='tt'?'Timeline':p==='task'?'Updates · Tasks'+(tkStu()!==null?' · '+ST[cur][0]:''):p==='mo'?'Updates · Monthly obligations':t[1];
   TK.key=null;$('lbody').innerHTML=p==='ds'?dsView():p==='cal'?'<div id="ac_ui"></div>':p==='lib'?'<div id="lb_ui"></div>':p==='prof'?'<div id="pf_ui"></div>':p==='prot'?'<div id="pt_ui"></div>':p==='phr'?'<div id="ph_ui"></div>':p==='wavs'?'<div id="ws_ui"></div>':p==='tt'?'<div id="tt_ui"></div>':p==='rep'?'<div id="ib_ui"></div>':p==='sup'?'<div id="sp_ui"></div>':p==='mo'?'<div id="mo_ui"></div>':p==='msg'?'<div class="pcard">جاري التحميل…</div>':p==='ann'?annList():p==='task'?taskView():p==='dash'?(dashReset(),dashView()):'<div class="pcard">'+t[1]+'<br>الشكل الداخلي بتاع الأداة دي هييجي في الخطوة الجاية.</div>';
+  try{$('lbody').insertAdjacentHTML('afterbegin',gTabs(p))}catch(e){}
   if(p==='sup')setTimeout(()=>window.ThabitSupportAdmin?ThabitSupportAdmin.mount($('sp_ui'),{sb,esc}):($('sp_ui').innerHTML='<div class="pcard">ملف js/adminsupport.js مش متحمّل.</div>'),0);
   $('layer').classList.toggle('mg',p==='msg');
   $('layer').classList.add('on');paintLt();addTab(p);if(p==='ds')dsInit();if(p==='msg')mgInit();if(p==='ds'||p==='task')tkLoad();if(p==='dash'){statInit();dwInit()}if(p==='wavs')wsInit();if(p==='tt')ttInit();if(p==='task'||p==='mo'||p==='wavs')$('lbody').insertAdjacentHTML('afterbegin',utab(p));if(p==='cal')acInit();if(p==='lib')lbInit();if(p==='prof')pfInit();if(p==='prot')ptInit();if(p==='phr')phInit();if(p==='rep')ibInit();if(p==='mo')moLoad();navPush();
@@ -1402,7 +1412,8 @@ async function ibClick(e){
 const AC={id:null,ym:'',data:null,sel:null,multi:null,drag:null,noclick:0,msg:'',busy:0,seq:0};
 const pad=n=>String(n).padStart(2,'0');
 const acBounds=ym=>{const [y,m]=ym.split('-').map(Number);return[ym+'-01',ym+'-'+pad(new Date(Date.UTC(y,m,0)).getUTCDate())]};
-function acInit(){AC.edH=null;const id=ST[cur][2].id;if(AC.id!==id||!AC.ym){AC.id=id;AC.ym=cairoDate().slice(0,7);AC.sel=cairoDate()}AC.data=null;AC.msg='';acLoad()}
+function acStatsLoad(){rpcA('admin_timeline_stats').then(d=>{AC.stats=d&&d.act?d:null;if(page==='cal')acPaint()}).catch(()=>{})}
+function acInit(){AC.edH=null;AC.pop=null;acStatsLoad();const id=ST[cur][2].id;if(AC.id!==id||!AC.ym){AC.id=id;AC.ym=cairoDate().slice(0,7);AC.sel=cairoDate()}AC.data=null;AC.msg='';acLoad()}
 async function acLoad(){
   const seq=++AC.seq,[a,b]=acBounds(AC.ym);acPaint();
   try{const d=await rpcA('admin_calendar',{p_tid:AC.id,p_from:a,p_to:b});if(seq!==AC.seq)return;AC.data=d;try{const pl=await getJ('day_plan?select=day,hour,text&day=gte.'+a+'&day=lte.'+b+'&order=hour.asc');AC.plan=Array.isArray(pl)?pl:[]}catch(e){AC.plan=[]}if(seq!==AC.seq)return}
@@ -1427,7 +1438,40 @@ function acPaint(){
     cells+='<button class="acd'+c+(q.pnd?' pnd':'')+(q.hol?' hol':'')+(d===AC.data.today?' today':'')+((AC.multi?AC.multi.includes(d):d===AC.sel)?' sel':'')+'" data-acd="'+d+'">'+k+(nos.length?'<small>#'+nos.join(' #')+'</small>':'')+'</button>';
   }
   const leg=[['att','حضر'],['abs','ما جاش'],['lv','Planned leave'],['pnd','طلب مستني'],['off','إجازة أكيدة'],['hol','أجازة رسمية']].map(x=>'<span><i class="ack '+x[0]+'"></i>'+x[1]+'</span>').join('');
-  e.innerHTML='<div class="wrap"><div class="card">'+nav+'<div class="acg">'+cells+'</div><div class="acleg" dir="rtl">'+leg+'</div><p class="hint">الشهر ده: حضر '+na+' · ما جاش '+nx+'</p><p class="hint">اسحب صباعك على الأيام علشان تحدّد كذا يوم مرة واحدة.</p></div>'+(AC.multi&&AC.multi.length>1?acMulti():acPanel()+acPlan())+'</div>';
+  e.innerHTML='<div class="wrap">'+acStats()+(AC.multi&&AC.multi.length>1?'':acPlan())+'<div class="card">'+nav+'<div class="acg">'+cells+'</div><div class="acleg" dir="rtl">'+leg+'</div><p class="hint">الشهر ده: حضر '+na+' · ما جاش '+nx+'</p><p class="hint">اسحب صباعك على الأيام علشان تحدّد كذا يوم مرة واحدة.</p></div>'+(AC.multi&&AC.multi.length>1?acMulti():acPanel())+'</div>';
+}
+const egp=n=>Math.round(+n||0).toLocaleString('en-US')+' ج';
+const f1=n=>(Math.round((+n||0)*10)/10).toString();
+function acStats(){
+  const S=AC.stats;if(!S)return'<div class="card"><h4>إحصائيات الشغل والدخل</h4><p class="hint">جاري التحميل…</p></div>';
+  const A=S.act,I=S.ideal,per=S.per||[],act=per.filter(x=>x.act&&+x.fee>0);
+  const exp=act.reduce((a,x)=>a+ +x.fee,0),mh=A.weekly_h*52/12,rate=mh>0?exp/mh:0;
+  const counted=per.filter(x=>+x.n>0).sort((a,b)=>b.n-a.n),nC=counted.length;
+  const today=new Date(S.today+'T12:00:00Z').getUTCDate();
+  const due=act.reduce((a,x)=>a+ +x.fee+ +x.pd,0),paid=per.reduce((a,x)=>a+ +x.paid_m,0),left=Math.max(0,due-paid),late=today>7&&left>0;
+  const adv=act.filter(x=>x.bm!=='arrears'),arr=act.filter(x=>x.bm==='arrears');
+  const pop=k=>AC.pop===k?'<div id="tl_pop" style="position:absolute;z-index:5;top:100%;inset-inline-start:0;margin-top:6px;min-width:210px;max-height:260px;overflow:auto;padding:8px 10px;border-radius:14px;background:var(--pn);border:1px solid var(--gbd);box-shadow:0 8px 28px rgba(0,0,0,.25)" dir="ltr">'
+    +(counted.length?counted.map(x=>'<div style="display:flex;justify-content:space-between;gap:16px;padding:4px 0;font-size:13px"><span dir="auto">'+esc(x.name)+'</span><b>'+x.n+'</b></div>').join(''):'<span class="hint">مفيش سيشنز</span>')+'</div>':'';
+  const cnt=k=>'<span style="position:relative;display:inline-block"><button type="button" data-tlcnt="'+k+'" style="border:0;background:none;color:var(--ink2);font:600 11px Cairo,Inter,sans-serif;padding:2px 0;cursor:pointer;text-decoration:underline dotted">من '+nC+' طالب ▾</button>'+pop(k)+'</span>';
+  const big=(l,v,sub)=>'<div style="margin:9px 0"><div class="hint" style="margin:0">'+l+'</div><div style="font:800 20px Inter,sans-serif">'+v+'</div>'+(sub||'')+'</div>';
+  const side=(t,body)=>'<div style="flex:1;min-width:0;padding:4px 10px"><h4 style="margin:0 0 4px">'+t+'</h4>'+body+'</div>';
+  const rows=per.filter(x=>x.act||+x.n>0).map(x=>{const hm=+x.mins/60*30.4/56,r=hm>0?+x.fee/hm:0;
+    return'<tr><td dir="auto">'+esc(x.name)+'</td><td>'+(+x.fee?egp(x.fee):'—')+'</td><td>'+(x.bm==='arrears'?'آخر الشهر':'مقدّم')+'</td><td>'+(+x.pd?egp(x.pd):'')+'</td><td>'+f1(hm)+'h</td><td>'+(r&&+x.fee?egp(r)+'/h':'—')+'</td></tr>'}).join('');
+  return'<div class="card" id="tl_stats"><h4>إحصائيات الشغل والدخل · آخر 8 أسابيع</h4>'
+   +'<div style="display:flex;gap:0;align-items:stretch"><div style="display:flex;flex:1;min-width:0">'
+   +side('Ideal · المخطط',big('ساعات الأسبوع',f1(I.weekly_h)+' h')+big('ساعات اليوم',f1(I.daily_h)+' h'))
+   +'<div style="width:1px;background:var(--gbd);margin:4px 0"></div>'
+   +side('Actual · الفعلي',big('ساعات الأسبوع',f1(A.weekly_h)+' h')+big('ساعات اليوم',f1(A.daily_h)+' h'))
+   +'</div></div>'
+   +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;margin-top:6px;padding-top:6px;border-top:1px solid var(--gbd)">'
+   +big('متوسط طول السيشن',f1(A.avg_min)+' دقيقة','<div>'+cnt('avg')+'</div>')
+   +big('سعر الساعة · الدقيقة',(rate?egp(rate)+' · '+f1(rate/60)+' ج':'—'),'<div>'+cnt('rate')+'</div>')
+   +big('المتوقع شهريًا',egp(exp),'<div class="hint" style="margin:0">'+act.length+' طالب مدفوع نشط</div>')
+   +big('دخل الشهر ده',egp(due),'<div class="hint" style="margin:0">اتدفع '+egp(paid)+' · متبقي <b style="color:'+(late?'#ef4444':'inherit')+'">'+egp(left)+'</b>'+(late?' · متأخر عن يوم 7':'')+'</div>')
+   +'</div>'
+   +'<details style="margin-top:8px"><summary class="hint" style="cursor:pointer">تفاصيل · كل طالب</summary>'
+   +'<p class="hint" style="margin:6px 0">المقدّم ('+adv.length+'): دفع شهر النهارده في أول 7 أيام منه. آخر الشهر ('+arr.length+'): دفع حساب الشهر اللي فات في أول 7 أيام من الشهر ده. المتأخرات مضافة على كل طالب.</p>'
+   +'<div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px;text-align:start"><tr class="hint"><th style="text-align:start">الطالب</th><th style="text-align:start">الاشتراك</th><th style="text-align:start">الدفع</th><th style="text-align:start">متأخر</th><th style="text-align:start">ساعات/شهر</th><th style="text-align:start">سعر الساعة</th></tr>'+rows+'</table></div></details></div>';
 }
 function acPlan(){
   const d=AC.sel;if(!d||d.slice(0,7)!==AC.ym||!AC.data)return'';
@@ -1484,6 +1528,7 @@ async function acWrite(fn){
 }
 function acClick(e){
   const t=s=>e.target.closest(s);let b;
+  {const tp=t('[data-tlcnt]');if(tp){AC.pop=AC.pop===tp.dataset.tlcnt?null:tp.dataset.tlcnt;acPaint();return}if(AC.pop&&!t('#tl_pop')){AC.pop=null;acPaint()}}
   if(b=t('[data-acm]')){const [y,m]=AC.ym.split('-').map(Number),x=new Date(Date.UTC(y,m-1+ +b.dataset.acm,1));AC.ym=x.getUTCFullYear()+'-'+pad(x.getUTCMonth()+1);AC.sel=null;AC.data=null;AC.msg='';acLoad();return}
   if(t('[data-acretry]')){AC.data=null;acLoad();return}
   if(!AC.data||AC.data.err||AC.busy)return;
@@ -1765,7 +1810,7 @@ function dashAct(a,i){
 $('sbtn').onclick=()=>side(!$('side').classList.contains('on'));
 $('scrim').onclick=()=>side(false);
 $('side').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;const k=b.dataset.b;if(k==='__out')return logout();
-  if(k.startsWith('g:')){const was=$('sub').dataset.k;showSub(was===k||(was==='pick'&&BGRP[k.slice(2)][1].some(x=>x[0]===PICK))?null:k,b);return}
+  if(k.startsWith('g:')){const was=$('sub').dataset.k;gOpen(k.slice(2));return}
   SUBA=b;want(k)};
 $('pov').onclick=e=>{
   const s=e.target.closest('[data-s]');
