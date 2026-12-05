@@ -157,16 +157,22 @@ body:has(#login.on) #side{display:none}
 </style>
 <style id="spacing-system">
 /* spacing system: roomy vertical rhythm, buttons always hold their words */
-.btn{height:auto!important;min-height:44px;padding:10px 20px;white-space:normal;line-height:1.35;text-align:center;overflow-wrap:anywhere;max-width:100%}
+.btn{height:auto!important;min-height:44px;padding:10px 20px;white-space:normal;line-height:1.35;text-align:center;overflow-wrap:normal;word-break:normal;max-width:100%}
+.row .btn{flex:1 1 auto;min-width:max-content}
+.row .btn{max-width:100%}
 .card{padding:16px;margin-bottom:16px}
 .card>*+*{margin-top:12px}
 .card>h4+*{margin-top:0}
-.row{gap:12px 10px}
+.row{gap:12px}
+#lbody{padding-top:20px;padding-bottom:calc(48px + env(safe-area-inset-bottom,0px))}
+#lbody [style*="gap:4px"],#lbody [style*="gap:6px"],#lbody [style*="gap:8px"],#sub [style*="gap:6px"]{gap:12px!important}
+#lbody [style*="margin-top:4px"],#lbody [style*="margin-top:6px"],#lbody [style*="margin-top:8px"],#lbody [style*="margin-top:10px"]{margin-top:12px!important}
+#lbody details>summary{padding:10px 0}
 .g2{row-gap:16px}
 .in{min-height:44px}
 .hint{line-height:1.55}
 .chips{gap:8px}
-#lbody>*+*{margin-top:4px}
+#lbody>*+*{margin-top:12px}
 #lbody label.hint{display:block;margin:12px 0 6px}
 .fit{height:auto!important;white-space:normal!important;line-height:1.35!important;padding-top:8px!important;padding-bottom:8px!important;overflow-wrap:anywhere}
 #lbody :has(.fsv){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;will-change:auto!important}
