@@ -2298,5 +2298,49 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
   sr(); setInterval(sr, 1500);
 })();
 </script>
+<script>
+/* Account lock: when the trainer sets the status to anything but Active, the trainee sees a dimmed screen with a message */
+(function () {
+  var MSG = {
+    paused: ['الأكاونت بتاع حضرتك تم إيقافه مؤقتًا. راجع مع مدربك.', 'Your account has been temporarily paused. Please check with your trainer.'],
+    terminated: ['الأكاونت بتاع حضرتك اتقفل خالص. راجع مع مدربك.', 'Your account has been closed. Please check with your trainer.'],
+    past: ['الاشتراك بتاع حضرتك انتهى والأكاونت مقفول. راجع مع مدربك لو حابب ترجع.', 'Your subscription has ended and the account is closed. Check with your trainer if you would like to return.'],
+    pending: ['الأكاونت بتاع حضرتك لسه ما اتفعّلش. راجع مع مدربك.', 'Your account is not active yet. Please check with your trainer.'],
+    other: ['الأكاونت بتاع حضرتك مش شغّال حاليًا. راجع مع مدربك.', 'Your account is not active right now. Please check with your trainer.']
+  };
+  function kind(raw) {
+    var s = String(raw || '').trim().toLowerCase();
+    if (!s) return 'active';
+    if (/terminat|منته|ملغ|مفصول/.test(s)) return 'terminated';
+    if (/paus|موقوف|متوقف|ايقاف|إيقاف|وقف/.test(s)) return 'paused';
+    if (/past|سابق|قديم/.test(s)) return 'past';
+    if (/pend|انتظار|منتظر|معلق/.test(s)) return 'pending';
+    if (/^(active|نشط|شغال|شغّال|فعال|مفعل)/.test(s)) return 'active';
+    return 'other';
+  }
+  function apply(p) {
+    var o = document.getElementById('thAcctLock');
+    if (!p || window.__thViewMode) { if (o) o.remove(); return; }
+    var k = kind(p.status_as_of_today);
+    if (k === 'active') { if (o) o.remove(); return; }
+    var en = false; try { en = localStorage.getItem('thabit_lang') === 'en'; } catch (e) { }
+    if (!o) {
+      o = document.createElement('div'); o.id = 'thAcctLock'; o.setAttribute('role', 'alertdialog'); o.setAttribute('aria-modal', 'true');
+      o.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(8,10,16,.88);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-family:Cairo,Inter,system-ui,sans-serif';
+      var c = document.createElement('div'); c.id = 'thAcctLockMsg';
+      c.style.cssText = 'max-width:380px;width:100%;text-align:center;color:#fff;background:#111827;border:1px solid #374151;border-radius:20px;padding:26px 22px;line-height:1.8;font-size:17px;font-weight:700';
+      o.appendChild(c); document.body.appendChild(o);
+    }
+    o.dir = en ? 'ltr' : 'rtl';
+    document.getElementById('thAcctLockMsg').textContent = (MSG[k] || MSG.other)[en ? 1 : 0];
+  }
+  function wrap() {
+    if (!window.thSetProfile || window.thSetProfile.__lk) return !!(window.thSetProfile && window.thSetProfile.__lk);
+    var old = window.thSetProfile, f = function (p) { try { old.apply(this, arguments); } finally { try { apply(p); } catch (e) { } } };
+    f.__lk = 1; window.thSetProfile = f; return true;
+  }
+  if (!wrap()) { var n = 0, iv = setInterval(function () { if (wrap() || ++n > 150) clearInterval(iv); }, 200); }
+})();
+</script>
 </body>
 </html>
