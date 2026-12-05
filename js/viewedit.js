@@ -399,13 +399,51 @@
     };
     host().appendChild(d);
   }
-  function pIn() { P = { st: 'run', startAt: Date.now(), acc: 0, since: Date.now(), next: HOUR, alertAt: 0, split: false }; pSave(); pPaint(); }
+  /* one session system: the View punch also writes the shared session_live row (same one the admin panel's timer / 🧩 / review use) */
+  function cNow() { return new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Cairo' })); }
+  function c2(n) { return (n < 10 ? '0' : '') + n; }
+  function cDay() { var c = cNow(); return c.getFullYear() + '-' + c2(c.getMonth() + 1) + '-' + c2(c.getDate()); }
+  function cHms() { var c = cNow(); return c2(c.getHours()) + ':' + c2(c.getMinutes()) + ':' + c2(c.getSeconds()); }
+  async function liveStart() {
+    try {
+      var d = cDay(), ex = await api('session_live?select=id&trainee_id=eq.' + ID + '&day=eq.' + d + '&status=in.(running,pending)');
+      if (ex && ex.length) return;
+      var a = await api('daily_supply?select=session_number&trainee_id=eq.' + ID + '&order=session_number.desc.nullslast&limit=1'), b = await api('session_live?select=session_number&trainee_id=eq.' + ID + '&status=in.(running,pending,done)&order=session_number.desc.nullslast&limit=1');
+      var n = Math.max((a && a[0] && +a[0].session_number) || 0, (b && b[0] && +b[0].session_number) || 0) + 1;
+      await api('session_live', 'POST', { trainee_id: ID, day: d, session_number: n, start_time: cHms() });
+    } catch (e) { }
+  }
+  async function liveEnd() {
+    try {
+      var d = cDay(), rows = await api('session_live?select=*&trainee_id=eq.' + ID + '&status=eq.running&order=id.desc&limit=1'), r = rows && rows[0]; if (!r) return;
+      var en = cHms(); await api('session_live?id=eq.' + r.id, 'PATCH', { end_time: en, status: 'pending', ask_at: null, updated_at: new Date().toISOString() });
+      var sm = /^(\d+):(\d+)/.exec(r.start_time), em = /^(\d+):(\d+)/.exec(en), mn = sm && em ? (+em[1] * 60 + +em[2]) - (+sm[1] * 60 + +sm[2]) : 0;
+      if (mn > 0) {
+        var bd = { session_number: r.session_number, start_time: r.start_time.slice(0, 5), end_time: en.slice(0, 5), total_minutes: mn, parts_count: 1, session_type: 'mono' }, ex = await api('daily_supply?select=id&trainee_id=eq.' + ID + '&supply_date=eq.' + r.day + '&limit=1');
+        if (ex && ex[0]) await api('daily_supply?id=eq.' + ex[0].id, 'PATCH', bd); else await api('daily_supply', 'POST', Object.assign({ trainee_id: ID, supply_date: r.day }, bd));
+      }
+    } catch (e) { }
+  }
+  /* opening the View page near his session time punches in by itself (no need to press Punch) */
+  async function autoPunch() {
+    try {
+      if (P.st !== 'idle') return;
+      var r = await api('basic_info?select=session_time,first_session,days_a_week,status_as_of_today&id=eq.' + ID); r = r && r[0]; if (!r) return;
+      var m = /(\d{1,2}):(\d{2})\s*([AP]M)?/i.exec(String(r.session_time || '')); if (!m) return;
+      var h = +m[1], ap = (m[3] || '').toUpperCase(); if (ap === 'PM' && h < 12) h += 12; if (ap === 'AM' && h === 12) h = 0;
+      var t = h * 60 + +m[2], c = cNow(), nm = c.getHours() * 60 + c.getMinutes(); if (nm < t - 30 || nm > t + 180) return;
+      var d = cDay(), ex = await api('session_live?select=id&trainee_id=eq.' + ID + '&day=eq.' + d + '&status=neq.dropped'), sp = await api('daily_supply?select=start_time,session_number,total_minutes&trainee_id=eq.' + ID + '&supply_date=eq.' + d);
+      if ((ex && ex.length) || (sp && sp.some(function (q) { return q.start_time || q.session_number || q.total_minutes; }))) return;
+      if (P.st === 'idle') { pIn(); pToast('بدأت الجلسة تلقائي ⏱'); }
+    } catch (e) { }
+  }
+  function pIn() { P = { st: 'run', startAt: Date.now(), acc: 0, since: Date.now(), next: HOUR, alertAt: 0, split: false }; pSave(); pPaint(); liveStart(); }
   function pPause() { P.note = ''; P.acc = pEl(); P.st = 'pause'; P.split = false; P.alertAt = 0; pSave(); pPaint(); }
   function pResume() { P.note = ''; P.since = Date.now(); P.st = 'run'; P.split = false; pSave(); pPaint(); }
   function pEnd() {
     var ms = pEl(), rec = { startAt: P.startAt, endAt: Date.now(), ms: ms };
     try { localStorage.setItem(PL, JSON.stringify(rec)); } catch (e) { }
-    P = { st: 'idle', startAt: 0, acc: 0, since: 0, next: HOUR, alertAt: 0, split: false }; pSave(); pAlertClose(); pPaint();
+    P = { st: 'idle', startAt: 0, acc: 0, since: 0, next: HOUR, alertAt: 0, split: false }; pSave(); pAlertClose(); pPaint(); liveEnd();
     pToast('الجلسة خلصت · ' + pFmt(ms) + ' (حفظها في الخطوة 3)');
   }
   function pAuto() { /* nobody answered: pause, and don't count the minutes nobody was there */
@@ -591,7 +629,7 @@
       var R = APP(); if (R && !R.getElementById('thVEpadS')) { var q = document.createElement('style'); q.id = 'thVEpadS'; q.textContent = '#lbody:not(.full){padding-bottom:calc(var(--thVEpad,0px) + 40px)!important}'; R.appendChild(q); }
     };
     var padT = 0; var padRetry = setInterval(function () { padStyle(); if (++padT > 20) clearInterval(padRetry); }, 700);
-    pPaint(); pTick(); setInterval(pTick, 1000); document.addEventListener('visibilitychange', function () { if (document.hidden) { if (P.st === 'run') { P.beat = Date.now(); pSave(); } } else pTick(); }); window.addEventListener('pagehide', function () { if (P.st === 'run') { P.beat = Date.now(); pSave(); } });
+    pPaint(); pTick(); setTimeout(autoPunch, 1500); setInterval(pTick, 1000); document.addEventListener('visibilitychange', function () { if (document.hidden) { if (P.st === 'run') { P.beat = Date.now(); pSave(); } } else pTick(); }); window.addEventListener('pagehide', function () { if (P.st === 'run') { P.beat = Date.now(); pSave(); } });
     try { var oc = 0; for (var i = 0; i < localStorage.length; i++) { var kk = localStorage.key(i); if (kk && kk.indexOf('thVEpunch:') === 0 && kk !== PK) { var o = JSON.parse(localStorage.getItem(kk) || 'null'); if (o && (o.st === 'run' || o.st === 'pause')) oc++; } } if (oc) setTimeout(function () { pToast('في ' + oc + ' جلسة مفتوحة عند طالب تاني'); }, 800); } catch (e) { }
     try { if (S.getItem('thVEcol')) setCol(true); } catch (e) { }
     sync(); window.addEventListener('resize', sync); if (window.ResizeObserver) new ResizeObserver(sync).observe(bar);
