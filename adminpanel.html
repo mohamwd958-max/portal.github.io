@@ -151,7 +151,9 @@ body.hassub #sub{display:block}
 #layer.mg .ltop{display:none}
 #layer.mg #lbody{padding:0;overflow:hidden;display:flex}
 #mgframe{flex:1;width:100%;height:100%;border:0;display:block}
-@media (max-width:999px){html body #layer.mg{z-index:70;inset:0;padding-top:env(safe-area-inset-top,0px)}}
+html body #layer.mg{z-index:60;inset:0 0 var(--bh) 0;padding-top:env(safe-area-inset-top,0px)}
+#side{z-index:2147483000!important}#sub{z-index:2147483001!important}
+body:has(#login.on) #side{display:none}
 </style>
 </head>
 <body>
@@ -177,7 +179,7 @@ body.hassub #sub{display:block}
 const IC={help:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.6 9.2a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.1-2.4 3.6M12 17h.01',menu:'M4 7h16M4 12h16M4 17h16',x:'M6 6l12 12M18 6L6 18',user:'M12 4a3.6 3.6 0 1 0 0 7.2A3.6 3.6 0 0 0 12 4zM5 20c.8-3.6 3.6-5.2 7-5.2s6.2 1.6 7 5.2',back:'M15 5l-7 7 7 7',theme:'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM12 3v18',pen:'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3',grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',chat:'M4 5h16v11H9l-5 4z',bell:'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',task:'M5 6l2 2 3-3M13 7h7M5 14l2 2 3-3M13 15h7',cal:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',up:'M12 16V4M7 9l5-5 5 5M5 20h14',flag:'M6 21V4M6 5h11l-2 4 2 4H6',box:'M4 5h16v4H4zM6 9v11h12V9M10 13h4',star:'M12 4l2.5 5 5.5.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.5-.8z',key:'M8 15a4 4 0 1 1 3-3l9 9M17 18l2-2',chart:'M4 20V11M10 20V4M16 20v-6M3 20h18',sq:'M4 4h16v16H4zM4 12h16M12 4v16',bot:'M5 8h14v10H5zM12 4v4M9 13h.01M15 13h.01',send:'M4 12l16-8-6 16-3-7z'};
 const svg=n=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+IC[n]+'"/></svg>';
 const $=id=>document.getElementById(id);
-const TOOLS=[['dash','Dashboard','grid'],['msg','Messenger','chat'],['ann','Updates','bell'],['task','Tasks','task'],['mo','Monthly obligations','cal'],['voi','Upload voices','up'],['rep','Inbound','flag'],['arc','Archive','box'],['gen','Generator','key'],['space','Space','sq'],['lib','Media','box'],['prof','Profile','user'],['wav','Waves','cal'],['wavs','Wave','cal'],['prot','Protocols','flag'],['phr','Phrases','chat'],['sup','Support resources','help'],['ai','Assistant','bot']];
+const TOOLS=[['dash','Dashboard','grid'],['msg','Messenger','chat'],['ann','Updates','bell'],['task','Tasks','task'],['mo','Monthly obligations','cal'],['voi','Upload voices','up'],['rep','Inbound','flag'],['arc','Archive','box'],['space','Space','sq'],['lib','Media','box'],['prof','Profile','user'],['wavs','Wave','cal'],['prot','Protocols','flag'],['phr','Phrases','chat'],['sup','Support resources','help'],['ai','Assistant','bot']];
 const SB_URL='https://vkfexceitwjmxncwceqb.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZrZmV4Y2VpdHdqbXhuY3djZXFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzMzY5MTEsImV4cCI6MjEwNTkxMjkxMX0.6ArXtykrZhdNInphpg_LQTIvULkpwnnlzHA3dKhrNoI',SKEY='thabit_admin_session';
 const ctx={email:'',uid:'',role:'—'};let ST=[],GROUPS=[];
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -341,7 +343,7 @@ $('sbtn').innerHTML=svg('menu');$('back').innerHTML=svg('back');
 function pdot(){const t=cur!==null&&ST[cur]?ST[cur][3]:'';return t?'<i class="pdot" style="background:'+FL[t][1]+'" role="img" aria-label="'+FL[t][0]+'" title="'+FL[t][0]+'"></i>':''}
 function paintLt(){if(page==='ds'&&ST[cur])$('lt').parentNode.querySelectorAll('.pdot').forEach(x=>x.remove()),$('lt').parentNode.insertAdjacentHTML('beforeend',pdot());else $('lt').parentNode.querySelectorAll('.pdot').forEach(x=>x.remove())}
 function renderAcc(){renderTabs()}
-const BAR=[['dash','Dashboard','grid'],['g:stu','Trainee','user'],['msg','Messenger','chat'],['ann','Updates','bell'],['g:bk','Buckets','box'],['voi','Upload voices','up'],['rep','Inbound','flag'],['wav','Waves','cal'],['tt','Timeline','cal'],['arc','Archive','star'],['gen','Generator','key'],['space','Space','sq'],['ai','Assistant','bot']];
+const BAR=[['dash','Dashboard','grid'],['g:stu','Trainee','user'],['msg','Messenger','chat'],['ann','Updates','bell'],['g:bk','Buckets','box'],['voi','Upload voices','up'],['rep','Inbound','flag'],['tt','Timeline','cal'],['arc','Archive','star'],['space','Space','sq'],['ai','Assistant','bot']];
 const BGRP={stu:['Trainee',[['ds','Daily supply','pen'],['cal','Timeline','cal'],['stu','المنهج','flag'],['lib','الوسائط المتعددة','box'],['prof','Profile','user']]],bk:['Buckets',[['path:cur','المسار والمنهج','grid'],['path:words','مستودع الكلمات','grid'],['sup','Support resources','help'],['prot','Protocols','flag'],['phr','Phrases bucket','chat']]]};
 const UPD=['ann','task','mo','wavs'];
 function renderSide(){
@@ -460,7 +462,7 @@ function mgInit(){
   f.onload=()=>{try{f.contentWindow.postMessage({type:'thabit-theme',theme:mgDark()?'dark':'light'},'*')}catch(e){}};
   f.srcdoc=mod({IC:{},STR:{en:{},ar:{}}}).srcdoc({admin:true});b.appendChild(f)}
 /* the messenger's own X button closes the page */
-window.addEventListener('message',e=>{if(e.source&&e.source===mgWin()&&e.data&&e.data.type==='thabit-close-page'&&e.data.page==='messenger'&&page==='msg')closePage()});
+window.addEventListener('message',e=>{if(e.source&&e.source===mgWin()&&e.data&&e.data.type==='thabit-close-page'&&e.data.page==='messenger'&&page==='msg')navBack()});
 /* ===== Tasks box (inside Daily supply) = Training Program buttons -> small "add task" widget; Updates · Pop-up = green New tag on any sidebar button. Layout only, no functionality yet ===== */
 const SBN=[['Home',[['home','Home'],['store','Store'],['feed','Feed'],['messenger','Messenger'],['calendar','Calendar'],['support','Support'],['view','Platform View'],['finance','Finance']]],
 ['Training Program',[['compass','Compass'],['dash','Dashboard'],['ydict','Your Dictionary'],['res','Resources'],['dict','Dictionary'],['mirror','Mirror'],['space','Space'],['library','Library'],['passist','Pronunciation Assistant']]],
@@ -882,15 +884,20 @@ function dsClick(e){
 }
 function markDirty(){D.dirty=true;if(D.type==='separated')D.touched.add(D.part);dsSay('فيه تعديلات لسه ماتحفظتش')}
 const utab=p=>'<div class="wrap"><div class="seg utab">'+[['ann','Updates'],['task','Tasks'],['mo','Monthly obligations'],['wavs','Wave']].map(x=>'<button type="button" data-ut="'+x[0]+'"'+(x[0]===p?' class="on"':'')+'>'+x[1]+'</button>').join('')+'</div></div>';
+/* Back history: every page opened from the bar is one history entry, so Back returns to the previous button's page */
+var NAV={skip:0};
+function navPush(){if(NAV.skip)return;const st={thp:page,c:NEEDS[page]&&cur!==null?cur:null},o=history.state;if(o&&o.thp===st.thp&&o.c===st.c)return;history.pushState(st,'')}
+function navBack(){if(history.state&&history.state.thp)history.back();else closePage()}
+window.addEventListener('popstate',e=>{const st=e.state;NAV.skip=1;try{if(page==='msg')MG.open=null;D=null;if(st&&st.thp){if(st.c!==null&&st.c!==undefined)cur=st.c;page=null;openPage(st.thp)}else{page=null;NAV.skip=0;openPage('dash')}}finally{NAV.skip=0}});
 function openPage(p){
   if(dsBusy()||(page==='ds'&&!canLeave()))return;D=null;
   page=p;side(false);renderSide();
   const t=TOOLS.find(x=>x[0]===p);
-  $('lt').textContent=p==='ds'?'Daily supply · '+ST[cur][0]:p==='cal'?'Timeline · '+ST[cur][0]:p==='lib'?'الوسائط · '+ST[cur][0]:p==='prof'?'Profile · '+ST[cur][0]:p==='prot'?'Protocols':p==='phr'?'Phrases bucket':p==='wav'?'Waves':p==='wavs'?'Updates · Wave':p==='tt'?'Timeline':p==='task'?'Updates · Tasks'+(tkStu()!==null?' · '+ST[cur][0]:''):p==='mo'?'Updates · Monthly obligations':t[1];
-  TK.key=null;$('lbody').innerHTML=p==='ds'?dsView():p==='cal'?'<div id="ac_ui"></div>':p==='lib'?'<div id="lb_ui"></div>':p==='prof'?'<div id="pf_ui"></div>':p==='prot'?'<div id="pt_ui"></div>':p==='phr'?'<div id="ph_ui"></div>':p==='wav'?'<div id="wv_ui"></div>':p==='wavs'?'<div id="ws_ui"></div>':p==='tt'?'<div id="tt_ui"></div>':p==='rep'?'<div id="ib_ui"></div>':p==='sup'?'<div id="sp_ui"></div>':p==='mo'?'<div id="mo_ui"></div>':p==='msg'?'<div class="pcard">جاري التحميل…</div>':p==='ann'?annList():p==='task'?taskView():p==='dash'?(dashReset(),dashView()):'<div class="pcard">'+t[1]+'<br>الشكل الداخلي بتاع الأداة دي هييجي في الخطوة الجاية.</div>';
+  $('lt').textContent=p==='ds'?'Daily supply · '+ST[cur][0]:p==='cal'?'Timeline · '+ST[cur][0]:p==='lib'?'الوسائط · '+ST[cur][0]:p==='prof'?'Profile · '+ST[cur][0]:p==='prot'?'Protocols':p==='phr'?'Phrases bucket':p==='wavs'?'Updates · Wave':p==='tt'?'Timeline':p==='task'?'Updates · Tasks'+(tkStu()!==null?' · '+ST[cur][0]:''):p==='mo'?'Updates · Monthly obligations':t[1];
+  TK.key=null;$('lbody').innerHTML=p==='ds'?dsView():p==='cal'?'<div id="ac_ui"></div>':p==='lib'?'<div id="lb_ui"></div>':p==='prof'?'<div id="pf_ui"></div>':p==='prot'?'<div id="pt_ui"></div>':p==='phr'?'<div id="ph_ui"></div>':p==='wavs'?'<div id="ws_ui"></div>':p==='tt'?'<div id="tt_ui"></div>':p==='rep'?'<div id="ib_ui"></div>':p==='sup'?'<div id="sp_ui"></div>':p==='mo'?'<div id="mo_ui"></div>':p==='msg'?'<div class="pcard">جاري التحميل…</div>':p==='ann'?annList():p==='task'?taskView():p==='dash'?(dashReset(),dashView()):'<div class="pcard">'+t[1]+'<br>الشكل الداخلي بتاع الأداة دي هييجي في الخطوة الجاية.</div>';
   if(p==='sup')setTimeout(()=>window.ThabitSupportAdmin?ThabitSupportAdmin.mount($('sp_ui'),{sb,esc}):($('sp_ui').innerHTML='<div class="pcard">ملف js/adminsupport.js مش متحمّل.</div>'),0);
   $('layer').classList.toggle('mg',p==='msg');
-  $('layer').classList.add('on');paintLt();addTab(p);if(p==='ds')dsInit();if(p==='msg')mgInit();if(p==='ds'||p==='task')tkLoad();if(p==='dash'){statInit();dwInit()}if(p==='wavs')wsInit();if(p==='tt')ttInit();if(p==='task'||p==='mo'||p==='wavs')$('lbody').insertAdjacentHTML('afterbegin',utab(p));if(p==='cal')acInit();if(p==='lib')lbInit();if(p==='prof')pfInit();if(p==='prot')ptInit();if(p==='phr')phInit();if(p==='wav')wvInit();if(p==='rep')ibInit();if(p==='mo')moLoad();
+  $('layer').classList.add('on');paintLt();addTab(p);if(p==='ds')dsInit();if(p==='msg')mgInit();if(p==='ds'||p==='task')tkLoad();if(p==='dash'){statInit();dwInit()}if(p==='wavs')wsInit();if(p==='tt')ttInit();if(p==='task'||p==='mo'||p==='wavs')$('lbody').insertAdjacentHTML('afterbegin',utab(p));if(p==='cal')acInit();if(p==='lib')lbInit();if(p==='prof')pfInit();if(p==='prot')ptInit();if(p==='phr')phInit();if(p==='rep')ibInit();if(p==='mo')moLoad();navPush();
 }
 function closePage(){if(dsBusy()||(page==='ds'&&!canLeave()))return;D=null;MG.open=null;const was=page;page=null;$('layer').classList.remove('on');OPEN=OPEN.filter(t=>!(t.p===was&&(!NEEDS[was]||t.c===cur)));renderTabs();renderSide()}
 
@@ -1097,72 +1104,6 @@ function ttClick(e){
     to.forEach(d=>ttSet(d,ttDay(TT.day).map(b=>({...b}))));TT.msg='اتنسخ ✓ ('+to.map(d=>TTD[d]).join('، ')+')';ttSave();ttPaint(true);return}
 }
 document.addEventListener('change',e=>{if(page==='tt'&&e.target.matches('[data-ttf="k"]')){const k=e.target.value;document.querySelectorAll('#tt_ui [data-ttg]').forEach(x=>x.hidden=x.dataset.ttg!==k)}});
-
-/* ===== Waves: Wave 0 = current trainees; Wave 1+ = intake from placement (accepted fill seats in order, the rest wait) ===== */
-const WV={tab:1,waves:[],reqs:[],msg:'',busy:0,err:'',ed:false,draft:{}};
-async function wvInit(){WV.msg='';WV.err='';WV.ed=false;wvPaint();await wvLoad()}
-async function wvLoad(){try{const[w,r]=await Promise.all([getJ('waves?select=*&order=id.asc'),rpcA('admin_placement')]);WV.waves=w;WV.reqs=Array.isArray(r)?r:[];WV.err='';try{const pv=await getJ('pl_view?select=sid,sec,ms,n&limit=50000');WV.pv=Array.isArray(pv)?pv:[]}catch(x){WV.pv=[]}}catch(e){WV.err=e.message}wvPaint()}
-const wvMN={vodafone:'Vodafone Cash',instapay:'InstaPay'};
-function wvPaint(){
-  const e=$('wv_ui');if(!e||page!=='wav')return;
-  if(WV.err){e.innerHTML='<div class="wrap"><div class="pcard">❌ '+esc(WV.err)+'<br><button class="btn ghost" data-wvretry>حاول تاني</button></div></div>';return}
-  const w=WV.waves.find(x=>x.id===WV.tab)||WV.waves[0];if(!w){e.innerHTML='<div class="wrap"><div class="pcard">جاري التحميل…</div></div>';return}
-  const tabs='<div class="seg" style="margin-bottom:12px">'+WV.waves.map(x=>'<button data-wvtab="'+x.id+'" class="'+(x.id===w.id?'on':'')+'">'+esc(x.name)+'</button>').join('')+'<button data-wvnew>+</button></div>';
-  let h='';
-  if(w.id===0){
-    const cur=ST.length;h='<div class="card"><h4>'+esc(w.name)+'<small>الطلبة الحاليين</small></h4><div class="big" style="font:800 28px Inter">'+cur+'</div><p class="hint">'+esc(w.note||'')+'</p></div><div class="card">'+ST.map(s=>'<div class="acs" dir="auto">'+esc(s[0])+'</div>').join('')+'</div>';
-  }else{
-    const rs=WV.reqs.filter(r=>(r.wave_id==null?1:r.wave_id)===w.id).sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
-    const live=rs.filter(r=>r.status!=='rejected'),pos=new Map(live.map((r,i)=>[r.id,i+1])),acc=rs.filter(r=>r.status==='accepted').length,seats=w.seats||0;
-    h=(WV.ed?'<div class="card"><h4>'+esc(w.name)+'</h4><label class="hint">الاسم</label><input class="in" data-wf="name" value="'+esc(w.name)+'"><label class="hint">تاريخ البداية</label><input class="in" type="date" data-wf="starts_on" value="'+esc(w.starts_on||'')+'"><label class="hint">عدد المقاعد (9–11)</label><input class="in" type="number" min="1" max="30" data-wf="seats" value="'+esc(w.seats||11)+'"><label class="hint">المدرّب</label><input class="in" dir="auto" data-wf="trainer" value="'+esc(w.trainer||'')+'"><label class="hint">ملاحظة</label><input class="in" dir="auto" data-wf="note" value="'+esc(w.note||'')+'"><div class="row"><button class="btn ac" data-wvsave="'+w.id+'">Save</button><button class="btn ghost" data-wvcancel>Cancel</button></div></div>'
-      :'<div class="card"><h4>'+esc(w.name)+'<small>'+(w.starts_on?dayLbl(w.starts_on):'من غير تاريخ')+'</small></h4><div>المقاعد: <b>'+Math.min(acc,seats)+' / '+seats+'</b> · قائمة الانتظار: <b>'+Math.max(acc-seats,0)+'</b> · مستني قرارك: <b>'+rs.filter(r=>r.status==='pending').length+'</b></div>'+(w.trainer?'<div class="hint">المدرّب: '+esc(w.trainer)+'</div>':'<div class="hint">المدرّب: —</div>')+(w.note?'<div class="hint">'+esc(w.note)+'</div>':'')+'<button class="btn ghost" data-wvedit style="margin-top:8px">تعديل</button></div>')
-     +(WV.msg?'<p class="hint" role="status">'+esc(WV.msg)+'</p>':'')
-     +(rs.length?rs.map(r=>{const p=pos.get(r.id),st=r.status==='accepted'?'Accepted ✓':r.status==='rejected'?'Rejected ✕':'⏳ مستني';
-       return '<div class="card ibc"><h4><span dir="auto">'+esc(r.name)+'</span><small>'+(p?(p<=seats?'#'+p:'انتظار '+(p-seats)):'—')+'</small></h4><small dir="ltr">'+esc(r.phone)+' · '+esc(wvMN[r.method]||r.method)+(r.confirmation_no?' · '+esc(r.confirmation_no):'')+' · '+ibWhen(r.created_at)+' · '+st+'</small>'
-        +(r.expectations?'<details><summary class="hint">المتوقع منه</summary><div dir="auto" style="white-space:pre-wrap">'+esc(r.expectations)+'</div></details>':'')
-        +(r.proof_path?'<button class="btn ghost" data-wvproof="'+esc(r.proof_path)+'">عرض الإيصال</button>':'')
-        +(r.status==='pending'?'<textarea class="in" data-wvr="'+r.id+'" dir="auto" maxlength="1500" placeholder="رد (اختياري)" style="min-height:44px;margin:8px 0"></textarea><div class="row"><button class="btn ac" data-wvd="1" data-id="'+r.id+'">قبول</button><button class="btn ghost" data-wvd="0" data-id="'+r.id+'">رفض</button></div>':(r.admin_reply?'<small>الرد: '+esc(r.admin_reply)+'</small>':''))+'</div>'}).join(''):'<div class="pcard">مفيش طلبات في الـ Wave ده لسه.</div>');
-  }
-  e.innerHTML='<div class="wrap">'+tabs+h+wvStats()+'</div>';
-}
-
-/* placement-page visit stats (anonymous; filled by the tracker at the bottom of placement.html) */
-const WVSEC=[['waves-pub','الدفعة المفتوحة'],['plans-grp','الأنظمة والخطط'],['about-p1','من نحن ١'],['about-p2','من نحن ٢'],['about-p3','من نحن ٣'],['about-p4','من نحن ٤'],['exp-duration','المدة'],['exp-money','الفلوس'],['exp-sessions','الجلسات'],['exp-from-me','المتوقع من المدرب'],['exp-from-you','المتوقع منك'],['policies-entry','مدخل السياسات'],['wrapup','الخاتمة'],['pol-card','قراءة السياسات'],['pl-done','شاشة الإنهاء']];
-const WVACT=[['act:flip1','قلب الخطة الأولى'],['act:flip2','قلب الخطة الثانية'],['act:flip3','قلب الخطة الثالثة'],['act:audio','تشغيل الصوت'],['act:pdf','تحميل PDF السياسات'],['act:whatsapp','زرار واتساب'],['act:lookagain','"أبُصّ بصّة كمان"']];
-const wvDur=ms=>{const s=Math.round(ms/1000);return s<60?s+' ث':Math.floor(s/60)+' د '+(s%60)+' ث'};
-function wvStats(){
-  const pv=WV.pv||[],by={},sids=new Set();pv.forEach(r=>{(by[r.sec]=by[r.sec]||[]).push(r)});
-  const opened=new Set((by.open||[]).map(r=>r.sid)).size;
-  let h='<div class="tkg">إحصائيات صفحة التسجيل</div>';
-  if(!opened){return h+'<div class="pcard">لسه مفيش زيارات متسجّلة. الأرقام بتبدأ تتجمّع من أول زيارة بعد التحديث.</div>'}
-  const seen=id=>new Set((by['v:'+id]||[]).map(r=>r.sid));
-  const rows=WVSEC.map(([id,l],i)=>{const v=seen(id),ms=(by[id]||[]).reduce((a,r)=>a+(+r.ms||0),0);return{id,l,i,v:v.size,set:v,ms}});
-  const far={};const all=new Set(pv.map(r=>r.sid));
-  all.forEach(sid=>{let m=-1;rows.forEach(r=>{if(r.set.has(sid))m=Math.max(m,r.i)});const k=m<0?'فتح الصفحة بس':rows[m].l;far[k]=(far[k]||0)+1});
-  const done=new Set((by.done||[]).map(r=>r.sid)).size,sub=WV.reqs.length;
-  h+='<div class="card"><h4>الأرقام الأساسية</h4><div>فتحوا الصفحة: <b>'+opened+'</b></div><div>أرسلوا الطلب (دفع + توقعات): <b>'+sub+'</b></div><div>وصلوا لشاشة الإنهاء: <b>'+done+'</b> ('+Math.round(done/opened*100)+'%)</div></div>';
-  h+='<div class="card"><h4>وقفوا فين (آخر قسم وصلوا له)</h4>'+Object.entries(far).sort((a,b)=>b[1]-a[1]).map(([k,n])=>'<div>'+esc(k)+': <b>'+n+'</b></div>').join('')+'</div>';
-  h+='<div class="card"><h4>كل قسم: كام واحد شافه ومتوسط الوقت</h4>'+rows.map(r=>'<div>'+esc(r.l)+': <b>'+r.v+'</b> ('+Math.round(r.v/opened*100)+'%)'+(r.v?' · متوسط '+wvDur(r.ms/r.v):'')+'</div>').join('')+'</div>';
-  const top=rows.filter(r=>r.ms).sort((a,b)=>b.ms-a.ms).slice(0,3);
-  h+='<div class="card"><h4>أكتر حاجة قعدوا عندها</h4>'+(top.length?top.map(r=>'<div>'+esc(r.l)+': <b>'+wvDur(r.ms)+'</b> إجمالي</div>').join(''):'—')+'</div>';
-  const ac=WVACT.map(([k,l])=>{const a=by[k]||[];return{l,n:a.reduce((x,r)=>x+(+r.n||0),0),p:new Set(a.map(r=>r.sid)).size}}).filter(x=>x.n).sort((a,b)=>b.n-a.n);
-  h+='<div class="card"><h4>أكتر حاجة استخدموها</h4>'+(ac.length?ac.map(x=>'<div>'+esc(x.l)+': <b>'+x.n+'</b> مرة · '+x.p+' شخص</div>').join(''):'—')+'</div>';
-  return h;
-}
-async function wvClick(e){
-  const g=k=>e.target.closest('['+k+']');let t;if(WV.busy)return;
-  if(g('data-wvretry')){wvInit();return}
-  if(t=g('data-wvtab')){WV.tab=+t.dataset.wvtab;WV.ed=false;WV.msg='';wvPaint();return}
-  if(g('data-wvedit')){WV.ed=true;wvPaint();return}
-  if(g('data-wvcancel')){WV.ed=false;wvPaint();return}
-  try{
-    if(g('data-wvnew')){const id=Math.max(...WV.waves.map(x=>x.id))+1;WV.busy=1;await write('waves','POST',{id,name:'Wave '+id,seats:11});WV.busy=0;WV.tab=id;WV.ed=true;await wvLoad();return}
-    if(t=g('data-wvsave')){const b={};document.querySelectorAll('#wv_ui [data-wf]').forEach(i=>{const k=i.dataset.wf;let v=i.value.trim();b[k]=k==='seats'?(+v||11):(v||null)});if(!b.name)b.name='Wave';WV.busy=1;await write('waves?id=eq.'+t.dataset.wvsave,'PATCH',b);WV.busy=0;WV.ed=false;WV.msg='اتحفظ ✓';await wvLoad();return}
-    if(t=g('data-wvd')){const id=+t.dataset.id,yes=t.dataset.wvd==='1',ta=document.querySelector('[data-wvr="'+id+'"]');WV.busy=1;await rpcA('admin_placement_decide',{p_id:id,p_accept:yes,p_reply:ta?ta.value:null});WV.busy=0;WV.msg=yes?'اتقبل ✓':'اترفض';await wvLoad();return}
-    if(t=g('data-wvproof')){const w=window.open('','_blank'),tk=await token();const r=await fetch(SB_URL+'/storage/v1/object/authenticated/placement-proofs/'+encodeURI(t.dataset.wvproof),{headers:{apikey:SB_KEY,Authorization:'Bearer '+tk}});if(!r.ok){if(w)w.close();throw new Error('الإيصال مش متاح ('+r.status+')')}const u=URL.createObjectURL(await r.blob());if(w)w.location.href=u;return}
-  }catch(x){WV.busy=0;WV.msg='❌ '+x.message;wvPaint()}
-}
-
 
 /* ===== shared tags: domains / kinds / levels (admin only; students never see these) ===== */
 const DOMAINS=[['general','حياة عامة · General life'],['home_family','البيت والعيلة'],['cafes','كافيهات ومطاعم'],['retail','محلات وتسوق'],['accounting','محاسبة'],['business','شركات · Business'],['marketing','Marketing'],['customer_service','Call center وخدمة عملاء'],['engineering','هندسة · Engineering'],['tech','IT / Tech'],['medical','طب · Medical'],['travel','سفر وفنادق'],['education','تعليم وتدريس'],['hr_recruiting','موارد بشرية وتوظيف'],['training','تدريب وتنمية'],['physics','فيزياء'],['chemistry','كيمياء'],['aviation','طيران ومضيفين'],['legal','قانون'],['banking','بنوك وتمويل'],['construction','مقاولات وبناء'],['logistics','شحن ولوجستيات'],['media','إعلام وصحافة'],['sports','رياضة'],['beauty','تجميل وصالونات']];
@@ -1779,7 +1720,7 @@ $('back').onclick=()=>{
   if(page==='dash'&&DB.view==='profile'){DB.view='list';DB.msg='';dashPaint();return}
   if(page==='sup'&&window.ThabitSupportAdmin&&ThabitSupportAdmin.back())return;
   if(page==='ann'&&AN.step!=='home'){annSync();annGo(AN.step==='editor'?'pick':'home');return}
-  closePage();
+  navBack();
 };
 $('lbody').onclick=e=>{
   if(page==='dash'){
@@ -1805,7 +1746,7 @@ $('lbody').onclick=e=>{
   if(page==='phr'){phClick(e);return}
   if(page==='tt'){ttClick(e);return}
   if(page==='wavs'){wsClick(e);return}
-  if(page==='wav'){wvClick(e);return}
+  
   if(page==='cal'){acClick(e);return}
   if(page==='rep'){ibClick(e);return}
   if(page==='ds'&&D)dsClick(e);
