@@ -201,8 +201,10 @@
     if (txt) logAdd(txt.replace(/^[^:]*:\s*/, '').replace(/\.$/, ''));
     var d = document.createElement('div');
     d.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl;font-family:Cairo,Inter,sans-serif';
-    d.innerHTML = '<div style="background:#fff;color:#111;border-radius:16px;padding:16px;max-width:420px;width:100%;max-height:calc(100vh - var(--thVEh,0px) - 30px);overflow:auto"><b>🔔 ابعت إشعار للطالب' + (VE.log.length > 1 ? ' · ' + VE.log.length + ' حاجة هتتبعت مع بعض' : '') + '</b><textarea dir="auto" style="width:100%;box-sizing:border-box;min-height:90px;margin:10px 0 6px;padding:8px;border:1px solid #ccc;border-radius:10px;font:inherit"></textarea><div data-mw></div><div data-log style="font-size:11px;opacity:.75;margin:4px 0 8px;line-height:1.7"></div><div style="display:flex;gap:8px"><button data-s style="flex:1;padding:10px;border:0;border-radius:10px;background:#0f766e;color:#fff;font:700 14px inherit">📤 ابعتها دلوقتي</button><button data-n style="flex:1;padding:10px;border:0;border-radius:10px;background:#fde68a;font:700 14px inherit">⏳ استنى، هضيف كمان</button></div><div style="text-align:center;margin-top:6px"><a href="#" data-drop style="font-size:12px;color:#dc2626">تجاهل (ماتبعتش حاجة)</a></div><p data-m style="font-size:12px;margin:6px 0 0"></p></div>';
+    d.innerHTML = '<div style="background:#fff;color:#111;border-radius:16px;padding:16px;max-width:420px;width:100%;max-height:calc(100vh - var(--thVEh,0px) - 30px);overflow:auto"><b>🔔 ابعت إشعار للطالب' + (VE.log.length > 1 ? ' · ' + VE.log.length + ' حاجة هتتبعت مع بعض' : '') + '</b><div data-bigw style="display:none;margin:8px 0;font-size:13px"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-big> ضمّها كمان في الإشعار الكبير (popup)</label><div style="font-size:11px;opacity:.7;margin-top:2px">من غيره: بتوصله نقطة/رقم على الزرار بس.</div></div><div data-bigb><textarea dir="auto" style="width:100%;box-sizing:border-box;min-height:90px;margin:10px 0 6px;padding:8px;border:1px solid #ccc;border-radius:10px;font:inherit"></textarea><div data-mw></div></div><div data-log style="font-size:11px;opacity:.75;margin:4px 0 8px;line-height:1.7"></div><div style="display:flex;gap:8px"><button data-s style="flex:1;padding:10px;border:0;border-radius:10px;background:#0f766e;color:#fff;font:700 14px inherit">📤 ابعتها دلوقتي</button><button data-n style="flex:1;padding:10px;border:0;border-radius:10px;background:#fde68a;font:700 14px inherit">⏳ استنى، هضيف كمان</button></div><div style="text-align:center;margin-top:6px"><a href="#" data-drop style="font-size:12px;color:#dc2626">تجاهل (ماتبعتش حاجة)</a></div><p data-m style="font-size:12px;margin:6px 0 0"></p></div>';
     var ta = d.querySelector('textarea'); ta.value = autoText(); var mv = {};
+    var hasK = Object.keys(VE.keys).length > 0, chk = d.querySelector('[data-big]'), bb = d.querySelector('[data-bigb]');
+    if (hasK) { d.querySelector('[data-bigw]').style.display = 'block'; chk.checked = VE.plain > 0; bb.style.display = chk.checked ? '' : 'none'; chk.onchange = function () { bb.style.display = chk.checked ? '' : 'none'; }; }
     function paintMic() { var w = d.querySelector('[data-mw]'); w.innerHTML = micHtml('n', mv); micWire(w, function () { return mv; }, paintMic); }
     paintMic();
     host().appendChild(d);
@@ -210,10 +212,13 @@
     d.querySelector('[data-n]').onclick = function () { pendSave(true); d.remove(); pToast && pToast(VE.log.length ? 'اتأجّل · في ' + VE.log.length + ' حاجة مستنية، هتتبعت مع بعض' : 'تمام'); };
     d.querySelector('[data-drop]').onclick = function (e) { e.preventDefault(); if (!VE.log.length || confirm('تمسح ' + VE.log.length + ' حاجة معلّقة من غير ما تبعتها؟')) { logClear(); d.remove(); } };
     d.querySelector('[data-s]').onclick = async function () {
-      var t = ta.value.trim(), m = d.querySelector('[data-m]');
-      if (!t && !mv.blob) { d.remove(); return; }
+      var big = !hasK || chk.checked, t = ta.value.trim(), m = d.querySelector('[data-m]'), bdg = hasK ? JSON.parse(JSON.stringify(VE.keys)) : null;
+      if (big && !t && !mv.blob) { d.remove(); return; }
       m.textContent = 'جاري الإرسال…';
-      try { var vu = mv.blob ? await vUpload(mv.blob, 'n') : null; await api('notifications', 'POST', [{ trainee_id: ID, kind: 'message', title: 'رسالة من مدرّبك', body: t, meta: { category: 'general', persist: 'ack', voice: vu } }]); logClear(); d.remove(); }
+      try {
+        if (big) { var vu = mv.blob ? await vUpload(mv.blob, 'n') : null, mt = { category: 'general', persist: 'ack', voice: vu }; if (bdg) mt.badge = bdg; await api('notifications', 'POST', [{ trainee_id: ID, kind: 'message', title: 'رسالة من مدرّبك', body: t, meta: mt }]); }
+        else await api('notifications', 'POST', [{ trainee_id: ID, kind: 'message', title: '🔔 فيه جديد عندك', body: VE.log.join('، '), meta: { category: 'general', persist: '24h', badge: bdg } }]);
+        logClear(); d.remove(); }
       catch (e) { m.textContent = '❌ ' + e.message; }
     };
   }
@@ -251,10 +256,11 @@
   }
   var PEND_K = 'thVEpend:' + ID;
   function pendLoad() { try { var o = JSON.parse(localStorage.getItem(PEND_K) || 'null'); return o && o.items ? o : { items: [] }; } catch (e) { return { items: [] }; } }
-  function pendSave(touch) { try { if (!VE.log.length) { localStorage.removeItem(PEND_K); return; } var o = pendLoad(); localStorage.setItem(PEND_K, JSON.stringify({ id: ID, name: S.getItem('thVWname') || '', items: VE.log, t0: o.t0 || Date.now(), ask: touch ? Date.now() : (o.ask || Date.now()) })); } catch (e) { } }
-  function logAdd(t) { if (t && VE.log.indexOf(t) < 0) { VE.log.push(t); pendSave(true); } }
-  function logClear() { VE.log.length = 0; pendSave(); }
-  var VE = window.__VE = { on: false, id: ID, dirtyFns: [], log: pendLoad().items, rpc: async function (fn, args) {
+  /* VE.keys = {sidebarKey: count} of things added on a specific screen (they get a badge on that button); VE.plain = changes with no screen */
+  function pendSave(touch) { try { if (!VE.log.length) { localStorage.removeItem(PEND_K); return; } var o = pendLoad(); localStorage.setItem(PEND_K, JSON.stringify({ id: ID, name: S.getItem('thVWname') || '', items: VE.log, keys: VE.keys, plain: VE.plain, t0: o.t0 || Date.now(), ask: touch ? Date.now() : (o.ask || Date.now()) })); } catch (e) { } }
+  function logAdd(t, k, n) { if (!t) return; if (VE.log.indexOf(t) < 0) VE.log.push(t); if (k) VE.keys[k] = (VE.keys[k] || 0) + (n || 1); else VE.plain++; pendSave(true); }
+  function logClear() { VE.log.length = 0; VE.keys = {}; VE.plain = 0; pendSave(); }
+  var VE = window.__VE = { on: false, id: ID, dirtyFns: [], log: pendLoad().items, keys: pendLoad().keys || {}, plain: pendLoad().plain || 0, rpc: async function (fn, args) {
     var r = await RF(SB + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok(), 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
     var t = await r.text(), j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { }
     if (!r.ok) throw new Error((j && (j.message || j.hint)) || ('خطأ ' + r.status)); return j;
@@ -453,7 +459,7 @@
         try {
           var au = item.blob ? await uploadAudio(item.blob, 'dandana') : null;
           await api('dandana_items', 'POST', [{ trainee_id: ID, text: en, ar: ar || null, audio_url: au, domain: 'admin', sent_on: cairoToday, next_due: new Date(Date.now() + 2 * 864e5).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) }]);
-          logAdd('جملة جديدة في دندنة'); item.blob = null; reload();
+          logAdd('جملة جديدة في دندنة', 'ydict'); item.blob = null; reload();
           setTimeout(function () { askText(''); }, 400);
         } catch (e) { st.textContent = '❌ ' + e.message; }
       };
@@ -521,7 +527,7 @@
         sync(); var m = d.querySelector('[data-m]'), today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }), due = new Date(Date.now() + 2 * 864e5).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
         var rows = pick.filter(function (p) { return (p.text || '').trim() || (p.ar || '').trim(); }).map(function (p) { return { trainee_id: ID, phrase_id: p.id, text: (p.text || '').trim(), ar: (p.ar || '').trim() || null, domain: p.domain || 'admin', sent_on: today, next_due: due }; });
         if (!rows.length) return; m.textContent = 'جاري الإرسال…';
-        try { await api('dandana_items', 'POST', rows); try { S.setItem(DNK, 'done'); localStorage.setItem(DNK, 'done'); } catch (e) { } d.remove(); logAdd(rows.length + ' جمل جديدة في دندنة'); setTimeout(function () { askText(''); }, 300); }
+        try { await api('dandana_items', 'POST', rows); try { S.setItem(DNK, 'done'); localStorage.setItem(DNK, 'done'); } catch (e) { } d.remove(); logAdd(rows.length + ' جمل جديدة في دندنة', 'ydict', rows.length); setTimeout(function () { askText(''); }, 300); }
         catch (e) { m.textContent = '❌ ' + e.message; }
       };
     }
