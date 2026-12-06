@@ -107,9 +107,19 @@ function drawDict(b, t) {
     ['paste', 'drop', 'dragover'].forEach(ev => ta.addEventListener(ev, e => e.preventDefault()));
     ta.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && /^[vyz]$/i.test(e.key)) e.preventDefault(); });
     ta.oninput = () => { if (ta.value.length - pv0.length > 1) ta.value = pv0; pv0 = ta.value; t.text = ta.value; dictSave(t); };
-    c.querySelectorAll('.dtabs button').forEach(bt => bt.onclick = () => { t.mode = bt.dataset.m; dictSave(t); drawDict(b, t); });
-    const go = d => { const n = t.i + d; if (n < 0 || n >= tk.length) return; t.i = n; dictSave(t); drawDict(b, t); say(tk[n]); };
-    c.addEventListener('click', e => { const w = e.target.closest('.dw'); if (w && !c._drag) say(tk[+w.dataset.n]); });
+    c.querySelectorAll('.dtabs button').forEach(bt => bt.onclick = () => { t.mode = bt.dataset.m; dictSave(t); drawDict(b, t); kbBack(); });
+    /* keyboard stays open while the student taps a word / arrows / tabs: listen, type, listen, type */
+    const rt = c.getRootNode(), kbOn = () => rt.activeElement === ta || window.__thDKb;
+    c.addEventListener('pointerdown', e => { if (e.target.closest('.dw,.dar,.dtabs button')) { window.__thDKb = rt.activeElement === ta; if (window.__thDKb) e.preventDefault(); } });
+    c.addEventListener('mousedown', e => { if (e.target.closest('.dw,.dar,.dtabs button') && rt.activeElement === ta) e.preventDefault(); });
+    ta.addEventListener('focus', () => { window.__thDKb = true; dn.hidden = false; });
+    ta.addEventListener('blur', () => { setTimeout(() => { if (rt.activeElement !== ta) { window.__thDKb = false; dn.hidden = true; } }, 120); });
+    const dn = document.createElement('button'); dn.type = 'button'; dn.hidden = true; dn.textContent = '⌨ ⌄'; dn.setAttribute('aria-label', thx.L === 'ar' ? 'إخفاء الكيبورد' : 'Hide keyboard'); dn.style.cssText = 'position:sticky;bottom:6px;margin:6px auto 0;display:block;border:0;border-radius:999px;padding:6px 16px;background:#334155;color:#fff;font:700 13px inherit;cursor:pointer';
+    dn.addEventListener('pointerdown', e => { e.preventDefault(); window.__thDKb = false; ta.blur(); }); ta.after(dn);
+    const kbBack = () => { if (!window.__thDKb) return; const n = thx.R.querySelector('.dta'); if (n) { try { n.focus({ preventScroll: true }); const l = n.value.length; n.setSelectionRange(l, l); } catch (x) { } } };
+    const tipOnce = () => { if (!window.__thDKb || window.__thDTip) return; window.__thDTip = 1; toast(thx.L === 'ar' ? 'الكيبورد شغّال: اضغط على أي كلمة تسمعها وكمّل كتابة من غير ما يتقفل ⌨' : 'The keyboard stays open: tap any word to hear it and keep typing ⌨'); };
+    const go = d => { const n = t.i + d; if (n < 0 || n >= tk.length) return; t.i = n; dictSave(t); drawDict(b, t); say(tk[n]); kbBack(); };
+    c.addEventListener('click', e => { const w = e.target.closest('.dw'); if (w && !c._drag) { tipOnce(); say(tk[+w.dataset.n]); } });
     const pv = c.querySelector('#dPrev'), nx = c.querySelector('#dNext'); if (pv) pv.onclick = () => go(-1); if (nx) nx.onclick = () => go(1);
     const wb = c.querySelector('.dwb');
     if (wb) { let x0 = null; wb.addEventListener('pointerdown', e => { x0 = e.clientX; c._drag = false; }); wb.addEventListener('pointerup', e => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 40) { c._drag = true; go(dx < 0 ? 1 : -1); } }); wb.addEventListener('pointercancel', () => { x0 = null; }); }   /* swipe right-to-left = next */
