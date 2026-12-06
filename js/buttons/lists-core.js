@@ -257,8 +257,18 @@
         return '<div class="ce' + (x.own && !wl ? ' mine' : '') + (wl && x.own ? ' wown' : '') + fr + '" data-n="' + i + '" data-cid="' + esc(cid(key, x)) + '"><div class="dt">' + esc(x.date) + who + del + '</div>' + h + '</div>';
       }).join('') || '<div class="sm none">' + esc((d.none && (d.none[lg()] || d.none.en)) || t.none) + '</div>';
     }
+    /* remember the scroll of every scrolling ancestor (the page scrolls outside this box) and put it back after a repaint */
+    function snapScroll() {
+      const sv = []; let e = root;
+      while (e) { if (e.scrollTop > 0) sv.push([e, e.scrollTop]); e = e.parentElement || (e.getRootNode && e.getRootNode().host) || null; }
+      const back = () => sv.forEach(x => { x[0].scrollTop = x[1]; });
+      return () => { back(); requestAnimationFrame(back); setTimeout(back, 120); };
+    }
     function paint() {
       if (!root || !D) return;
+      const restore = snapScroll(); try { paint0(); } finally { restore(); }
+    }
+    function paint0() {
       const keep = root.scrollTop, ds = defs(), t = tt();
       if (!TAB || !ds.some(d => d.key === TAB)) { const pk = ds.find(isFresh) || ds[0]; TAB = pk && pk.key; if (TAB) SEEN.add(TAB); }
       const d = REG[TAB]; if (!d) return;
@@ -271,7 +281,7 @@
       root.scrollTop = keep; fabVis(); requestAnimationFrame(fitOwn);
       if (act) Promise.all([tid ? recGet(tid).catch(() => null) : null, wiGet().catch(() => null)]).then(r => {
         const by = r[0] || hadV, wx = r[1] || hadW; if ((by === hadV && wx === hadW) || my !== cmTk || !root) return;
-        const cl = root.querySelector('.sl'); if (cl) cl.innerHTML = cells(TAB, by, wx);
+        const cl = root.querySelector('.sl'); if (cl) { const rs = snapScroll(); cl.innerHTML = cells(TAB, by, wx); rs(); }
       });
     }
     function fab() {
