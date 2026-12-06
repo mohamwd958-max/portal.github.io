@@ -26,17 +26,17 @@
     const KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZrZmV4Y2VpdHdqbXhuY3djZXFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzMzY5MTEsImV4cCI6MjEwNTkxMjkxMX0.6ArXtykrZhdNInphpg_LQTIvULkpwnnlzHA3dKhrNoI";
     const TOKEN_KEY = 'thabit_trainee_token';
     /* الالتزام مخفي مؤقتًا: عشان يرجع ضيفه تاني بين performance و attendance */
-    const MET = ['performance', 'attitude', 'soft_skills', 'attendance'];
+    const MET = ['performance', 'attitude', 'soft_skills', 'attendance', 'revision'];
     const DAYS = { week: 7, month: 30, year: 365 };
 
     /* ---- small texts ---- */
     const T = {
       en: { today: 'Today', week: 'This week', month: 'This month', lmonth: 'Last month', sessions: 'Sessions', duration: 'Time in program',
-        performance: 'Performance', attitude: 'Attitude', soft_skills: 'Soft skills', compliance: 'Compliance', attendance: 'Attendance',
+        performance: 'Performance', attitude: 'Attitude', soft_skills: 'Soft skills', compliance: 'Compliance', attendance: 'Attendance', revision: 'Revision',
         overall: 'All vital signs', total: 'Total', none: 'No data yet', tap: 'Tap a dot to see why', last: 'Last day counted: ',
         loading: 'Loading…', login: 'Please log in again.', fail: 'Could not load your data. Try again.', h: 'h', m: 'min' },
       ar: { today: 'اليوم', week: 'هذا الأسبوع', month: 'هذا الشهر', lmonth: 'الشهر الماضي', sessions: 'الجلسات', duration: 'وقت البرنامج',
-        performance: 'الأداء', attitude: 'السلوك', soft_skills: 'المهارات الشخصية', compliance: 'الالتزام', attendance: 'الحضور',
+        performance: 'الأداء', attitude: 'السلوك', soft_skills: 'المهارات الشخصية', compliance: 'الالتزام', attendance: 'الحضور', revision: 'المراجعة',
         overall: 'العلامات الحيوية كلها', total: 'المجموع', none: 'لا توجد بيانات بعد', tap: 'اضغط على نقطة لمعرفة السبب', last: 'آخر يوم محسوب: ',
         loading: 'جاري التحميل…', login: 'سجّل دخول من جديد.', fail: 'تعذر تحميل بياناتك، حاول تاني.', h: 'س', m: 'د' }
     };
@@ -311,7 +311,7 @@
 .vsw svg.c2 .tx{fill:var(--ink2);pointer-events:none}.vsw svg.c2 .xh{stroke:var(--ink2);stroke-width:1;stroke-dasharray:3 3;pointer-events:none}
 .vsw svg.c2 .ln{stroke-linecap:round;stroke-linejoin:round}.vsw svg.c2 .dot{stroke:none;cursor:pointer}.vsw svg.c2 .dot.hit{fill:transparent}
 .vsw .ln.performance,.vsw .dot.performance{stroke:#ef4444;fill:#ef4444}.vsw .ln.attitude,.vsw .dot.attitude{stroke:#3b82f6;fill:#3b82f6}.vsw .ln.soft_skills,.vsw .dot.soft_skills{stroke:#10b981;fill:#10b981}
-.vsw .ln.compliance,.vsw .dot.compliance{stroke:#f97316;fill:#f97316}.vsw .ln.attendance,.vsw .dot.attendance{stroke:#06b6d4;fill:#06b6d4}.vsw .ln{fill:none!important}
+.vsw .ln.compliance,.vsw .dot.compliance{stroke:#f97316;fill:#f97316}.vsw .ln.attendance,.vsw .dot.attendance{stroke:#06b6d4;fill:#06b6d4}.vsw .ln.revision,.vsw .dot.revision{stroke:#a855f7;fill:#a855f7}.vsw .ln{fill:none!important}
 .vsw svg.c2.ci .ln{stroke-dasharray:1;stroke-dashoffset:1}.vsw svg.c2.ci .dot:not(.hit){opacity:0}
 .vsw svg.c2.ci.go .ln{animation:vsLn 1.6s cubic-bezier(.45,.05,.2,1) forwards;animation-delay:calc(var(--li,0)*.12s)}
 .vsw svg.c2.ci.go .dot:not(.hit){animation:vsDot .5s ease forwards;animation-delay:calc(var(--d,0)*1.4s + .2s)}
