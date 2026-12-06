@@ -215,7 +215,7 @@
     }
     function fitOwn() { const E = window.ThabitNoteEditor; if (E && root) E.fit(root, box => { const c = box.closest('.ce'); const it = c && (LISTS[TAB] || [])[+c.dataset.n]; return it && it.own; }); }
     const todayY = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
-    const wLines = t => { t = String(t == null ? '' : t); if (/</.test(t)) return null; const ls = t.split('\n').map(l => l.trim()).filter(Boolean); return ls.length && ls.every(l => l.indexOf('|') >= 0) ? ls.map(l => { const k = l.indexOf('|'); return [l.slice(0, k).trim(), l.slice(k + 1).trim()]; }) : null; };
+    const wLines = t => { t = String(t == null ? '' : t).replace(/<\s*br\s*\/?>|<\/(p|div|li)>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'); const ls = t.split('\n').map(l => l.trim()).filter(Boolean); return ls.length ? ls.map(l => { const k = l.indexOf('|'); return k < 0 ? [l, ''] : [l.slice(0, k).trim(), l.slice(k + 1).trim()]; }) : null; };
     /* admin only: every English word that has no recording becomes a long-press target (.nw) */
     const wrapNw = h => !window.__VE ? h : String(h).split(/(<span class="vx"[\s\S]*?<\/span>|<a\b[^>]*>[\s\S]*?<\/a>|<[^>]+>)/g).map((p, i) => i % 2 ? p : p.replace(/[A-Za-z][A-Za-z'\u2019-]*/g, w => '<span class="nw" data-w="' + w + '">' + w + '</span>')).join('');
     const halves = (ls, by, wx, date) => '<div class="wh">' + ls.map(p => {
@@ -252,8 +252,9 @@
         }
         if (key === 'qol' && !wl && window.__VE && !x.own) h = wrapNw(h);
         const who = x.own ? ' <span class="who' + (x.own.author === 'trainer' ? ' tr' : '') + '">' + esc(WHO(x.own)) + '</span>' : '';
+        const del = window.__VE && key === 'qol' && x.own && x.own.author === 'trainer' ? ' <button type="button" class="cdel" data-id="' + esc(x.own.id) + '" aria-label="delete">\u2715</button>' : '';
         const fr = i === 0 && !sn.has(cid(key, x)) ? ' fresh' : '';
-        return '<div class="ce' + (x.own && !wl ? ' mine' : '') + (wl && x.own ? ' wown' : '') + fr + '" data-n="' + i + '" data-cid="' + esc(cid(key, x)) + '"><div class="dt">' + esc(x.date) + who + '</div>' + h + '</div>';
+        return '<div class="ce' + (x.own && !wl ? ' mine' : '') + (wl && x.own ? ' wown' : '') + fr + '" data-n="' + i + '" data-cid="' + esc(cid(key, x)) + '"><div class="dt">' + esc(x.date) + who + del + '</div>' + h + '</div>';
       }).join('') || '<div class="sm none">' + esc((d.none && (d.none[lg()] || d.none.en)) || t.none) + '</div>';
     }
     function paint() {
@@ -616,7 +617,7 @@
 .vsw>.fab{width:48px!important;height:48px!important;border-radius:50%!important;background:#34d399!important;color:#06281b!important;left:18px!important;right:auto!important;inset-inline-end:auto!important;box-shadow:0 6px 18px rgba(52,211,153,.4)!important}
 .vsw>.fab svg{width:22px;height:22px}
 .vsw .cml.sl{padding-top:20px}
-.vsw .sl .ce{margin:0 0 12px;padding:12px 14px;border-radius:16px;background:rgba(148,163,184,.17);text-align:left}
+.vsw .sl .ce{margin:0 0 14px;padding:12px 14px;border-radius:16px;background:rgba(148,163,184,.17);text-align:left}
 .vsw .sl .ce>.dt{text-align:center!important;opacity:.75;margin-bottom:8px}
 .vsw .wh{direction:ltr;display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;align-items:start}.vsw .wh .e{text-align:left;font:700 15px/1.6 Inter,sans-serif;overflow-wrap:anywhere}.vsw .wh .a{text-align:right;font:500 13px/1.7 Cairo,sans-serif;opacity:.85;overflow-wrap:anywhere}
 .vsw .wh .vx{cursor:pointer}
@@ -624,7 +625,8 @@
 .vsw .ce .wp .wpw{display:none}
 .vsw .wpb.sm{width:auto;min-width:34px;padding:0 9px;font:800 12px Inter,sans-serif}
 .vsw .ce.fresh{box-shadow:0 0 0 2px rgba(56,189,248,.7),0 0 16px rgba(56,189,248,.45)}
-.vsw .admc{display:block;width:100%;box-sizing:border-box;margin:0 0 12px;padding:9px 12px;border-radius:16px;border:1px dashed #f59e0b;background:rgba(245,158,11,.1);color:#f59e0b;font:800 13px Cairo,Inter,sans-serif;cursor:pointer;text-align:center}
+.vsw .cdel{float:inline-end;margin-inline-start:8px;width:22px;height:22px;border:1px solid rgba(248,113,113,.6);border-radius:50%;background:rgba(248,113,113,.15);color:#f87171;font-size:11px;line-height:1;padding:0;cursor:pointer}
+.vsw .admc{display:block;width:100%;box-sizing:border-box;margin:0 0 14px;padding:9px 12px;border-radius:16px;border:1px dashed #f59e0b;background:rgba(245,158,11,.1);color:#f59e0b;font:800 13px Cairo,Inter,sans-serif;cursor:pointer;text-align:center}
 .vsw .nw{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 @media(max-width:640px){.vsw .show{padding-inline:0}.vsw .sl .ce{margin-inline:auto}}`;
 
@@ -645,6 +647,7 @@
         if (q('.wp') || q('.nw')) return;
         if ((x = q('.admc'))) { e.stopPropagation(); admAdd(); return; }
         if ((x = q('.stab'))) { if (TAB !== x.dataset.tab) { TAB = x.dataset.tab; SEEN.add(TAB); wpClose(); paint(); if (root) root.scrollTop = 0; } return; }
+        if ((x = q('.cdel'))) { e.stopPropagation(); const V = window.__VE, id = x.dataset.id; if (V && V.yesno) V.yesno('تمسح الخانة دي من عند الطالب؟').then(ok => { if (ok) V.api('trainee_notes?id=eq.' + id, 'PATCH', { deleted_at: new Date().toISOString() }).then(() => load(true)).catch(er => alert('❌ ' + er.message)); }); return; }
         if ((x = q('.sl .ce'))) { if (x.dataset.cid) { markSeen(x.dataset.cid); x.classList.remove('fresh'); } if (x.classList.contains('wown') && window.__VE && window.__VE.wordsAdd) { const it = (LISTS[TAB] || [])[+x.dataset.n]; window.__VE.wordsAdd(it && it.own); return; } }
         if ((x = q('.sl .ce.mine'))) { const it = (LISTS[TAB] || [])[+x.dataset.n]; if (it && it.own) { if (it.own.locked && !window.__VE) lockMsg(x); else editCell(it.own); } return; }
         if ((x = q('.scrv'))) { x.classList.toggle('scrz'); return; }

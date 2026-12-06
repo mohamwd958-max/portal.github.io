@@ -507,6 +507,14 @@
     if (!r.ok) { var j = null; try { j = await r.json(); } catch (e) { } throw new Error((j && (j.message || j.error)) || ('رفع الصوت فشل ' + r.status)); }
     return SB + '/storage/v1/object/public/audio-files/' + path;
   }
+  VE.yesno = function (msg) {
+    return new Promise(function (res) {
+      var d = document.createElement('div');
+      d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl;font-family:Cairo,Inter,sans-serif';
+      d.innerHTML = '<div style="background:#1b1f2b;color:#ece8df;border-radius:18px;padding:18px;max-width:340px;width:100%;text-align:center"><div style="font:700 15px/1.7 inherit;margin-bottom:14px">' + esc(msg) + '</div><div style="display:flex;gap:10px"><button data-y style="flex:1;padding:11px;border:0;border-radius:12px;background:#ef4444;color:#fff;font:800 14px inherit">أيوه، امسح</button><button data-n style="flex:1;padding:11px;border:0;border-radius:12px;background:#374151;color:#fff;font:800 14px inherit">لأ</button></div></div>';
+      host().appendChild(d); d.querySelector('[data-y]').onclick = function () { d.remove(); res(true); }; d.querySelector('[data-n]').onclick = function () { d.remove(); res(false); };
+    });
+  };
   VE.api = api; VE.refresh = function () { window.dispatchEvent(new Event('thve-refresh')); };
   /* admin-only things are amber so they are never mistaken for what the student sees */
   VE.dandanaAdd = function () {
@@ -517,17 +525,19 @@
   };
   /* words & sounds: today's cell for the student = lines "English | Arabic"; the recording goes to words_table so tapping the word plays it */
   VE.wordsAdd = function (cur) {
-    if (cur && /</.test(cur.text || '')) cur = null;
+    if (cur && cur.author && cur.author !== 'trainer') cur = null;
     var today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }), item = {}, lines = [], exw = null;
-    if (cur) String(cur.text || '').split('\n').forEach(function (l) { l = l.trim(); var k = l.indexOf('|'); if (l && k >= 0) lines.push([l.slice(0, k).trim(), l.slice(k + 1).trim()]); });
+    var dte = cur ? String(cur.entry_date).slice(0, 10) : today;
+    if (cur) String(cur.text || '').replace(/<\s*br\s*\/?>|<\/(p|div|li)>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').split('\n').forEach(function (l) { l = l.trim(); if (!l) return; var k = l.indexOf('|'); lines.push(k < 0 ? [l, ''] : [l.slice(0, k).trim(), l.slice(k + 1).trim()]); });
+    function sync() { ov.querySelectorAll('[data-le]').forEach(function (e) { lines[+e.dataset.le][0] = e.value.trim(); }); ov.querySelectorAll('[data-la]').forEach(function (e) { lines[+e.dataset.la][1] = e.value.trim(); }); }
     var ov = document.createElement('div');
     ov.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px 14px calc(var(--thVEh,0px) + 14px);direction:rtl;font-family:Cairo,Inter,sans-serif';
     function paint() {
-      var keep = { en: (ov.querySelector('[data-en]') || {}).value || '', ar: (ov.querySelector('[data-ar]') || {}).value || '' };
+      sync(); var keep = { en: (ov.querySelector('[data-en]') || {}).value || '', ar: (ov.querySelector('[data-ar]') || {}).value || '' };
       ov.innerHTML = '<div style="position:relative;background:#1b1f2b;color:#ece8df;border-radius:20px;padding:16px;max-width:440px;width:100%;max-height:calc(100vh - var(--thVEh,0px) - 30px);overflow:auto;box-sizing:border-box">'
         + '<button type="button" data-x style="position:absolute;top:8px;left:10px;border:0;background:rgba(148,163,184,.2);color:inherit;width:30px;height:30px;border-radius:50%;font-size:18px">×</button>'
         + '<b style="display:block;text-align:center;margin-bottom:10px">' + (cur ? '✎ تعديل خانة النهارده' : '➕ خانة النهارده') + ' · ' + today + '</b>'
-        + lines.map(function (l, i) { return '<div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;direction:ltr;margin:0 0 6px;font-size:13px"><span style="text-align:left;font-weight:700">' + esc(l[0]) + '</span><span dir="rtl" style="text-align:right;opacity:.85">' + esc(l[1]) + '</span><a href="#" data-del="' + i + '" style="color:#f87171;text-decoration:none">✕</a></div>'; }).join('')
+        + lines.map(function (l, i) { return '<div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;direction:ltr;margin:0 0 6px;align-items:center"><input data-le="' + i + '" dir="ltr" value="' + esc(l[0]) + '" style="min-width:0;background:#0b1220;color:#fff;border:1px solid #374151;border-radius:8px;padding:6px;font:700 13px inherit"><input data-la="' + i + '" dir="rtl" value="' + esc(l[1]) + '" style="min-width:0;background:#0b1220;color:#fff;border:1px solid #374151;border-radius:8px;padding:6px;font:500 13px inherit"><a href="#" data-del="' + i + '" style="color:#f87171;text-decoration:none;padding:4px">✕</a></div>'; }).join('')
         + '<div style="display:flex;gap:8px;margin:10px 0;direction:ltr"><textarea data-en dir="ltr" placeholder="English" style="flex:1;min-width:0;min-height:76px;background:#0b1220;color:#fff;border:1px solid #374151;border-radius:12px;padding:8px;font:inherit"></textarea><textarea data-ar dir="rtl" placeholder="عربي (اختياري)" style="flex:1;min-width:0;min-height:76px;background:#0b1220;color:#fff;border:1px solid #374151;border-radius:12px;padding:8px;font:inherit"></textarea></div>'
         + '<div data-ws style="text-align:center;font-size:12px;margin:6px 0"></div><div data-micw style="text-align:center;display:none">' + micHtml('w', item) + '</div>'
         + '<div style="display:flex;gap:8px;margin-top:12px"><button type="button" data-ok style="flex:1;padding:10px;border:0;border-radius:12px;background:#34d399;color:#06281b;font:800 14px inherit">حفظ</button></div><div data-st style="text-align:center;margin-top:6px;font-size:12px"></div></div>';
@@ -540,13 +550,13 @@
       ov.querySelector('[data-x]').onclick = function () { ov.remove(); };
       ov.querySelectorAll('[data-del]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); lines.splice(+a.dataset.del, 1); paint(); }; });
       ov.querySelector('[data-ok]').onclick = async function () {
-        var en = ov.querySelector('[data-en]').value.trim(), ar = ov.querySelector('[data-ar]').value.trim(), st = ov.querySelector('[data-st]');
+        sync(); var en = ov.querySelector('[data-en]').value.trim(), ar = ov.querySelector('[data-ar]').value.trim(), st = ov.querySelector('[data-st]');
         if (!en && !ar && !cur) { st.textContent = 'اكتب كلمة أو جملة الأول.'; return; }
         st.textContent = 'جاري الحفظ…';
         try {
           if (en && item.blob) {
-            var au = await uploadAudio(item.blob, 'words'), ex = await api('words_table?word=eq.' + encodeURIComponent(en) + '&select=word');
-            if (ex && ex.length) await api('words_table?word=eq.' + encodeURIComponent(en), 'PATCH', { audio_url: au }); else await api('words_table', 'POST', [{ word: en, audio_url: au }]);
+            var au = await uploadAudio(item.blob, 'voice');
+            await api('voice_notes', 'POST', { trainee_id: ID, scope: dte + '|qol', word: en, occ: 0, start_idx: -1, audio_url: au, status: 'active', trainee_name: S.getItem('thVWname') || null });
           }
           if (en || ar) lines.push([en, ar]);
           var text = lines.map(function (l) { return l[0] + ' | ' + l[1]; }).join('\n'), now = new Date().toISOString();
@@ -564,7 +574,7 @@
     e.preventDefault(); e.stopPropagation();
     var id = b.dataset.id, kind = b.dataset.vea;
     try {
-      if (kind === 'del') { if (!confirm('متأكد إنك عايز تمسح الجملة دي من عند الطالب؟')) return; await api('dandana_items?id=eq.' + id, 'DELETE'); VE.refresh(); }
+      if (kind === 'del') { if (!(await VE.yesno('متأكد إنك عايز تمسح الجملة دي من عند الطالب؟'))) return; await api('dandana_items?id=eq.' + id, 'DELETE'); VE.refresh(); }
       else if (kind === 'ed') {
         var cur = (await api('dandana_items?id=eq.' + id + '&select=text,ar,audio_url'))[0] || {}, eit = {};
         var d = modal('<b>✎ تعديل الجملة</b><div style="display:flex;gap:6px;margin:8px 0;direction:ltr"><textarea data-en dir="ltr" style="flex:1;min-height:90px;border:1px solid #f59e0b;border-radius:8px;padding:6px;font:inherit"></textarea><textarea data-ar dir="rtl" style="flex:1;min-height:90px;border:1px solid #f59e0b;border-radius:8px;padding:6px;font:inherit"></textarea></div><div data-eaw style="margin:6px 0;font-size:12px"></div><div style="display:flex;gap:8px"><button data-ok style="flex:1;padding:10px;border:0;border-radius:10px;background:#f59e0b;font:800 14px inherit">حفظ</button><button data-x style="flex:1;padding:10px;border:0;border-radius:10px;background:#e5e7eb;font:800 14px inherit">إلغاء</button></div>');
@@ -603,7 +613,7 @@
     paint(); c.insertBefore(w, c.querySelector('h3').nextSibling);
     c.querySelectorAll('.s[data-id]').forEach(function (card) {
       var id = card.dataset.id, x = document.createElement('button'); x.textContent = '🗑 مسح'; x.style.cssText = 'margin-top:6px;background:#7f1d1d!important;color:#fff';
-      x.onclick = async function () { if (!confirm('تمسح الجملة دي من عند الطالب؟')) return; try { await api('dandana_items?id=eq.' + id, 'DELETE'); reload(); } catch (e) { alert(e.message); } };
+      x.onclick = async function () { if (!(await VE.yesno('تمسح الجملة دي من عند الطالب؟'))) return; try { await api('dandana_items?id=eq.' + id, 'DELETE'); reload(); } catch (e) { alert(e.message); } };
       card.appendChild(x);
     });
   };
