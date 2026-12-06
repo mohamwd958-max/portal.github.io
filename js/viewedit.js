@@ -426,6 +426,15 @@
       }
     } catch (e) { }
   }
+  /* a session already running (started from the admin panel, auto punch-in or another tab): continue it here instead of offering Punch again */
+  async function adoptLive() {
+    try {
+      if (P.st !== 'idle') return;
+      var rows = await api('session_live?select=day,start_time&trainee_id=eq.' + ID + '&status=eq.running&order=id.desc&limit=1'), r = rows && rows[0]; if (!r) return;
+      var el = Math.max(0, cNow().getTime() - new Date(r.day + 'T' + r.start_time).getTime());
+      P = { st: 'run', startAt: Date.now() - el, acc: 0, since: Date.now() - el, next: HOUR * (Math.floor(el / HOUR) + 1), alertAt: 0, split: false }; pSave(); pPaint();
+    } catch (e) { }
+  }
   /* opening the View page near his session time punches in by itself (no need to press Punch) */
   async function autoPunch() {
     try {
@@ -631,7 +640,7 @@
       var R = APP(); if (R && !R.getElementById('thVEpadS')) { var q = document.createElement('style'); q.id = 'thVEpadS'; q.textContent = '#lbody:not(.full){padding-bottom:calc(var(--thVEpad,0px) + 40px)!important}'; R.appendChild(q); }
     };
     var padT = 0; var padRetry = setInterval(function () { padStyle(); if (++padT > 20) clearInterval(padRetry); }, 700);
-    pPaint(); pTick(); setTimeout(autoPunch, 1500); setInterval(pTick, 1000); document.addEventListener('visibilitychange', function () { if (document.hidden) { if (P.st === 'run') { P.beat = Date.now(); pSave(); } } else pTick(); }); window.addEventListener('pagehide', function () { if (P.st === 'run') { P.beat = Date.now(); pSave(); } });
+    pPaint(); pTick(); setTimeout(function () { adoptLive().then(autoPunch); }, 1200); setInterval(pTick, 1000); document.addEventListener('visibilitychange', function () { if (document.hidden) { if (P.st === 'run') { P.beat = Date.now(); pSave(); } } else pTick(); }); window.addEventListener('pagehide', function () { if (P.st === 'run') { P.beat = Date.now(); pSave(); } });
     try { var oc = 0; for (var i = 0; i < localStorage.length; i++) { var kk = localStorage.key(i); if (kk && kk.indexOf('thVEpunch:') === 0 && kk !== PK) { var o = JSON.parse(localStorage.getItem(kk) || 'null'); if (o && (o.st === 'run' || o.st === 'pause')) oc++; } } if (oc) setTimeout(function () { pToast('في ' + oc + ' جلسة مفتوحة عند طالب تاني'); }, 800); } catch (e) { }
     try { if (S.getItem('thVEcol')) setCol(true); } catch (e) { }
     sync(); window.addEventListener('resize', sync); if (window.ResizeObserver) new ResizeObserver(sync).observe(bar);
