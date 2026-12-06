@@ -279,7 +279,7 @@
     }
     paint();
   }
-  var VE = window.__VE = { on: false, id: ID, dirtyFns: [], log: [], keys: {}, plain: 0, cards: (function () { var o = pendLoad(); return o.cards || (o.items || []).map(function (t) { return { k: null, t: t, n: 1 }; }); })(), rpc: async function (fn, args) {
+  var VE = window.__VE = { on: true, id: ID, dirtyFns: [], log: [], keys: {}, plain: 0, cards: (function () { var o = pendLoad(); return o.cards || (o.items || []).map(function (t) { return { k: null, t: t, n: 1 }; }); })(), rpc: async function (fn, args) {
     var r = await RF(SB + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok(), 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
     var t = await r.text(), j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { }
     if (!r.ok) throw new Error((j && (j.message || j.hint)) || ('خطأ ' + r.status)); return j;
@@ -507,6 +507,29 @@
     if (!r.ok) { var j = null; try { j = await r.json(); } catch (e) { } throw new Error((j && (j.message || j.error)) || ('رفع الصوت فشل ' + r.status)); }
     return SB + '/storage/v1/object/public/audio-files/' + path;
   }
+  VE.api = api; VE.refresh = function () { window.dispatchEvent(new Event('thve-refresh')); };
+  /* admin-only things are amber so they are never mistaken for what the student sees */
+  VE.dandanaAdd = function () {
+    var ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.6);overflow:auto;padding:14px;direction:rtl';
+    ov.innerHTML = '<div class="c" style="position:relative;max-width:460px;margin:0 auto;background:#1b1f2b;color:#ece8df;border-radius:18px;padding:14px;overflow:auto"><button type="button" data-x style="position:absolute;top:10px;left:10px;border:0;background:rgba(255,255,255,.14);color:inherit;border-radius:50%;width:30px;height:30px">✕</button><h3 style="margin:0 0 8px;font:800 15px Cairo,sans-serif">🎵 دندنة</h3></div>';
+    host().appendChild(ov); ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('[data-x]')) ov.remove(); });
+    VE.dandanaTools(ov, function () { ov.remove(); VE.refresh(); });
+  };
+  document.addEventListener('click', async function (e) {
+    var t = (e.composedPath && e.composedPath()[0]) || e.target, b = t && t.closest && t.closest('[data-vea]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var id = b.dataset.id, kind = b.dataset.vea;
+    try {
+      if (kind === 'del') { if (!confirm('متأكد إنك عايز تمسح الجملة دي من عند الطالب؟')) return; await api('dandana_items?id=eq.' + id, 'DELETE'); VE.refresh(); }
+      else if (kind === 'ed') {
+        var cur = (await api('dandana_items?id=eq.' + id + '&select=text,ar'))[0] || {};
+        var d = modal('<b>✎ تعديل الجملة</b><div style="display:flex;gap:6px;margin:8px 0;direction:ltr"><textarea data-en dir="ltr" style="flex:1;min-height:90px;border:1px solid #f59e0b;border-radius:8px;padding:6px;font:inherit"></textarea><textarea data-ar dir="rtl" style="flex:1;min-height:90px;border:1px solid #f59e0b;border-radius:8px;padding:6px;font:inherit"></textarea></div><div style="display:flex;gap:8px"><button data-ok style="flex:1;padding:10px;border:0;border-radius:10px;background:#f59e0b;font:800 14px inherit">حفظ</button><button data-x style="flex:1;padding:10px;border:0;border-radius:10px;background:#e5e7eb;font:800 14px inherit">إلغاء</button></div>');
+        d.querySelector('[data-en]').value = cur.text || ''; d.querySelector('[data-ar]').value = cur.ar || '';
+        d.querySelector('[data-x]').onclick = function () { d.remove(); };
+        d.querySelector('[data-ok]').onclick = async function () { try { await api('dandana_items?id=eq.' + id, 'PATCH', { text: d.querySelector('[data-en]').value.trim(), ar: d.querySelector('[data-ar]').value.trim() || null }); d.remove(); VE.refresh(); } catch (x) { alert(x.message); } };
+      }
+    } catch (x) { alert('❌ ' + x.message); }
+  }, true);
   VE.dandanaTools = function (ov, reload) {
     var c = ov.querySelector('.c'); if (!c) return;
     ov.style.paddingBottom = 'calc(var(--thVEh,0px) + 14px)'; c.style.maxHeight = 'calc(100vh - var(--thVEh,0px) - 40px)';
@@ -620,7 +643,6 @@
     var row = document.createElement('div'); row.style.cssText = 'display:flex;flex-direction:column;align-items:flex-end;gap:10px;width:auto'; bar.appendChild(row);
     var mk = function (id, txt, bg, fn) { var b = document.createElement('button'); b.id = id; b.type = 'button'; var ic = String(txt).split(' ')[0]; b.textContent = ic; b.title = txt; b.setAttribute('aria-label', txt); b.dataset.lbl = txt; b.style.cssText = 'background:' + bg + ';color:#fff;border:0;border-radius:50%;width:46px;height:46px;padding:0;font:800 20px Cairo,Inter,sans-serif;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.45);display:grid;place-items:center'; b.onclick = fn; row.appendChild(b); };
     mk('thVEbtn', '👤 Profile', '#0f766e', open);
-    mk('thVEtog', '🔧 تعديل', '#374151', toggle);
     mk('thVEnot', '🧺 السلة', '#2563eb', basket); updBasket();
     mk('thVEcpb', '🧭 Compass', '#b45309', compassEditor);
     mk('thVEgd', '🖱 Guide', '#7c3aed', guideToggle);
@@ -645,6 +667,8 @@
     try { if (S.getItem('thVEcol')) setCol(true); } catch (e) { }
     sync(); window.addEventListener('resize', sync); if (window.ResizeObserver) new ResizeObserver(sync).observe(bar);
   }
+  /* edit mode is always on in View: tell screens that were drawn before this script finished */
+  setTimeout(function () { window.dispatchEvent(new Event('thve-toggle')); }, 1500);
   voiceCleanup();
   if (document.body) btn(); else document.addEventListener('DOMContentLoaded', btn);
 })();

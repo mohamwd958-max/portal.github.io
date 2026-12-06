@@ -88,7 +88,7 @@
     const lg = () => (ctx.lang() === 'ar' ? 'ar' : 'en');
     const tt = () => T[lg()];
     const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    let D = null, wrap = null, root = null, mo = null, lastLang = null, loadId = 0, onResize = null, cmTk = 0;
+    let D = null, wrap = null, root = null, mo = null, lastLang = null, loadId = 0, onResize = null, onVR = null, cmTk = 0;
     const LISTS = {}, EXTRA = {}, SEEN = new Set(); let OWN = [], TAB = null;
     const todayC = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
     const isFresh = d => { const l = entries(d); return d.fresh ? !!d.fresh(l, todayC()) : !!(l[0] && String(l[0].date) === todayC()); };   /* something sent today */
@@ -254,7 +254,7 @@
       wrap.appendChild(b);
     }
     function addNew() {
-      if (TAB === 'dandana') return;
+      if (TAB === 'dandana') { if (window.__VE && window.__VE.dandanaAdd) window.__VE.dandanaAdd(); return; }
       if (TAB === 'qol') {   /* Your Dictionary: words session (the old "+") or a free cell */
         const t = tt(), m = document.createElement('div'); m.className = 'ov2 fchoose';
         m.innerHTML = '<div class="fcb"><button type="button" data-k="w">' + esc(t.qPlus) + '</button><button type="button" data-k="n">' + (lg() === 'ar' ? 'خانة جديدة: كتابة أو رسم أو صورة' : 'New cell: write, draw or a picture') + '</button></div>';
@@ -275,8 +275,8 @@
       const date = n ? String(n.entry_date).slice(0, 10) : today;
       E.open(wrap.getRootNode() instanceof ShadowRoot ? wrap.getRootNode() : document.body, {
         ar: ar, light: !!(ctx.W && ctx.W.classList && ctx.W.classList.contains('light')), title: ttl(d) + ' · ' + date, entry: n || {},
-        onSave: rec => rpc('trainee_note_save', { p_token: tok(), p_id: n ? n.id : null, p_key: TAB, p_date: date, p_text: rec.text, p_image: rec.image, p_base: rec.base, p_ink: rec.ink, p_page_w: rec.page_w }).then(id => { if (!id) throw new Error('save'); return load(true); }),
-        onDelete: n ? () => rpc('trainee_note_delete', { p_token: tok(), p_id: n.id }).then(() => load(true)) : null
+        onSave: rec => { const V = window.__VE; if (V && V.api) { const row = { text: rec.text, image: rec.image, base: rec.base, ink: rec.ink, page_w: rec.page_w, updated_at: new Date().toISOString() }; return (n ? V.api('trainee_notes?id=eq.' + n.id, 'PATCH', row) : V.api('trainee_notes', 'POST', Object.assign(row, { trainee_id: V.id, list_key: TAB, entry_date: date, author: 'trainer' }))).then(() => load(true)); } return rpc('trainee_note_save', { p_token: tok(), p_id: n ? n.id : null, p_key: TAB, p_date: date, p_text: rec.text, p_image: rec.image, p_base: rec.base, p_ink: rec.ink, p_page_w: rec.page_w }).then(id => { if (!id) throw new Error('save'); return load(true); }); },
+        onDelete: n ? () => { const V = window.__VE; if (V && V.api) return V.api('trainee_notes?id=eq.' + n.id, 'PATCH', { deleted_at: new Date().toISOString() }).then(() => load(true)); return rpc('trainee_note_delete', { p_token: tok(), p_id: n.id }).then(() => load(true)); } : null
       });
     }
     function closeCm() { cmTk++; const e = wrap && wrap.querySelector('.cm'); if (e) e.remove(); }
@@ -595,7 +595,7 @@
         }
         if ((x = q('.vx'))) { e.preventDefault(); wpOpen(x.dataset.word, x.dataset.url); return; }
         if ((x = q('.stab'))) { if (TAB !== x.dataset.tab) { TAB = x.dataset.tab; SEEN.add(TAB); wpClose(); paint(); if (root) root.scrollTop = 0; } return; }
-        if ((x = q('.sl .ce.mine'))) { const it = (LISTS[TAB] || [])[+x.dataset.n]; if (it && it.own) { if (it.own.locked) lockMsg(x); else editCell(it.own); } return; }
+        if ((x = q('.sl .ce.mine'))) { const it = (LISTS[TAB] || [])[+x.dataset.n]; if (it && it.own) { if (it.own.locked && !window.__VE) lockMsg(x); else editCell(it.own); } return; }
         if ((x = q('.scrv'))) { x.classList.toggle('scrz'); return; }
         if (q('.cm')) { if (q('.cmx') || !q('.cmb')) closeCm(); else if (!q('.wp')) wpClose(); return; }
         if ((x = q('.earc'))) { const c = q('.cap'); openCm(x.dataset.key, c ? +c.dataset.n : 0); return; }
@@ -605,13 +605,13 @@
         if (e.key === 'Escape') { closeCm(); return; }
         if (e.key !== 'Enter' && e.key !== ' ') return; const x = e.target.closest && e.target.closest('.vx'); if (x) { e.preventDefault(); wpOpen(x.dataset.word, x.dataset.url); }
       });
-      onResize = () => fitOwn(); window.addEventListener('resize', onResize);
+      onResize = () => fitOwn(); window.addEventListener('resize', onResize); onVR = () => load(true); window.addEventListener('thve-refresh', onVR);
       try { const W = ctx.W; if (W && window.MutationObserver) { mo = new MutationObserver(() => { if (lg() !== lastLang) { lastLang = lg(); paint(); } }); mo.observe(W, { attributes: true, attributeFilter: ['dir', 'class'] }); } } catch (e) { }
       if (D) { paint(); load(true); } else load();   /* cached data shows at once, fresh data replaces it quietly */
     }
     function stop() {
       closeCm(); wpClose();
-      if (onResize) { window.removeEventListener('resize', onResize); onResize = null; }
+      if (onResize) { window.removeEventListener('resize', onResize); onResize = null; } if (onVR) { window.removeEventListener('thve-refresh', onVR); onVR = null; }
       if (mo) { mo.disconnect(); mo = null; } wrap = null; root = null; loadId++;
     }
     return { render: render, stop: stop, full: function () { return true; } };
