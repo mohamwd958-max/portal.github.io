@@ -137,7 +137,8 @@ function renderMirror(b) {
     const st = q('mrSt'), ta = q('mrTa'), intr = q('mrInt'), res = q('mrRes'), prev = q('mrPrev'), warn = q('mrWarn'), ctr = q('mrCtr');
     const SRC = window.SpeechRecognition || window.webkitSpeechRecognition;
     let alive = true, running = false, state = 'idle', ctx = null, stream = null, src = null, proc = null, dest = null, playGain = null, playAn = null, bufSrc = null, rec = null, recChunks = [], mime = '';
-    let sess = null, sessions = [], urls = [], purls = [], trOn = true, srLang = ar ? 'ar-EG' : 'en-US', sr = null, starting = false, fails = 0, srT0 = 0, ivTxt = '';
+    const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);   /* iOS silences the web audio output while speech recognition holds the mic, so the live transcript starts OFF there and the echo plays */
+    let sess = null, sessions = [], urls = [], purls = [], trOn = !IOS, srLang = ar ? 'ar-EG' : 'en-US', sr = null, starting = false, fails = 0, srT0 = 0, ivTxt = '';
     let lvl = 0, hue = 214, tm = 0, curRms = 0, floor = 0.006, quietUntil = 0, ring = [], chunks = [], spk = false, hot = 0, voiced = 0, lastVoice = 0, raf = 0, last = performance.now(), saveT = 0, frameMs = 43, maxFrames = 40000;
     const abuf = new Float32Array(1024);
 
@@ -278,7 +279,7 @@ function renderMirror(b) {
     }
     async function startSession() {
       if (running || starting) return;
-      starting = true; fails = 0; if (trOn) srStart();
+      starting = true; fails = 0; ensureCtx(); if (trOn) srStart();
       await ready; ensureCtx();
       try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } }); }
       catch (e) { starting = false; try { sr && sr.abort(); } catch (x) { } st.textContent = T.micDenied; return; }
@@ -362,6 +363,7 @@ function renderMirror(b) {
     q('mrStart').onclick = startSession; q('mrStop').onclick = stopSession;
     ctr.onclick = () => running ? stopSession() : startSession();
     q('mrTr').onclick = e => { trOn = !trOn; e.currentTarget.classList.toggle('on', trOn); e.currentTarget.setAttribute('aria-pressed', trOn ? 'true' : 'false'); intr.textContent = trOn && !SRC ? T.noSr : ''; if (trOn && running) { fails = 0; srStart(); } };
+    if (IOS) { q('mrTr').classList.remove('on'); q('mrTr').setAttribute('aria-pressed', 'false'); }
     const flash = m => { st.textContent = m; setTimeout(ui, 1400); };
     q('mrCp').onclick = async () => { const t = ta.value; if (!t.trim()) return; try { await navigator.clipboard.writeText(t); } catch (e) { ta.select(); try { document.execCommand('copy'); } catch (x) { } } flash(T.copied); };
     q('mrSh').onclick = async () => { const t = ta.value; if (!t.trim()) return; if (navigator.share) { try { await navigator.share({ text: t }); } catch (e) { } } else { try { await navigator.clipboard.writeText(t); flash(T.copied); } catch (e) { } } };
