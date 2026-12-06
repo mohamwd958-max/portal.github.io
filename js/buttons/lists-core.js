@@ -273,7 +273,6 @@
     function fabVis() { const b = wrap && wrap.querySelector('.fab'); if (b) b.style.display = TAB === 'notes' ? '' : 'none'; }
     function addNew() {
       if (TAB === 'dandana') { if (window.__VE && window.__VE.dandanaAdd) window.__VE.dandanaAdd(); return; }
-      if (TAB === 'qol' && window.__VE && window.__VE.wordsAdd) { window.__VE.wordsAdd(); return; }
       if (TAB === 'qol') {   /* Your Dictionary: words session (the old "+") or a free cell */
         const t = tt(), m = document.createElement('div'); m.className = 'ov2 fchoose';
         m.innerHTML = '<div class="fcb"><button type="button" data-k="w">' + esc(t.qPlus) + '</button><button type="button" data-k="n">' + (lg() === 'ar' ? 'خانة جديدة: كتابة أو رسم أو صورة' : 'New cell: write, draw or a picture') + '</button></div>';
