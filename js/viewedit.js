@@ -429,7 +429,7 @@
   /* a session already running (started from the admin panel, auto punch-in or another tab): continue it here instead of offering Punch again */
   async function adoptLive() {
     try {
-      if (P.st !== 'idle') return;
+      if (P.st !== 'idle' && P.live) return;   /* an older local timer (started before sessions were shared) is re-synced to the real start */
       var rows = await api('session_live?select=day,start_time&trainee_id=eq.' + ID + '&status=eq.running&order=id.desc&limit=1'), r = rows && rows[0]; if (!r) return;
       var el = Math.max(0, cNow().getTime() - new Date(r.day + 'T' + r.start_time).getTime());
       P = { st: 'run', startAt: Date.now() - el, acc: 0, since: Date.now() - el, next: HOUR * (Math.floor(el / HOUR) + 1), alertAt: 0, split: false, live: true }; pSave(); pPaint();

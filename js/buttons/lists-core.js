@@ -252,6 +252,7 @@
       wrap.appendChild(b);
     }
     function addNew() {
+      if (TAB === 'dandana') return;
       if (TAB === 'qol') {   /* Your Dictionary: words session (the old "+") or a free cell */
         const t = tt(), m = document.createElement('div'); m.className = 'ov2 fchoose';
         m.innerHTML = '<div class="fcb"><button type="button" data-k="w">' + esc(t.qPlus) + '</button><button type="button" data-k="n">' + (lg() === 'ar' ? 'خانة جديدة: كتابة أو رسم أو صورة' : 'New cell: write, draw or a picture') + '</button></div>';
