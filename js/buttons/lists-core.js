@@ -92,6 +92,7 @@
     const LISTS = {}, EXTRA = {}, SEEN = new Set(); let OWN = [], TAB = null; window.__thLists = LISTS;
     const todayC = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
     const isFresh = d => { const l = entries(d); return d.fresh ? !!d.fresh(l, todayC()) : !!(l[0] && String(l[0].date) === todayC()); };   /* something sent today */
+    window.__thWiReset = function () { WI.ix = null; WI.at = 0; WI.p = null; };
     const WP = { urls: [], i: 0, a: null, word: '', tk: 0, rate: 1 };
     const tok = () => { try { return localStorage.getItem(TOKEN_KEY); } catch (e) { return null; } };
     const rpc = (fn, body) => fetch(SB + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
@@ -398,6 +399,7 @@
       const my = ++WP.tk; WP.word = word; WP.urls = []; WP.i = 0;
       const el = document.createElement('div'); el.className = 'wp' + (hostC ? ' in' : '');
       el.innerHTML = '<div class="wpw" dir="auto">' + esc(word) + '</div><div class="wpr" dir="ltr"><button type="button" class="wpb wpp" aria-label="Play/Pause">' + PLAY + '</button><input type="range" min="0" max="1000" value="0" aria-label="Seek"><span class="wpt">0:00 / 0:00</span><span class="wpn"></span><button type="button" class="wpb wps sm" aria-label="Speed">' + WP.rate + '×</button><button type="button" class="wpb wpd sm" aria-label="Download">⬇</button></div><div class="wpm" dir="auto" hidden></div>';
+      if (window.__VE && window.__VE.wordVoice) { const eb = document.createElement('button'); eb.type = 'button'; eb.textContent = '🎙✎'; eb.title = 'عدّل الصوت'; eb.style.cssText = 'margin:4px 0 0;border:1px dashed #f59e0b;background:rgba(245,158,11,.15);color:#f59e0b;border-radius:8px;padding:2px 10px;cursor:pointer'; eb.onclick = () => window.__VE.wordVoice(word); el.querySelector('.wpw').after(eb); }
       (hostC || wrap).appendChild(el);
       let urls; if (url) urls = [url]; else { try { urls = await wpResolve(word); } catch (e) { urls = undefined; } }
       if (my !== WP.tk) return;

@@ -566,11 +566,14 @@
     try {
       if (kind === 'del') { if (!confirm('متأكد إنك عايز تمسح الجملة دي من عند الطالب؟')) return; await api('dandana_items?id=eq.' + id, 'DELETE'); VE.refresh(); }
       else if (kind === 'ed') {
-        var cur = (await api('dandana_items?id=eq.' + id + '&select=text,ar'))[0] || {};
-        var d = modal('<b>✎ تعديل الجملة</b><div style="display:flex;gap:6px;margin:8px 0;direction:ltr"><textarea data-en dir="ltr" style="flex:1;min-height:90px;border:1px solid #f59e0b;border-radius:8px;padding:6px;font:inherit"></textarea><textarea data-ar dir="rtl" style="flex:1;min-height:90px;border:1px solid #f59e0b;border-radius:8px;padding:6px;font:inherit"></textarea></div><div style="display:flex;gap:8px"><button data-ok style="flex:1;padding:10px;border:0;border-radius:10px;background:#f59e0b;font:800 14px inherit">حفظ</button><button data-x style="flex:1;padding:10px;border:0;border-radius:10px;background:#e5e7eb;font:800 14px inherit">إلغاء</button></div>');
+        var cur = (await api('dandana_items?id=eq.' + id + '&select=text,ar,audio_url'))[0] || {}, eit = {};
+        var d = modal('<b>✎ تعديل الجملة</b><div style="display:flex;gap:6px;margin:8px 0;direction:ltr"><textarea data-en dir="ltr" style="flex:1;min-height:90px;border:1px solid #f59e0b;border-radius:8px;padding:6px;font:inherit"></textarea><textarea data-ar dir="rtl" style="flex:1;min-height:90px;border:1px solid #f59e0b;border-radius:8px;padding:6px;font:inherit"></textarea></div><div data-eaw style="margin:6px 0;font-size:12px"></div><div style="display:flex;gap:8px"><button data-ok style="flex:1;padding:10px;border:0;border-radius:10px;background:#f59e0b;font:800 14px inherit">حفظ</button><button data-x style="flex:1;padding:10px;border:0;border-radius:10px;background:#e5e7eb;font:800 14px inherit">إلغاء</button></div>');
         d.querySelector('[data-en]').value = cur.text || ''; d.querySelector('[data-ar]').value = cur.ar || '';
+        var eaw = d.querySelector('[data-eaw]');
+        function eRepaint() { eaw.innerHTML = '🔊 الصوت: ' + (cur.audio_url ? '<audio controls src="' + cur.audio_url + '" style="height:30px;max-width:180px;vertical-align:middle"></audio>' : 'مفيش صوت') + '<br>' + micHtml('e', eit).replace('سجّل صوت', eit.blob ? '🎙 سجّل تاني' : '🎙 سجّل صوت جديد (هيستبدل القديم)'); micWire(eaw, function () { return eit; }, eRepaint); }
+        eRepaint();
         d.querySelector('[data-x]').onclick = function () { d.remove(); };
-        d.querySelector('[data-ok]').onclick = async function () { try { await api('dandana_items?id=eq.' + id, 'PATCH', { text: d.querySelector('[data-en]').value.trim(), ar: d.querySelector('[data-ar]').value.trim() || null }); d.remove(); VE.refresh(); } catch (x) { alert(x.message); } };
+        d.querySelector('[data-ok]').onclick = async function () { try { var body = { text: d.querySelector('[data-en]').value.trim(), ar: d.querySelector('[data-ar]').value.trim() || null }; if (eit.blob) body.audio_url = await uploadAudio(eit.blob, 'dandana'); await api('dandana_items?id=eq.' + id, 'PATCH', body); d.remove(); if (eit.blob) logAdd('تعديل صوت جملة في دندنة', 'ydict'); VE.refresh(); } catch (x) { alert(x.message); } };
       }
     } catch (x) { alert('❌ ' + x.message); }
   }, true);
@@ -678,6 +681,28 @@
     c.querySelector('[data-n]').onclick = function () { try { localStorage.setItem(DNK, 'no'); } catch (e) { } c.remove(); };
   }
   setTimeout(dandanaAsk, 4000);
+
+  /* ---------- 🎙 edit the recording of one word (words_table): yours or the system's ---------- */
+  VE.wordVoice = async function (word) {
+    var k = String(word || '').toLowerCase().replace(/[.,\/#!$%^&*;:{}=\-_`~()?'"“”‘’]/g, '').replace(/\s+/g, ' ').trim(); if (!k) return;
+    var it = {}, cur = null, d = modal('');
+    try { var j = await api('words_table?word_key=eq.' + encodeURIComponent(k) + '&select=id,audio_url&order=id.asc'); cur = j && j.length ? j : null; } catch (e) { }
+    function paint(msg) {
+      d.firstChild.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b dir="ltr">🎙 ' + esc(word) + '</b><button data-x style="border:0;background:#e5e7eb;border-radius:50%;width:30px;height:30px">✕</button></div><p style="font-size:12px;margin:8px 0">' + (cur ? 'الصوت الحالي (' + cur.length + '):' : 'الكلمة دي مالهاش صوت لسه.') + '</p>'
+        + (cur ? cur.map(function (r) { return '<audio controls src="' + r.audio_url + '" style="height:30px;width:100%;margin:2px 0"></audio>'; }).join('') : '') + '<div>' + micHtml('wv', it) + '</div>'
+        + '<button data-ok style="width:100%;margin-top:10px;padding:11px;border:0;border-radius:12px;background:#f59e0b;font:800 14px inherit">' + (cur ? 'استبدل الصوت' : 'احفظ الصوت') + '</button><p data-m style="font-size:12px;margin:6px 0 0">' + (msg || '') + '</p>';
+      d.firstChild.querySelector('[data-x]').onclick = function () { d.remove(); };
+      micWire(d.firstChild, function () { return it; }, function () { paint(); });
+      d.firstChild.querySelector('[data-ok]').onclick = async function () {
+        var m = d.firstChild.querySelector('[data-m]'); if (!it.blob) { m.textContent = 'سجّل الصوت الأول.'; return; } m.textContent = 'جاري الرفع…';
+        try { var url = await uploadAudio(it.blob, 'words');
+          if (cur) { await api('words_table?word_key=eq.' + encodeURIComponent(k), 'PATCH', { audio_url: url }); } else { await api('words_table', 'POST', { word: String(word).trim(), audio_url: url, word_key: k }); }
+          try { window.__thWiReset && window.__thWiReset(); } catch (e) { } logAdd('تعديل صوت كلمة: ' + word, 'ydict'); VE.refresh(); d.remove();
+        } catch (e) { m.textContent = '❌ ' + e.message; }
+      };
+    }
+    paint();
+  };
 
   /* ---------- 🎙 pick words in a text: voice message (a trigger) or the word's own pronunciation (words table) ---------- */
   VE.pickWords = function (key, n) {

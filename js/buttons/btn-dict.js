@@ -72,7 +72,23 @@ async function startTask(more) {
     prep(pick);
     dictSave({ n: thx.MOD.library.passNext(), tokens: pick, mode: 'passage', i: 0, stage: 'work', more: !!more, text: '', done: false });
   }
-async function renderDict(b) {
+async function renderDict(b) { await renderDict0(b); try { await addHist(b); } catch (e) { } }
+/* the old sessions stay under the tool: newest first, each with its score */
+async function addHist(b) {
+    if (!b.isConnected || !thx.MOD.library || !thx.MOD.library.history) return;
+    const h = await thx.MOD.library.history(); if (!b.isConnected) return;
+    const old = b.querySelector('.dhist'); if (old) old.remove(); b._hist = null;
+    if (!h.length) return;
+    const ar = thx.L === 'ar', box = document.createElement('div'); box.className = 'dhist'; box.style.cssText = 'margin:16px 0 8px;width:100%';
+    box.innerHTML = '<div style="font-weight:800;margin:0 0 8px;text-align:center">' + (ar ? 'القطع السابقة' : 'Previous passages') + '</div>' + h.map(o =>
+      '<div class="pcard" style="margin:8px 0;padding:12px;text-align:start"><b>' + (o.manual ? thx.MOD.dict.sessName(o.n) : (ar ? 'القطعة' : 'Passage') + ' #' + o.n) + '</b>'
+      + (o.score != null ? '<span style="float:' + (ar ? 'left' : 'right') + ';font-weight:800">' + o.score + '/10</span>' : '<span style="float:' + (ar ? 'left' : 'right') + ';opacity:.6;font-size:12px">' + (ar ? 'مستني التقييم' : 'awaiting review') + '</span>')
+      + (o.text ? '<p dir="ltr" style="margin:6px 0">' + thx.esc(o.text) + '</p>' : '') + (o.answer ? '<p dir="auto" style="margin:6px 0;opacity:.8">' + thx.esc(o.answer) + '</p>' : '')
+      + (o.focus ? '<p dir="auto" style="margin:6px 0;font-size:12px">' + thx.esc(o.focus) + '</p>' : '')
+      + (o.photos.length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + o.photos.map(u => '<img alt="" loading="lazy" src="' + thx.esc(u) + '" style="width:72px;height:72px;object-fit:cover;border-radius:8px">').join('') + '</div>' : '') + '</div>').join('');
+    b._hist = box; b.appendChild(box);
+  }
+async function renderDict0(b) {
     const T = DT[thx.L]; let t = dictLoad();
     if (!t || t.done) {   /* nothing is created automatically: the student (or the trainer) adds a passage on purpose */
       const ar = thx.L === 'ar'; b.innerHTML = '<div class="pcard dpc"><div class="dmsg">' + (ar ? 'مفيش قطعة جديدة دلوقتي.' : 'No new passage right now.') + '</div><div class="dact"><button type="button" class="btn dnew">' + (ar ? '＋ أضف قطعة' : '＋ Add a passage') + '</button></div></div>';
@@ -83,7 +99,7 @@ async function renderDict(b) {
     drawDict(b, t);
   }
 function drawDict(b, t) {
-    const T = DT[thx.L], card = el => { b.innerHTML = '<div class="pcard dpc">' + el + '</div>'; addPlus(b); return b.firstChild; };
+    const T = DT[thx.L], card = el => { b.innerHTML = '<div class="pcard dpc">' + el + '</div>'; addPlus(b); const first = b.firstChild; if (b._hist) b.appendChild(b._hist); return first; };
     if (t.stage === 'photo') {
       const c = card('<div class="dmsg big">' + T.photoT + '</div><label class="btn dup">' + T.photoB + '<input type="file" accept="image/*" hidden></label>');
       c.querySelector('input').onchange = e => {
