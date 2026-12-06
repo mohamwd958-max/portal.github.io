@@ -743,6 +743,39 @@
     paint();
   };
 
+  /* long-press on a word with no pronunciation: record it once for everybody (words_table) or only for this cell (voice note) */
+  VE.wordMenu = function (word, key, date) {
+    word = String(word || '').trim(); if (!word) return;
+    var blob = null, d = modal(''), k0 = word.toLowerCase().replace(/[.,\/#!$%^&*;:{}=\-_`~()?'"“”‘’]/g, '').replace(/\s+/g, ' ').trim();
+    d.firstChild.style.maxWidth = '380px';
+    function paint(msg) {
+      d.firstChild.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b dir="ltr" style="font-size:18px">' + esc(word) + '</b><button data-x style="border:0;background:#e5e7eb;border-radius:50%;width:30px;height:30px">✕</button></div>'
+        + '<div style="margin:12px 0;text-align:center"><button data-rec style="border:1px solid #7c3aed;background:#f5f3ff;border-radius:999px;padding:8px 18px;font:800 14px inherit">' + (blob ? '🎙 سجّل تاني' : '🎙 سجّل نطق الكلمة') + '</button>' + (blob ? '<div style="margin-top:8px"><audio controls src="' + URL.createObjectURL(blob) + '" style="height:32px;max-width:100%"></audio></div>' : '') + '</div>'
+        + '<div style="display:flex;flex-direction:column;gap:8px"><button data-w ' + (blob ? '' : 'disabled ') + 'style="padding:11px;border:0;border-radius:12px;background:#0f766e;color:#fff;font:800 13px inherit;opacity:' + (blob ? 1 : .4) + '">📚 نطق للكلمة (لكل الطلبة · Word table)</button><button data-v ' + (blob ? '' : 'disabled ') + 'style="padding:11px;border:0;border-radius:12px;background:#7c3aed;color:#fff;font:800 13px inherit;opacity:' + (blob ? 1 : .4) + '">📩 تعليق صوتي هنا بس</button></div><p data-m style="font-size:12px;margin:8px 0 0;text-align:center">' + (msg || '') + '</p>';
+      var b = d.firstChild;
+      b.querySelector('[data-x]').onclick = function () { if (VR.rec) vStop(); d.remove(); };
+      b.querySelector('[data-rec]').onclick = async function () { var rb = this; if (VR.rec) { vStop(); return; } rb.textContent = '⏹ وقّف'; rb.style.background = '#fee2e2'; var ok = await vStart({}, function (bl) { blob = bl; paint(); }); if (!ok) paint(); };
+      function save(kind) {
+        return async function () {
+          var m = b.querySelector('[data-m]'); m.textContent = 'جاري الحفظ…';
+          try {
+            var url = await uploadAudio(blob, kind === 'word' ? 'words' : 'voice');
+            if (kind === 'word') {
+              var ex = await api('words_table?word_key=eq.' + encodeURIComponent(k0) + '&select=word&limit=1');
+              if (ex && ex.length) await api('words_table?word_key=eq.' + encodeURIComponent(k0), 'PATCH', { audio_url: url });
+              else await api('words_table', 'POST', { word: word, audio_url: url, word_key: k0 });
+            } else await api('voice_notes', 'POST', { trainee_id: ID, scope: String(date).slice(0, 10) + '|' + key, word: word, occ: 0, start_idx: -1, audio_url: url, status: 'active', trainee_name: S.getItem('thVWname') || null });
+            logAdd(kind === 'word' ? 'نطق كلمة جديدة: ' + word : 'رسالة صوتية جديدة', 'ydict'); VE.refresh(); blob = null;
+            paint('✓ اتحفظت' + (kind === 'word' ? ' في الـ Word table، وبتشتغل لأي طالب عنده الكلمة دي.' : ' للكلمة دي في الخانة دي بس.'));
+            setTimeout(function () { d.remove(); }, 900);
+          } catch (e) { m.textContent = '❌ ' + e.message; }
+        };
+      }
+      b.querySelector('[data-w]').onclick = save('word'); b.querySelector('[data-v]').onclick = save('voice');
+    }
+    paint();
+  };
+
   /* ---------- 📊 Vitals: pick a day + session, set the scores out of 10 and a comment for each; shows exactly what the student will see ---------- */
   var VM = [['attendance', 'الحضور'], ['attitude', 'السلوك'], ['soft_skills', 'المهارات الشخصية'], ['performance', 'الأداء'], ['revision', 'المراجعة']];
   async function vitals() {

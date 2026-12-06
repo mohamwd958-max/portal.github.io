@@ -216,7 +216,15 @@
     function fitOwn() { const E = window.ThabitNoteEditor; if (E && root) E.fit(root, box => { const c = box.closest('.ce'); const it = c && (LISTS[TAB] || [])[+c.dataset.n]; return it && it.own; }); }
     const todayY = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
     const wLines = t => { t = String(t == null ? '' : t); if (/</.test(t)) return null; const ls = t.split('\n').map(l => l.trim()).filter(Boolean); return ls.length && ls.every(l => l.indexOf('|') >= 0) ? ls.map(l => { const k = l.indexOf('|'); return [l.slice(0, k).trim(), l.slice(k + 1).trim()]; }) : null; };
-    const halves = ls => '<div class="wh">' + ls.map(p => '<div class="e" dir="ltr">' + (p[0] ? '<span class="vx" role="button" tabindex="0" data-word="' + esc(p[0]) + '">' + esc(p[0]) + '</span>' : '') + '</div><div class="a" dir="rtl">' + esc(p[1]) + '</div>').join('') + '</div>';
+    /* admin only: every English word that has no recording becomes a long-press target (.nw) */
+    const wrapNw = h => !window.__VE ? h : String(h).split(/(<span class="vx"[\s\S]*?<\/span>|<a\b[^>]*>[\s\S]*?<\/a>|<[^>]+>)/g).map((p, i) => i % 2 ? p : p.replace(/[A-Za-z][A-Za-z'\u2019-]*/g, w => '<span class="nw" data-w="' + w + '">' + w + '</span>')).join('');
+    const halves = (ls, by, wx, date) => '<div class="wh">' + ls.map(p => {
+      let h = esc(p[0]);
+      const rows = by && by.get(String(date || '').slice(0, 10) + '|qol');
+      if (p[0] && rows && rows.length) { const q = place(p[0], rows); h = mark(esc(q.text).replace(/[\u0001-\u0003]/g, c => c), q.recs); if (!q.recs.length) h = esc(p[0]); }
+      if (p[0] && wx) h = markWords(h, wx);
+      return '<div class="e" dir="ltr">' + wrapNw(h) + '</div><div class="a" dir="rtl">' + esc(p[1]) + '</div>';
+    }).join('') + '</div>';
     const SK = () => 'thabit_cseen:' + String(tok() || 'x').slice(0, 16);
     const cid = (key, x) => key + '|' + (x.own ? x.own.id + '|' + (x.own.updated_at || '') : String(x.date) + '|' + ((x.items && x.items.length) || 0) + ((x.rev && x.rev.length) || 0));
     const seenSet = () => { try { return new Set(JSON.parse(localStorage.getItem(SK()) || '[]')); } catch (e) { return new Set(); } };
@@ -234,7 +242,7 @@
       const sn = seenSet(), adm = window.__VE ? '<button type="button" class="admc">+ ' + (lg() === 'ar' ? 'النهارده · ' : 'Today · ') + esc(todayY()) + '</button>' : '';
       return adm + list.map((x, i) => {
         let h; const raw = String(x.text == null ? '' : x.text), wl = key === 'qol' ? wLines(x.own ? x.own.text : raw) : null;
-        if (wl) h = halves(wl);
+        if (wl) h = halves(wl, by, wx, x.date);
         else if (x.own) h = ownHtml(x.own);
         else if (d.body) h = d.body(x, esc);
         else {
@@ -242,6 +250,7 @@
           if (rows && rows.length) { const p = place(raw, rows); h = mark(rich(p.text, on), p.recs); } else h = rich(raw, on);
           if (act && wx) h = markWords(h, wx);
         }
+        if (key === 'qol' && !wl && window.__VE && !x.own) h = wrapNw(h);
         const who = x.own ? ' <span class="who' + (x.own.author === 'trainer' ? ' tr' : '') + '">' + esc(WHO(x.own)) + '</span>' : '';
         const fr = i === 0 && !sn.has(cid(key, x)) ? ' fresh' : '';
         return '<div class="ce' + (x.own && !wl ? ' mine' : '') + (wl && x.own ? ' wown' : '') + fr + '" data-n="' + i + '" data-cid="' + esc(cid(key, x)) + '"><div class="dt">' + esc(x.date) + who + '</div>' + h + '</div>';
@@ -616,6 +625,7 @@
 .vsw .wpb.sm{width:auto;min-width:34px;padding:0 9px;font:800 12px Inter,sans-serif}
 .vsw .ce.fresh{box-shadow:0 0 0 2px rgba(56,189,248,.7),0 0 16px rgba(56,189,248,.45)}
 .vsw .admc{display:block;width:100%;box-sizing:border-box;margin:0 0 12px;padding:9px 12px;border-radius:16px;border:1px dashed #f59e0b;background:rgba(245,158,11,.1);color:#f59e0b;font:800 13px Cairo,Inter,sans-serif;cursor:pointer;text-align:center}
+.vsw .nw{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 @media(max-width:640px){.vsw .show{padding-inline:0}.vsw .sl .ce{margin-inline:auto}}`;
 
     function render(b) {
@@ -632,7 +642,7 @@
           x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); x.classList.remove('shk', 'cls'); void x.offsetWidth; x.classList.add(on ? 'shk' : 'cls'); setTimeout(() => x.classList.remove('shk', 'cls'), 1100); setTimeout(paint, 450); return;
         }
         if ((x = q('.vx'))) { e.preventDefault(); wpOpen(x.dataset.word, x.dataset.url, x); return; }
-        if (q('.wp')) return;
+        if (q('.wp') || q('.nw')) return;
         if ((x = q('.admc'))) { e.stopPropagation(); admAdd(); return; }
         if ((x = q('.stab'))) { if (TAB !== x.dataset.tab) { TAB = x.dataset.tab; SEEN.add(TAB); wpClose(); paint(); if (root) root.scrollTop = 0; } return; }
         if ((x = q('.sl .ce'))) { if (x.dataset.cid) { markSeen(x.dataset.cid); x.classList.remove('fresh'); } if (x.classList.contains('wown') && window.__VE && window.__VE.wordsAdd) { const it = (LISTS[TAB] || [])[+x.dataset.n]; window.__VE.wordsAdd(it && it.own); return; } }
@@ -642,6 +652,14 @@
         if ((x = q('.earc'))) { const c = q('.cap'); openCm(x.dataset.key, c ? +c.dataset.n : 0); return; }
         if (!q('.wp')) wpClose();
       });
+      let lp = null, lx = 0, ly = 0; const lpc = () => { clearTimeout(lp); lp = null; };
+      wrap.addEventListener('pointerdown', e => {
+        const n = e.target.closest && e.target.closest('.nw'); if (!n || !window.__VE || !window.__VE.wordMenu) return; lpc(); lx = e.clientX; ly = e.clientY;
+        lp = setTimeout(() => { lp = null; const c = n.closest('.ce'), it = c && (LISTS[TAB] || [])[+c.dataset.n]; window.__VE.wordMenu(n.dataset.w, TAB, it ? it.date : todayY()); }, 520);
+      });
+      wrap.addEventListener('pointermove', e => { if (lp && (Math.abs(e.clientX - lx) > 8 || Math.abs(e.clientY - ly) > 8)) lpc(); });
+      ['pointerup', 'pointercancel', 'scroll'].forEach(ev => wrap.addEventListener(ev, lpc, true));
+      wrap.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.nw')) e.preventDefault(); });
       wrap.addEventListener('keydown', e => {
         if (e.key === 'Escape') { closeCm(); return; }
         if (e.key !== 'Enter' && e.key !== ' ') return; const x = e.target.closest && e.target.closest('.vx'); if (x) { e.preventDefault(); wpOpen(x.dataset.word, x.dataset.url, x); }
