@@ -1717,6 +1717,7 @@ async function swReview(id){
       if(Object.keys(mt).length){const ex2=await getJ('daily_supply?select=id&trainee_id=eq.'+r.id+'&supply_date=eq.'+day+'&limit=1');if(ex2[0])await write('daily_supply?id=eq.'+ex2[0].id,'PATCH',mt)}
       await write('session_live?id=eq.'+id,'PATCH',{status:'done',session_number:no,title:v('t'),sub_title:v('u'),summary:Object.assign({},x.summary||{},{cells:fin,metrics:mt}),updated_at:new Date().toISOString()});
       if(fin.length&&o.querySelector('#swv_send').checked){await write('notifications','POST',[{trainee_id:r.id,kind:'message',title:'🔔 جلسة '+no+(v('t')?' · '+v('t'):'')+' — المطلوب منك',body:fin.join('، '),meta:{category:'general',persist:'ack',cards:fin.map(t=>({k:null,t}))}}]);try{localStorage.removeItem('thVEpend:'+r.id)}catch(er){}}
+      try{await rpcA('admin_session_sync',{p_tid:r.id})}catch(e3){}
       o.remove();swRunLoad();if(page==='cal')acLoad()}catch(er){b.disabled=false;m.textContent='❌ '+er.message}};
   document.body.appendChild(o);
 }
