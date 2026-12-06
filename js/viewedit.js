@@ -208,7 +208,6 @@
     var hasK = Object.keys(VE.keys).length > 0, chk = d.querySelector('[data-big]'), bb = d.querySelector('[data-bigb]');
     if (hasK) { d.querySelector('[data-bigw]').style.display = 'block'; chk.checked = VE.plain > 0; bb.style.display = chk.checked ? '' : 'none'; chk.onchange = function () { bb.style.display = chk.checked ? '' : 'none'; }; }
     function paintMic() { var w = d.querySelector('[data-mw]'); w.innerHTML = micHtml('n', mv); micWire(w, function () { return mv; }, paintMic); }
-    paintMic();
     host().appendChild(d);
     guideLog().then(function (h) { var l = d.querySelector('[data-log]'); if (l) l.innerHTML = '<b>آخر نشاط الإرشاد:</b><br>' + h; });
     d.querySelector('[data-n]').onclick = function () { pendSave(true); d.remove(); pToast && pToast(VE.log.length ? 'اتأجّل · في ' + VE.log.length + ' حاجة مستنية، هتتبعت مع بعض' : 'تمام'); };
