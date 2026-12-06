@@ -518,7 +518,7 @@
   /* words & sounds: today's cell for the student = lines "English | Arabic"; the recording goes to words_table so tapping the word plays it */
   VE.wordsAdd = function (cur) {
     if (cur && /</.test(cur.text || '')) cur = null;
-    var today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }), item = {}, lines = [];
+    var today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }), item = {}, lines = [], exw = null;
     if (cur) String(cur.text || '').split('\n').forEach(function (l) { l = l.trim(); var k = l.indexOf('|'); if (l && k >= 0) lines.push([l.slice(0, k).trim(), l.slice(k + 1).trim()]); });
     var ov = document.createElement('div');
     ov.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px 14px calc(var(--thVEh,0px) + 14px);direction:rtl;font-family:Cairo,Inter,sans-serif';
@@ -529,9 +529,13 @@
         + '<b style="display:block;text-align:center;margin-bottom:10px">' + (cur ? '✎ تعديل خانة النهارده' : '➕ خانة النهارده') + ' · ' + today + '</b>'
         + lines.map(function (l, i) { return '<div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;direction:ltr;margin:0 0 6px;font-size:13px"><span style="text-align:left;font-weight:700">' + esc(l[0]) + '</span><span dir="rtl" style="text-align:right;opacity:.85">' + esc(l[1]) + '</span><a href="#" data-del="' + i + '" style="color:#f87171;text-decoration:none">✕</a></div>'; }).join('')
         + '<div style="display:flex;gap:8px;margin:10px 0;direction:ltr"><textarea data-en dir="ltr" placeholder="English" style="flex:1;min-width:0;min-height:76px;background:#0b1220;color:#fff;border:1px solid #374151;border-radius:12px;padding:8px;font:inherit"></textarea><textarea data-ar dir="rtl" placeholder="عربي (اختياري)" style="flex:1;min-width:0;min-height:76px;background:#0b1220;color:#fff;border:1px solid #374151;border-radius:12px;padding:8px;font:inherit"></textarea></div>'
-        + '<div style="text-align:center">' + micHtml('w', item) + '</div>'
+        + '<div data-ws style="text-align:center;font-size:12px;margin:6px 0"></div><div data-micw style="text-align:center;display:none">' + micHtml('w', item) + '</div>'
         + '<div style="display:flex;gap:8px;margin-top:12px"><button type="button" data-ok style="flex:1;padding:10px;border:0;border-radius:12px;background:#34d399;color:#06281b;font:800 14px inherit">حفظ</button></div><div data-st style="text-align:center;margin-top:6px;font-size:12px"></div></div>';
-      ov.querySelector('[data-en]').value = keep.en; ov.querySelector('[data-ar]').value = keep.ar;
+      ov.querySelector('[data-en]').value = keep.en;
+      var upd = function () { var w = ov.querySelector('[data-ws]'), m = ov.querySelector('[data-micw]'); if (!w) return; w.innerHTML = exw ? '✅ الكلمة موجودة أصلاً <a href="#" data-pw style="color:#34d399">▶ اسمعها</a> — مفيش داعي تسجّل' : exw === false ? '⚠ الكلمة مش موجودة — سجّلها' : ''; m.style.display = (exw === false || item.blob) ? '' : 'none'; var a = w.querySelector('[data-pw]'); if (a) a.onclick = function (e) { e.preventDefault(); try { new Audio(exw).play(); } catch (x) { } }; };
+      var enI = ov.querySelector('[data-en]'); enI.addEventListener('input', function () { clearTimeout(enI._t); enI._t = setTimeout(async function () { var k = (enI.value || '').toLowerCase().replace(/[.,\/#!$%^&*;:{}=\-_`~()?'"\u201C\u201D\u2018\u2019]/g, '').replace(/\s+/g, ' ').trim(); if (!k) { exw = null; upd(); return; } try { var j = await api('words_table?word_key=eq.' + encodeURIComponent(k) + '&select=audio_url&limit=1'); exw = j && j[0] ? j[0].audio_url : false; } catch (e) { exw = null; } upd(); }, 500); });
+      if (enI.value) enI.dispatchEvent(new Event('input')); upd();
+      ov.querySelector('[data-ar]').value = keep.ar;
       micWire(ov, function () { return item; }, paint);
       ov.querySelector('[data-x]').onclick = function () { ov.remove(); };
       ov.querySelectorAll('[data-del]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); lines.splice(+a.dataset.del, 1); paint(); }; });
