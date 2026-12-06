@@ -1277,21 +1277,17 @@ function flCard(){const F=PF.fl||[],cu=flCur(),opt=(arr,v,all)=>(all!=null?'<opt
    +'<p class="hint">'+(F.length?'بدأ: '+esc(PF.flStart||'هيبدأ عند أول حفظ')+' · اضغط Save تحت عشان تتحفظ.':'مفيش مراحل.')+'</p></div>'}
 function flPaint(){const e=$('pf_flow');if(e){const t=document.createElement('div');t.innerHTML=flCard();e.replaceWith(t.firstChild)}}
 async function pfDnLoad(){const id=ST[PF.i]&&ST[PF.i][2].id;if(!id)return;
-  try{const [p,it]=await Promise.all([getJ('dandana_plan?trainee_id=eq.'+id+'&select=*'),getJ('dandana_items?trainee_id=eq.'+id+'&select=*&order=sent_on.desc,id.desc&limit=60')]);
-    PF.dn={plan:(p&&p[0])||{enabled:false,per_day:1,send_hour:9,remind_hour:18,month_target:20,range_h:12,reps:1},items:Array.isArray(it)?it:[]}}
+  try{const it=await getJ('dandana_items?trainee_id=eq.'+id+'&select=*&order=sent_on.desc,id.desc&limit=60');
+    PF.dn={plan:{},items:Array.isArray(it)?it:[]}}
   catch(x){PF.dn={err:x.message,plan:{},items:[]}}
   pfPaint()}
 function pfDn(){const D=PF.dn;if(!D)return '<div class="card"><h4>دندنة</h4><p class="hint">بحمّل…</p></div>';const p=D.plan;
   const n=(k,l,mn,mx,st)=>'<div><label class="hint">'+l+'</label><input type="number" class="in" data-dn="'+k+'" min="'+mn+'" max="'+mx+'" step="'+(st||1)+'" value="'+esc(p[k]==null?'':p[k])+'"></div>';
   const mon=new Date().toISOString().slice(0,7),sent=D.items.filter(i=>String(i.sent_on).slice(0,7)===mon).length;
-  return '<div class="card" id="dn_card"><h4>دندنة · جمل الطالب</h4><div class="hint">الجمل بتتسحب من Phrases bucket على حسب Specifications فوق، وبتروح للطالب مع notification. المراجعة متباعدة: بعد يومين، بعدها 6 أيام، 14، 30 من يوم الإرسال، وكل يوم يظهر له جديد وقديم.</div>'
-   +'<label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" data-dn="enabled"'+(p.enabled?' checked':'')+'> <b>إرسال تلقائي يومي</b></label>'
-   +'<div class="g2">'+n('per_day','جمل جديدة كل يوم',1,20)+n('month_target','هدف الشهر (على الأقل)',1,300)+n('send_hour','ساعة الإرسال (توقيت القاهرة)',0,23)+n('remind_hour','ساعة التذكير',0,23)+n('range_h','Range (ساعات)',0.5,720,0.5)+n('reps','التكرار (1–5)',1,5)+'</div>'
-   +'<p class="hint">الشهر ده اتبعت: <b>'+sent+'</b> جملة'+(p.month_target?' من '+esc(p.month_target):'')+(p.per_day&&p.month_target&&p.per_day*30<p.month_target?' ⚠ العدد اليومي مش هيكفي الهدف':'')+'</p>'
-   +'<div class="row"><button class="btn ac" data-dnsave="1">حفظ الإعدادات</button></div>'
+  return '<div class="card" id="dn_card"><h4>دندنة · جمل الطالب</h4><div class="hint">الجمل بتتسحب من Phrases bucket على حسب Specifications فوق، وبتروح للطالب مع notification. المراجعة بتتم من نظام Revision الموحّد.</div>'
    +'<h4 style="margin-top:14px">ابعت دلوقتي (Generate)</h4><div class="phg">'+[5,10,15,20].map(k=>'<button class="btn ghost" data-dngen="'+k+'">'+k+' جمل</button>').join('')+'<input type="number" class="in" id="dn_n" min="1" max="50" placeholder="رقم تاني" style="width:110px"><button class="btn ghost" data-dngen="c">ابعت</button></div>'
    +'<p class="hint" id="dn_msg" role="status">'+esc(D.err||D.msg||'')+'</p>'
-   +(D.items.length?'<h4>اللي اتبعت (آخر '+D.items.length+')</h4>'+D.items.map(i=>'<div class="phr"><div dir="ltr" style="font-weight:700">'+esc(i.text)+'</div><div dir="rtl" class="hint">'+esc(i.ar||'')+'</div><small>'+esc(String(i.sent_on))+' · مراجعة '+i.step+'/4'+(i.done?' · ✓ خلصت':(i.next_due?' · الجاية '+esc(String(i.next_due)):''))+(i.heard_at?' · سمعها':'')+' <button class="btn ghost" style="padding:1px 8px;font-size:11px" data-dndel="'+i.id+'">🗑</button></small></div>').join(''):'')+'</div>'}
+   +(D.items.length?'<h4>اللي اتبعت (آخر '+D.items.length+')</h4>'+D.items.map(i=>'<div class="phr"><div dir="ltr" style="font-weight:700">'+esc(i.text)+'</div><div dir="rtl" class="hint">'+esc(i.ar||'')+'</div><small>'+esc(String(i.sent_on))+(i.heard_at?' · سمعها':'')+' <button class="btn ghost" style="padding:1px 8px;font-size:11px" data-dndel="'+i.id+'">🗑</button></small></div>').join(''):'')+'</div>'}
 async function pfDnClick(e){
   const id=ST[PF.i]&&ST[PF.i][2].id,D=PF.dn;if(!id||!D)return false;const say=t=>{D.msg=t;const m=$('dn_msg');if(m)m.textContent=t};
   const dl=e.target.closest('[data-dndel]');

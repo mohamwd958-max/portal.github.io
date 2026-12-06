@@ -572,7 +572,7 @@
   }
   async function dandanaPreview(spec, row) {
     var eff = specNow(spec), doms = eff.domains || ['general'], lv = eff.levels || [], ln = eff.len || [], st = eff.style || 'mix';
-    var plan = (await api('dandana_plan?trainee_id=eq.' + encodeURIComponent(ID) + '&select=per_day'))[0] || {}, N = Math.min(Math.max(+plan.per_day || 3, 1), 10);
+    var N = 3;
     var q = 'thabit_phrases?select=id,text,ar,domain&domain=in.(' + doms.join(',') + ')&limit=600';
     if (lv.length) q += '&level=in.(' + lv.join(',') + ')'; if (ln.length) q += '&len=in.(' + ln.join(',') + ')'; if (st === 'jargon') q += '&jargon=is.true'; else if (st === 'everyday') q += '&jargon=is.false';
     var cand = await api(q), used = (await api('dandana_items?trainee_id=eq.' + encodeURIComponent(ID) + '&select=phrase_id')).map(function (x) { return x.phrase_id; });
