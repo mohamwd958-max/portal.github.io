@@ -528,7 +528,7 @@
     var k0 = wkey(en);
     if (mode === 'word') {
       var url = await uploadAudio(blob, 'words'), ex = await api('words_table?word_key=eq.' + encodeURIComponent(k0) + '&select=word&limit=1');
-      if (ex && ex.length) await api('words_table?word_key=eq.' + encodeURIComponent(k0), 'PATCH', { audio_url: url }); else await api('words_table', 'POST', { word: en, audio_url: url, word_key: k0 });
+      if (ex && ex.length) await api('words_table?word_key=eq.' + encodeURIComponent(k0), 'PATCH', { audio_url: url }); else await api('words_table', 'POST', { word: en, audio_url: url });
       logAdd('نطق كلمة جديدة: ' + en, 'ydict'); return '✓ «' + en + '» اتحفظت في الـ Word table.';
     }
     var vu = await uploadAudio(blob, 'voice');
@@ -741,7 +741,7 @@
       d.firstChild.querySelector('[data-ok]').onclick = async function () {
         var m = d.firstChild.querySelector('[data-m]'); if (!it.blob) { m.textContent = 'سجّل الصوت الأول.'; return; } m.textContent = 'جاري الرفع…';
         try { var url = await uploadAudio(it.blob, 'words');
-          if (cur) { await api('words_table?word_key=eq.' + encodeURIComponent(k), 'PATCH', { audio_url: url }); } else { await api('words_table', 'POST', { word: String(word).trim(), audio_url: url, word_key: k }); }
+          if (cur) { await api('words_table?word_key=eq.' + encodeURIComponent(k), 'PATCH', { audio_url: url }); } else { await api('words_table', 'POST', { word: String(word).trim(), audio_url: url }); }
           try { window.__thWiReset && window.__thWiReset(); } catch (e) { } logAdd('تعديل صوت كلمة: ' + word, 'ydict'); VE.refresh(); d.remove();
         } catch (e) { m.textContent = '❌ ' + e.message; }
       };
@@ -777,7 +777,7 @@
           var m = d.firstChild.querySelector('[data-m]'), x = sel(); m.textContent = 'جاري الحفظ…';
           try {
             var url = await uploadAudio(blob, kind === 'word' ? 'words' : 'voice');
-            if (kind === 'word') { var k3 = x.text.toLowerCase().replace(/[.,\/#!$%^&*;:{}=\-_`~()?'"“”‘’]/g, '').replace(/\s+/g, ' ').trim(); await api('words_table', 'POST', { word: x.text, audio_url: url, word_key: k3 }); }
+            if (kind === 'word') { var k3 = x.text.toLowerCase().replace(/[.,\/#!$%^&*;:{}=\-_`~()?'"“”‘’]/g, '').replace(/\s+/g, ' ').trim(); await api('words_table', 'POST', { word: x.text, audio_url: url }); }
             else await api('voice_notes', 'POST', { trainee_id: ID, scope: date + '|' + key, word: x.text, occ: x.occ, start_idx: x.s, audio_url: url, status: 'active', trainee_name: S.getItem('thVWname') || null });
             logAdd(kind === 'word' ? 'نطق كلمة جديدة: ' + x.text : 'رسالة صوتية جديدة', 'ydict'); VE.refresh(); blob = null; paint('✓ اتحفظت' + (kind === 'word' ? ' في الـ Word table.' : ' وبتظهر للطالب على الكلمة (لو زرار السمّاعة شغّال عنده).'));
           } catch (e) { m.textContent = '❌ ' + e.message; }
@@ -808,7 +808,7 @@
             if (kind === 'word') {
               var ex = await api('words_table?word_key=eq.' + encodeURIComponent(k0) + '&select=word&limit=1');
               if (ex && ex.length) await api('words_table?word_key=eq.' + encodeURIComponent(k0), 'PATCH', { audio_url: url });
-              else await api('words_table', 'POST', { word: word, audio_url: url, word_key: k0 });
+              else await api('words_table', 'POST', { word: word, audio_url: url });
             } else await api('voice_notes', 'POST', { trainee_id: ID, scope: String(date).slice(0, 10) + '|' + key, word: word, occ: 0, start_idx: -1, audio_url: url, status: 'active', trainee_name: S.getItem('thVWname') || null });
             logAdd(kind === 'word' ? 'نطق كلمة جديدة: ' + word : 'رسالة صوتية جديدة', 'ydict'); VE.refresh(); blob = null;
             paint('✓ اتحفظت' + (kind === 'word' ? ' في الـ Word table، وبتشتغل لأي طالب عنده الكلمة دي.' : ' للكلمة دي في الخانة دي بس.'));
