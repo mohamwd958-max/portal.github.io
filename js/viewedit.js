@@ -635,6 +635,56 @@
   }
   setTimeout(dandanaAsk, 4000);
 
+  /* ---------- 📊 Vitals: pick a day + session, set the scores out of 10 and a comment for each; shows exactly what the student will see ---------- */
+  var VM = [['attendance', 'الحضور'], ['attitude', 'السلوك'], ['soft_skills', 'المهارات الشخصية'], ['performance', 'الأداء'], ['revision', 'المراجعة']];
+  async function vitals() {
+    var d = modal(''), box = d.firstChild, SS = [], flt = 'all', cur = null, today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+    box.style.maxWidth = '480px';
+    async function load() { SS = await api('daily_supply?trainee_id=eq.' + encodeURIComponent(ID) + '&select=id,supply_date,session_number,session_title,attendance,attitude,soft_skills,performance,revision,attendance_details,attitude_details,soft_skills_details,performance_details,revision_details&order=supply_date.desc,session_number.desc&limit=300'); }
+    function inFlt(x) { if (flt === 'all') return true; var dd = (new Date(today) - new Date(x.supply_date)) / 864e5; return flt === 'day' ? dd < 1 : flt === 'week' ? dd < 7 : dd < 31; }
+    function list() {
+      var rows = SS.filter(inFlt);
+      box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b>📊 العلامات الحيوية · ' + esc(S.getItem('thVWname') || '') + '</b><button data-x style="border:0;background:#e5e7eb;border-radius:50%;width:30px;height:30px">✕</button></div>'
+        + '<div style="display:flex;gap:6px;margin:8px 0">' + [['day', 'النهارده'], ['week', 'أسبوع'], ['month', 'شهر'], ['all', 'الكل']].map(function (f) { return '<button data-f="' + f[0] + '" style="flex:1;padding:6px;border-radius:999px;border:1px solid #f59e0b;background:' + (flt === f[0] ? '#f59e0b' : '#fff') + ';font:700 12px inherit">' + f[1] + '</button>'; }).join('') + '</div>'
+        + '<button data-new style="width:100%;padding:9px;border:1px dashed #f59e0b;border-radius:12px;background:rgba(245,158,11,.12);font:800 13px inherit">＋ جلسة / علامات جديدة</button>'
+        + (rows.length ? rows.map(function (x) { var miss = VM.filter(function (m) { return x[m[0]] == null || x[m[0]] === ''; }).length; return '<div data-s="' + x.id + '" style="border:1px solid #e5e7eb;border-radius:12px;padding:8px;margin:8px 0;cursor:pointer"><div style="display:flex;justify-content:space-between"><b>' + esc(String(x.supply_date)) + ' · جلسة ' + x.session_number + '</b><span style="font-size:12px;color:' + (miss ? '#dc2626' : '#16a34a') + '">' + (miss ? 'ناقص ' + miss : '✓ كاملة') + '</span></div><div style="font-size:12px;opacity:.75">' + esc(x.session_title || '') + '</div><div style="font-size:12px;margin-top:3px">' + VM.map(function (m) { return m[1] + ' ' + (x[m[0]] == null || x[m[0]] === '' ? '—' : x[m[0]]); }).join(' · ') + '</div></div>'; }).join('') : '<p style="font-size:13px;opacity:.7">مفيش جلسات في الفترة دي.</p>');
+      box.querySelector('[data-x]').onclick = function () { d.remove(); };
+      box.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { flt = b.dataset.f; list(); }; });
+      box.querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { cur = SS.filter(function (x) { return x.id === b.dataset.s; })[0]; edit(); }; });
+      box.querySelector('[data-new]').onclick = function () { var mx = SS.reduce(function (a, x) { return Math.max(a, x.session_number || 0); }, 0); cur = { _new: true, supply_date: today, session_number: SS.length ? SS[0].session_number + 1 : mx + 1 }; edit(); };
+    }
+    function edit() {
+      box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b>' + (cur._new ? 'جلسة جديدة' : 'تعديل') + '</b><button data-b style="border:0;background:#e5e7eb;border-radius:8px;padding:4px 10px">← رجوع</button></div>'
+        + '<div style="display:flex;gap:8px;margin:8px 0"><label style="flex:1;font-size:12px">اليوم<input data-date type="date" ' + (cur._new ? '' : 'disabled ') + 'style="width:100%;padding:6px;border:1px solid #f59e0b;border-radius:8px"></label><label style="flex:1;font-size:12px">رقم الجلسة<input data-no type="number" min="1" ' + (cur._new ? '' : 'disabled ') + 'style="width:100%;padding:6px;border:1px solid #f59e0b;border-radius:8px"></label></div>'
+        + VM.map(function (m) { return '<div style="border:1px solid #e5e7eb;border-radius:12px;padding:8px;margin:8px 0"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:13px">' + m[1] + '</b><span><input data-v="' + m[0] + '" type="number" min="0" max="10" step="0.5" style="width:70px;padding:6px;border:1px solid #f59e0b;border-radius:8px;text-align:center"> / 10</span></div><textarea data-c="' + m[0] + '" dir="auto" placeholder="تعليق للطالب (يظهر لما يدوس على النقطة)" style="width:100%;box-sizing:border-box;min-height:44px;margin-top:6px;border:1px solid #ddd;border-radius:8px;padding:6px;font:inherit;font-size:13px"></textarea></div>'; }).join('')
+        + '<button data-save style="width:100%;padding:11px;border:0;border-radius:12px;background:#f59e0b;font:800 14px inherit">حفظ</button><p data-m style="font-size:12px;margin:6px 0 0"></p>';
+      box.querySelector('[data-date]').value = String(cur.supply_date).slice(0, 10); box.querySelector('[data-no]').value = cur.session_number;
+      VM.forEach(function (m) { var v = cur[m[0]]; box.querySelector('[data-v="' + m[0] + '"]').value = v == null ? '' : v; box.querySelector('[data-c="' + m[0] + '"]').value = cur[m[0] + '_details'] || ''; });
+      box.querySelector('[data-b]').onclick = list;
+      box.querySelector('[data-save]').onclick = async function () {
+        var m = box.querySelector('[data-m]'), row = {}, bad = false;
+        VM.forEach(function (x) { var v = box.querySelector('[data-v="' + x[0] + '"]').value.trim(), c = box.querySelector('[data-c="' + x[0] + '"]').value.trim(); if (v !== '' && !(+v >= 0 && +v <= 10)) bad = true; row[x[0]] = v === '' ? null : (x[0] === 'revision' ? String(+v) : +v); row[x[0] + '_details'] = c || null; });
+        if (bad) { m.textContent = 'الأرقام من 0 لـ 10.'; return; }
+        var dt = box.querySelector('[data-date]').value, no = +box.querySelector('[data-no]').value; if (!dt || !(no >= 1)) { m.textContent = 'اختار اليوم ورقم الجلسة.'; return; }
+        m.textContent = 'جاري الحفظ…'; row.updated_at = new Date().toISOString();
+        try {
+          if (cur._new) { var ex = SS.filter(function (x) { return String(x.supply_date) === dt && x.session_number === no; })[0]; if (ex) { m.textContent = 'الجلسة دي موجودة. اختارها من القايمة.'; return; } await api('daily_supply', 'POST', Object.assign({ trainee_id: ID, supply_date: dt, session_number: no }, row)); }
+          else await api('daily_supply?id=eq.' + cur.id, 'PATCH', row);
+          /* check it really reached the student: read it back the way the student's app does */
+          var t = S.getItem('thVWtok'), ok = false;
+          if (t) { var r = await RF(SB + '/rest/v1/rpc/trainee_dashboard', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: t }) }), j = await r.json(), hit = ((j && j.rows) || []).filter(function (x) { return String(x.supply_date).slice(0, 10) === dt && x.session_number === no; })[0];
+            ok = !!hit && VM.every(function (x) { return String(hit[x[0]] == null ? '' : hit[x[0]]) === String(row[x[0]] == null ? '' : row[x[0]]); }); }
+          logAdd('علامات حيوية جلسة ' + no + ' (' + dt + ')', 'dash'); VE.refresh();
+          await load(); m.style.color = ok ? '#16a34a' : '#b45309'; m.textContent = ok ? '✓ اتحفظت وبتظهر عند الطالب دلوقتي.' : '✓ اتحفظت (مقدرتش أتأكد من ظهورها عند الطالب).';
+          cur = SS.filter(function (x) { return String(x.supply_date) === dt && x.session_number === no; })[0] || cur; if (cur) cur._new = false;
+        } catch (e) { m.style.color = '#dc2626'; m.textContent = '❌ ' + e.message; }
+      };
+    }
+    try { await load(); } catch (e) { box.textContent = '❌ ' + e.message; return; }
+    list();
+  }
+  VE.vitals = vitals;
+
   function btn() {
     if (document.getElementById('thVEbar') || !document.body) return;
     derive();
@@ -645,6 +695,7 @@
     mk('thVEbtn', '👤 Profile', '#0f766e', open);
     mk('thVEnot', '🧺 السلة', '#2563eb', basket); updBasket();
     mk('thVEcpb', '🧭 Compass', '#b45309', compassEditor);
+    mk('thVEvt', '📊 Vitals', '#be185d', vitals);
     mk('thVEgd', '🖱 Guide', '#7c3aed', guideToggle);
     var pw = document.createElement('div'); pw.id = 'thVEpw'; pw.style.cssText = 'display:flex;direction:ltr;width:auto;min-width:130px;border-radius:999px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.45)'; bar.insertBefore(pw, bar.firstChild);
     host().appendChild(bar);
