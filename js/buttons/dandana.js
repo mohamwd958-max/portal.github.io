@@ -27,8 +27,25 @@
 
   /* inline controls used by the Dandana tab in قاموسك (cells call these) */
   window.__dndRate = window.__dndRate || 1;
-  window.thDndPlay = function (b) { var r = window.__dndRate || 1; if (b.dataset.au) { try { if (AUD) AUD.pause(); AUD = new Audio(b.dataset.au); AUD.playbackRate = r; AUD.play().catch(function () { }); } catch (e) { } } else speak(b.dataset.t, 0.85 * r); };
-  window.thDndRate = function (b) { var n = window.__dndRate === 1 ? 1.5 : window.__dndRate === 1.5 ? 2 : 1; window.__dndRate = n; var R = b.getRootNode ? b.getRootNode() : document; R.querySelectorAll('.dnr').forEach(function (x) { x.textContent = n + '×'; }); };
+  window.thDndPlay = function (b) {
+    var r = window.__dndRate || 1, cell = b.closest('.dni'), R = b.getRootNode ? b.getRootNode() : document, ex = cell && cell.querySelector('.dpl');
+    R.querySelectorAll('.dpl').forEach(function (x) { if (x.parentNode !== cell) x.remove(); });
+    if (ex && AUD) { if (AUD.paused) AUD.play().catch(function () { }); else AUD.pause(); return; }
+    if (!b.dataset.au) { speak(b.dataset.t, 0.85 * r); return; }
+    try { if (AUD) AUD.pause(); AUD = new Audio(b.dataset.au); AUD.playbackRate = r; } catch (e) { return; }
+    var a = AUD, p = document.createElement('div'); p.className = 'dpl';
+    p.innerHTML = '<button type="button" class="dpp" style="min-width:36px;height:32px;border:0;border-radius:999px;background:rgba(148,163,184,.25);color:inherit">⏸</button><input class="dps" type="range" min="0" max="1000" value="0"><span class="tm">0:00</span><button type="button" class="dnr" onclick="thDndRate(this)" style="min-width:40px;height:32px;border:0;border-radius:999px;background:rgba(148,163,184,.25);color:inherit">' + r + '×</button>';
+    cell.appendChild(p);
+    var rg = p.querySelector('.dps'), tm = p.querySelector('.tm'), pp = p.querySelector('.dpp'), drag = false;
+    var fmt = function (s) { s = Math.max(0, s | 0); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); };
+    a.ontimeupdate = function () { if (!drag && a.duration) rg.value = a.currentTime / a.duration * 1000; tm.textContent = fmt(a.currentTime); };
+    a.onplay = function () { pp.textContent = '⏸'; }; a.onpause = a.onended = function () { pp.textContent = '▶'; };
+    rg.oninput = function () { drag = true; if (a.duration) { a.currentTime = rg.value / 1000 * a.duration; tm.textContent = fmt(a.currentTime); } };
+    rg.onchange = function () { drag = false; };
+    pp.onclick = function () { if (a.paused) a.play().catch(function () { }); else a.pause(); };
+    a.play().catch(function () { });
+  };
+  window.thDndRate = function (b) { var n = window.__dndRate === 1 ? 1.5 : window.__dndRate === 1.5 ? 2 : 1; window.__dndRate = n; if (AUD) AUD.playbackRate = n; var R = b.getRootNode ? b.getRootNode() : document; R.querySelectorAll('.dnr').forEach(function (x) { x.textContent = n + '×'; }); };
   window.thDndWord = function (w) { speak(w.dataset.w || w.textContent, 0.8); };
   window.thDndHear = function (b) { b.textContent = '✓'; rpc('trainee_dandana_done', { p_token: tok(), p_id: +b.dataset.id }).catch(function () { }); };
   window.thDndMir = function () { try { if (window.thOpenLayer) window.thOpenLayer('mirror'); } catch (e) { } };

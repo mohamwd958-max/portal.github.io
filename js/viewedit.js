@@ -635,6 +635,45 @@
   }
   setTimeout(dandanaAsk, 4000);
 
+  /* ---------- 🎙 pick words in a text: voice message (a trigger) or the word's own pronunciation (words table) ---------- */
+  VE.pickWords = function (key, n) {
+    var it = (window.__thLists && window.__thLists[key] || [])[n]; if (!it) return;
+    var raw = String(it.own ? (it.own.text || '') : (it.text || '')).replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' '), date = String(it.date).slice(0, 10);
+    var toks = [], re = /\S+/g, m; while ((m = re.exec(raw))) toks.push({ w: m[0], s: m.index });
+    if (!toks.length) { alert('الخانة دي مفيهاش نص.'); return; }
+    var a = -1, b = -1, blob = null, d = modal('');
+    d.firstChild.style.maxWidth = '480px';
+    function sel() { if (a < 0) return null; var lo = Math.min(a, b < 0 ? a : b), hi = Math.max(a, b < 0 ? a : b), s = toks[lo].s, e = toks[hi].s + toks[hi].w.length, txt = raw.slice(s, e), occ = 0, p = -1; while ((p = raw.indexOf(txt, p + 1)) >= 0 && p < s) occ++; return { text: txt, s: s, occ: occ, n: hi - lo + 1 }; }
+    function paint(msg) {
+      var S0 = sel(), lo = a < 0 ? -1 : Math.min(a, b < 0 ? a : b), hi = a < 0 ? -1 : Math.max(a, b < 0 ? a : b);
+      d.firstChild.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b>🎙 ' + esc(date) + ' · ' + esc(key) + '</b><button data-x style="border:0;background:#e5e7eb;border-radius:50%;width:30px;height:30px">✕</button></div><p style="font-size:12px;margin:6px 0">دوس على أول كلمة وبعدها آخر كلمة (أو كلمة واحدة بس).</p>'
+        + '<div dir="auto" style="line-height:2.3;max-height:34vh;overflow:auto;border:1px dashed #f59e0b;border-radius:12px;padding:8px">' + toks.map(function (t, i) { return '<span data-t="' + i + '" style="cursor:pointer;padding:2px 3px;border-radius:6px;' + (i >= lo && i <= hi && lo >= 0 ? 'background:#f59e0b;color:#111' : '') + '">' + esc(t.w) + '</span> '; }).join('') + '</div>'
+        + (S0 ? '<div style="margin-top:8px;font-size:13px"><b dir="auto">' + esc(S0.text) + '</b> <span id="thVEex" style="font-size:12px"></span></div>'
+          + '<div style="margin:8px 0"><button data-rec style="border:1px solid #7c3aed;background:#f5f3ff;border-radius:999px;padding:6px 14px;font:700 13px inherit">' + (blob ? '🎙 سجّل تاني' : '🎙 سجّل') + '</button>' + (blob ? ' <audio controls src="' + URL.createObjectURL(blob) + '" style="height:30px;vertical-align:middle;max-width:170px"></audio>' : '') + '</div>'
+          + '<div style="display:flex;gap:8px"><button data-vm ' + (blob ? '' : 'disabled ') + 'style="flex:1;padding:10px;border:0;border-radius:10px;background:#7c3aed;color:#fff;font:800 13px inherit;opacity:' + (blob ? 1 : .4) + '">📩 رسالة صوتية (Trigger)</button><button data-wt ' + (blob ? '' : 'disabled ') + 'style="flex:1;padding:10px;border:0;border-radius:10px;background:#0f766e;color:#fff;font:800 13px inherit;opacity:' + (blob ? 1 : .4) + '">' + (S0.n <= 3 ? '📚 نطق الكلمة (Word table)' : '🎧 ملاحظة صوتية') + '</button></div>' : '')
+        + '<p data-m style="font-size:12px;margin:6px 0 0">' + (msg || '') + '</p>';
+      d.firstChild.querySelector('[data-x]').onclick = function () { d.remove(); };
+      d.firstChild.querySelectorAll('[data-t]').forEach(function (e) { e.onclick = function () { var i = +e.dataset.t; if (a < 0 || b >= 0) { a = i; b = -1; } else b = i; blob = null; paint(); }; });
+      if (S0 && S0.n <= 3) { var key2 = S0.text.toLowerCase().replace(/[.,\/#!$%^&*;:{}=\-_`~()?'"“”‘’]/g, '').replace(/\s+/g, ' ').trim(); api('words_table?word_key=eq.' + encodeURIComponent(key2) + '&select=word,audio_url&limit=1').then(function (r) { var ex = document.getElementById('thVEex'); if (ex) ex.innerHTML = r && r[0] ? '✅ موجودة في الـ Word table <a href="#" data-pl="' + esc(r[0].audio_url) + '">▶ اسمعها</a>' : '⚠ مش موجودة في الـ Word table'; var pl = d.querySelector('[data-pl]'); if (pl) pl.onclick = function (e) { e.preventDefault(); new Audio(pl.dataset.pl).play(); }; }).catch(function () { }); }
+      var rb = d.firstChild.querySelector('[data-rec]');
+      if (rb) rb.onclick = async function () { if (VR.rec) { vStop(); return; } rb.textContent = '⏹ وقّف'; rb.style.background = '#fee2e2'; var ok = await vStart({}, function (bl) { blob = bl; paint(); }); if (!ok) paint(); };
+      var vm = d.firstChild.querySelector('[data-vm]'), wt = d.firstChild.querySelector('[data-wt]');
+      function note(kind) {
+        return async function () {
+          var m = d.firstChild.querySelector('[data-m]'), x = sel(); m.textContent = 'جاري الحفظ…';
+          try {
+            var url = await uploadAudio(blob, kind === 'word' ? 'words' : 'voice');
+            if (kind === 'word') { var k3 = x.text.toLowerCase().replace(/[.,\/#!$%^&*;:{}=\-_`~()?'"“”‘’]/g, '').replace(/\s+/g, ' ').trim(); await api('words_table', 'POST', { word: x.text, audio_url: url, word_key: k3 }); }
+            else await api('voice_notes', 'POST', { trainee_id: ID, scope: date + '|' + key, word: x.text, occ: x.occ, start_idx: x.s, audio_url: url, status: 'active', trainee_name: S.getItem('thVWname') || null });
+            logAdd(kind === 'word' ? 'نطق كلمة جديدة: ' + x.text : 'رسالة صوتية جديدة', 'ydict'); VE.refresh(); blob = null; paint('✓ اتحفظت' + (kind === 'word' ? ' في الـ Word table.' : ' وبتظهر للطالب على الكلمة (لو زرار السمّاعة شغّال عنده).'));
+          } catch (e) { m.textContent = '❌ ' + e.message; }
+        };
+      }
+      if (vm) vm.onclick = note('trigger'); if (wt) wt.onclick = note(sel() && sel().n <= 3 ? 'word' : 'trigger');
+    }
+    paint();
+  };
+
   /* ---------- 📊 Vitals: pick a day + session, set the scores out of 10 and a comment for each; shows exactly what the student will see ---------- */
   var VM = [['attendance', 'الحضور'], ['attitude', 'السلوك'], ['soft_skills', 'المهارات الشخصية'], ['performance', 'الأداء'], ['revision', 'المراجعة']];
   async function vitals() {

@@ -89,7 +89,7 @@
     const tt = () => T[lg()];
     const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     let D = null, wrap = null, root = null, mo = null, lastLang = null, loadId = 0, onResize = null, onVR = null, cmTk = 0;
-    const LISTS = {}, EXTRA = {}, SEEN = new Set(); let OWN = [], TAB = null;
+    const LISTS = {}, EXTRA = {}, SEEN = new Set(); let OWN = [], TAB = null; window.__thLists = LISTS;
     const todayC = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
     const isFresh = d => { const l = entries(d); return d.fresh ? !!d.fresh(l, todayC()) : !!(l[0] && String(l[0].date) === todayC()); };   /* something sent today */
     const WP = { urls: [], i: 0, a: null, word: '', tk: 0 };
@@ -298,7 +298,7 @@
           if (rows && rows.length) { const p = place(raw, rows); h = mark(rich(p.text, on), p.recs); } else h = rich(raw, on);
           if (act && wx) h = markWords(h, wx);   /* single words: only in the text that no voice note already covers */
         }
-        return '<div class="ce" data-n="' + i + '"><div class="dt">' + esc(x.date) + '</div>' + h + '</div>';
+        return '<div class="ce" data-n="' + i + '"><div class="dt">' + esc(x.date) + (window.__VE && window.__VE.pickWords ? ' <button type="button" class="vepick" data-k="' + key + '" data-n="' + i + '" style="border:1px dashed #f59e0b;background:rgba(245,158,11,.15);color:#f59e0b;border-radius:8px;padding:1px 8px;font-size:12px">🎙 صوت</button>' : '') + '</div>' + h + '</div>';
       }).join('') || '<div class="sm">' + t.none + '</div>';
       const el = document.createElement('div'); el.className = 'ov2 cm';
       el.innerHTML = '<div class="cmb"><button type="button" class="tdx cmx" aria-label="Close">×</button><h4 class="cmh">' + esc(ttl(d)) + '</h4><div class="cml">' + ce(hadV, hadW) + '</div></div>';
@@ -589,6 +589,7 @@
       wrap.addEventListener('click', e => {
         const q = s => (e.target.closest ? e.target.closest(s) : null);
         let x;
+        if ((x = q('.vepick'))) { e.stopPropagation(); window.__VE.pickWords(x.dataset.k, +x.dataset.n); return; }
         if ((x = q('.ear'))) {   /* turn the pronunciation on (green + a little shake) or off */
           e.stopPropagation(); const k = x.dataset.ear, on = !earOn(k); earSet(k, on); if (on) preloadRec();
           x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); x.classList.remove('shk', 'cls'); void x.offsetWidth; x.classList.add(on ? 'shk' : 'cls'); setTimeout(() => x.classList.remove('shk', 'cls'), 1100); setTimeout(paint, 450); return;
