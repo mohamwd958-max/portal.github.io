@@ -3924,9 +3924,9 @@ body.light-theme #barTip{background:#fff!important;color:#0f172a!important;borde
   const rd = k => { try { return JSON.parse(localStorage.getItem(k) || (k === NK ? '[]' : '{}')) || (k === NK ? [] : {}); } catch (e) { return k === NK ? [] : {}; } };
   const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
-  window.thLocalNotes = () => rd(NK).filter(n => n && Date.now() - Date.parse(n.created_at) < 864e5);
+  window.thLocalNotes = () => rd(NK).filter(n => n && (n.meta && n.meta.expires_at ? Date.parse(n.meta.expires_at) > Date.now() : Date.now() - Date.parse(n.created_at) < 864e5));
   const addNote = (title, body, cat) => {
-    const a = rd(NK).filter(n => Date.now() - Date.parse(n.created_at) < 864e5); a.push({ id: null, kind: 'dispute', title, body, created_at: new Date().toISOString(), read_at: null, meta: { category: cat } });
+    const a = rd(NK).filter(n => (n.meta && n.meta.expires_at ? Date.parse(n.meta.expires_at) > Date.now() : Date.now() - Date.parse(n.created_at) < 864e5)); a.push({ id: null, kind: 'dispute', title, body, created_at: new Date().toISOString(), read_at: null, meta: { category: cat } });
     wr(NK, a); try { updateFeed(); } catch (e) {}
   };
 

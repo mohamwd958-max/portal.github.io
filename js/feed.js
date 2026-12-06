@@ -112,7 +112,7 @@ function billCard(s) {
 const WORD_KINDS = ['assistant_words', 'word_ready'];
 /* local notes written by the dashboard itself (e.g. a dispute result) live on this device */
 const NK = 'thabit_local_notes';
-window.thLocalNotes = () => { try { return (JSON.parse(localStorage.getItem(NK) || '[]') || []).filter(n => n && Date.now() - Date.parse(n.created_at) < 864e5); } catch (e) { return []; } };
+window.thLocalNotes = () => { try { return (JSON.parse(localStorage.getItem(NK) || '[]') || []).filter(n => n && (n.meta && n.meta.expires_at ? Date.parse(n.meta.expires_at) > Date.now() : Date.now() - Date.parse(n.created_at) < 864e5)); } catch (e) { return []; } };
 const thn_opened = () => { try { return JSON.parse(localStorage.getItem(thn_OPNK) || '{}') || {}; } catch (e) { return {}; } };
 /* notifications the trainer marked "important" stay unread until the student presses Got it (server read_at), whatever else happens */
 const isAckN = n => !!(n && n.meta && n.meta.persist === 'ack' && n.id != null);
