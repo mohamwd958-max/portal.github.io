@@ -515,6 +515,46 @@
     host().appendChild(ov); ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('[data-x]')) ov.remove(); });
     VE.dandanaTools(ov, function () { ov.remove(); VE.refresh(); });
   };
+  /* words & sounds: today's cell for the student = lines "English | Arabic"; the recording goes to words_table so tapping the word plays it */
+  VE.wordsAdd = function (cur) {
+    if (cur && /</.test(cur.text || '')) cur = null;
+    var today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }), item = {}, lines = [];
+    if (cur) String(cur.text || '').split('\n').forEach(function (l) { l = l.trim(); var k = l.indexOf('|'); if (l && k >= 0) lines.push([l.slice(0, k).trim(), l.slice(k + 1).trim()]); });
+    var ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px 14px calc(var(--thVEh,0px) + 14px);direction:rtl;font-family:Cairo,Inter,sans-serif';
+    function paint() {
+      var keep = { en: (ov.querySelector('[data-en]') || {}).value || '', ar: (ov.querySelector('[data-ar]') || {}).value || '' };
+      ov.innerHTML = '<div style="position:relative;background:#1b1f2b;color:#ece8df;border-radius:20px;padding:16px;max-width:440px;width:100%;max-height:calc(100vh - var(--thVEh,0px) - 30px);overflow:auto;box-sizing:border-box">'
+        + '<button type="button" data-x style="position:absolute;top:8px;left:10px;border:0;background:rgba(148,163,184,.2);color:inherit;width:30px;height:30px;border-radius:50%;font-size:18px">×</button>'
+        + '<b style="display:block;text-align:center;margin-bottom:10px">' + (cur ? '✎ تعديل خانة النهارده' : '➕ خانة النهارده') + ' · ' + today + '</b>'
+        + lines.map(function (l, i) { return '<div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;direction:ltr;margin:0 0 6px;font-size:13px"><span style="text-align:left;font-weight:700">' + esc(l[0]) + '</span><span dir="rtl" style="text-align:right;opacity:.85">' + esc(l[1]) + '</span><a href="#" data-del="' + i + '" style="color:#f87171;text-decoration:none">✕</a></div>'; }).join('')
+        + '<div style="display:flex;gap:8px;margin:10px 0;direction:ltr"><textarea data-en dir="ltr" placeholder="English" style="flex:1;min-width:0;min-height:76px;background:#0b1220;color:#fff;border:1px solid #374151;border-radius:12px;padding:8px;font:inherit"></textarea><textarea data-ar dir="rtl" placeholder="عربي (اختياري)" style="flex:1;min-width:0;min-height:76px;background:#0b1220;color:#fff;border:1px solid #374151;border-radius:12px;padding:8px;font:inherit"></textarea></div>'
+        + '<div style="text-align:center">' + micHtml('w', item) + '</div>'
+        + '<div style="display:flex;gap:8px;margin-top:12px"><button type="button" data-ok style="flex:1;padding:10px;border:0;border-radius:12px;background:#34d399;color:#06281b;font:800 14px inherit">حفظ</button></div><div data-st style="text-align:center;margin-top:6px;font-size:12px"></div></div>';
+      ov.querySelector('[data-en]').value = keep.en; ov.querySelector('[data-ar]').value = keep.ar;
+      micWire(ov, function () { return item; }, paint);
+      ov.querySelector('[data-x]').onclick = function () { ov.remove(); };
+      ov.querySelectorAll('[data-del]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); lines.splice(+a.dataset.del, 1); paint(); }; });
+      ov.querySelector('[data-ok]').onclick = async function () {
+        var en = ov.querySelector('[data-en]').value.trim(), ar = ov.querySelector('[data-ar]').value.trim(), st = ov.querySelector('[data-st]');
+        if (!en && !ar && !cur) { st.textContent = 'اكتب كلمة أو جملة الأول.'; return; }
+        st.textContent = 'جاري الحفظ…';
+        try {
+          if (en && item.blob) {
+            var au = await uploadAudio(item.blob, 'words'), ex = await api('words_table?word=eq.' + encodeURIComponent(en) + '&select=word');
+            if (ex && ex.length) await api('words_table?word=eq.' + encodeURIComponent(en), 'PATCH', { audio_url: au }); else await api('words_table', 'POST', [{ word: en, audio_url: au }]);
+          }
+          if (en || ar) lines.push([en, ar]);
+          var text = lines.map(function (l) { return l[0] + ' | ' + l[1]; }).join('\n'), now = new Date().toISOString();
+          if (cur) await api('trainee_notes?id=eq.' + cur.id, 'PATCH', { text: text, updated_at: now, deleted_at: lines.length ? null : now });
+          else if (lines.length) await api('trainee_notes', 'POST', [{ trainee_id: ID, list_key: 'qol', entry_date: today, author: 'trainer', text: text }]);
+          logAdd('كلمات جديدة في قاموسك', 'ydict'); item.blob = null; ov.remove(); VE.refresh();
+          setTimeout(function () { askText(''); }, 400);
+        } catch (e) { st.textContent = '❌ ' + e.message; }
+      };
+    }
+    host().appendChild(ov); paint();
+  };
   document.addEventListener('click', async function (e) {
     var t = (e.composedPath && e.composedPath()[0]) || e.target, b = t && t.closest && t.closest('[data-vea]'); if (!b) return;
     e.preventDefault(); e.stopPropagation();

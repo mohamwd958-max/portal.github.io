@@ -92,7 +92,7 @@
     const LISTS = {}, EXTRA = {}, SEEN = new Set(); let OWN = [], TAB = null; window.__thLists = LISTS;
     const todayC = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
     const isFresh = d => { const l = entries(d); return d.fresh ? !!d.fresh(l, todayC()) : !!(l[0] && String(l[0].date) === todayC()); };   /* something sent today */
-    const WP = { urls: [], i: 0, a: null, word: '', tk: 0 };
+    const WP = { urls: [], i: 0, a: null, word: '', tk: 0, rate: 1 };
     const tok = () => { try { return localStorage.getItem(TOKEN_KEY); } catch (e) { return null; } };
     const rpc = (fn, body) => fetch(SB + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
     const defs = () => keys.map(k => REG[k]).filter(Boolean);
@@ -213,12 +213,28 @@
       return E ? E.view(n, lg() === 'ar' ? 'rtl' : 'ltr') : '<div class="own">' + esc(plain(String(n.text || '').replace(/<[^>]+>/g, ' '))) + '</div>';
     }
     function fitOwn() { const E = window.ThabitNoteEditor; if (E && root) E.fit(root, box => { const c = box.closest('.ce'); const it = c && (LISTS[TAB] || [])[+c.dataset.n]; return it && it.own; }); }
+    const todayY = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+    const wLines = t => { t = String(t == null ? '' : t); if (/</.test(t)) return null; const ls = t.split('\n').map(l => l.trim()).filter(Boolean); return ls.length && ls.every(l => l.indexOf('|') >= 0) ? ls.map(l => { const k = l.indexOf('|'); return [l.slice(0, k).trim(), l.slice(k + 1).trim()]; }) : null; };
+    const halves = ls => '<div class="wh">' + ls.map(p => '<div class="e" dir="ltr">' + (p[0] ? '<span class="vx" role="button" tabindex="0" data-word="' + esc(p[0]) + '">' + esc(p[0]) + '</span>' : '') + '</div><div class="a" dir="rtl">' + esc(p[1]) + '</div>').join('') + '</div>';
+    const SK = () => 'thabit_cseen:' + String(tok() || 'x').slice(0, 16);
+    const cid = (key, x) => key + '|' + (x.own ? x.own.id + '|' + (x.own.updated_at || '') : String(x.date) + '|' + ((x.items && x.items.length) || 0) + ((x.rev && x.rev.length) || 0));
+    const seenSet = () => { try { return new Set(JSON.parse(localStorage.getItem(SK()) || '[]')); } catch (e) { return new Set(); } };
+    const markSeen = id => { try { const s = seenSet(); s.add(id); localStorage.setItem(SK(), JSON.stringify([...s].slice(-200))); } catch (e) { } };
+    function todayOwn(key) { return OWN.find(n => n.list_key === key && n.author === 'trainer' && !n.deleted_at && String(n.entry_date).slice(0, 10) === todayY()) || null; }
+    function admAdd() {
+      const V = window.__VE; if (!V) return;
+      if (TAB === 'dandana') { if (V.dandanaAdd) V.dandanaAdd(); return; }
+      if (TAB === 'qol') { if (V.wordsAdd) V.wordsAdd(todayOwn('qol')); return; }
+      editCell(todayOwn(TAB));
+    }
     function cells(key, by, wx) {
       const t = tt(), d = REG[key]; if (!d) return '';
       const on = !d.noear && earOn(key), list = LISTS[key] = entries(d), act = on && !d.body && !window.ThabitRich, tid = act ? recTid(D && D.profile) : null;
-      return list.map((x, i) => {
-        let h; const raw = String(x.text == null ? '' : x.text);
-        if (x.own) h = ownHtml(x.own);
+      const sn = seenSet(), adm = window.__VE ? '<button type="button" class="admc">+ ' + (lg() === 'ar' ? 'النهارده · ' : 'Today · ') + esc(todayY()) + '</button>' : '';
+      return adm + list.map((x, i) => {
+        let h; const raw = String(x.text == null ? '' : x.text), wl = key === 'qol' ? wLines(x.own ? x.own.text : raw) : null;
+        if (wl) h = halves(wl);
+        else if (x.own) h = ownHtml(x.own);
         else if (d.body) h = d.body(x, esc);
         else {
           const rows = tid && by ? by.get(String(x.date || '').slice(0, 10) + '|' + key) : null;
@@ -226,7 +242,8 @@
           if (act && wx) h = markWords(h, wx);
         }
         const who = x.own ? ' <span class="who' + (x.own.author === 'trainer' ? ' tr' : '') + '">' + esc(WHO(x.own)) + '</span>' : '';
-        return '<div class="ce' + (x.own ? ' mine' : '') + '" data-n="' + i + '"><div class="dt">' + esc(x.date) + who + '</div>' + h + '</div>';
+        const fr = i === 0 && !sn.has(cid(key, x)) ? ' fresh' : '';
+        return '<div class="ce' + (x.own && !wl ? ' mine' : '') + (wl && x.own ? ' wown' : '') + fr + '" data-n="' + i + '" data-cid="' + esc(cid(key, x)) + '"><div class="dt">' + esc(x.date) + who + '</div>' + h + '</div>';
       }).join('') || '<div class="sm none">' + esc((d.none && (d.none[lg()] || d.none.en)) || t.none) + '</div>';
     }
     function paint() {
@@ -240,7 +257,7 @@
       const act = on && !d.body && !window.ThabitRich, tid = act ? recTid(D && D.profile) : null;
       const hadV = tid && REC.tid === tid ? REC.by : null, hadW = act ? WI.ix : null;
       root.innerHTML = '<div class="show"><div class="stop">' + '<div class="searb">' + ear + '</div>' + tabs + '</div><div class="cml sl">' + cells(TAB, hadV, hadW) + '</div></div>';
-      root.scrollTop = keep; requestAnimationFrame(fitOwn);
+      root.scrollTop = keep; fabVis(); requestAnimationFrame(fitOwn);
       if (act) Promise.all([tid ? recGet(tid).catch(() => null) : null, wiGet().catch(() => null)]).then(r => {
         const by = r[0] || hadV, wx = r[1] || hadW; if ((by === hadV && wx === hadW) || my !== cmTk || !root) return;
         const cl = root.querySelector('.sl'); if (cl) cl.innerHTML = cells(TAB, by, wx);
@@ -253,6 +270,7 @@
       b.onclick = e => { e.stopPropagation(); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); addNew(); };
       wrap.appendChild(b);
     }
+    function fabVis() { const b = wrap && wrap.querySelector('.fab'); if (b) b.style.display = TAB === 'notes' ? '' : 'none'; }
     function addNew() {
       if (TAB === 'dandana') { if (window.__VE && window.__VE.dandanaAdd) window.__VE.dandanaAdd(); return; }
       if (TAB === 'qol') {   /* Your Dictionary: words session (the old "+") or a free cell */
@@ -345,6 +363,10 @@
       a.ontimeupdate = sync; a.onloadedmetadata = sync; a.onplay = icon; a.onpause = icon;
       a.onended = () => { if (!live()) return; if (WP.i < WP.urls.length - 1) { WP.i++; setTimeout(() => { if (my === WP.tk) wpLoad(true); }, 350); } else { a.currentTime = 0; sync(); icon(); } };
       a.onerror = () => { if (live()) wpMsg(tt().wfail); };
+      a.defaultPlaybackRate = a.playbackRate = WP.rate;
+      const sp = el.querySelector('.wps'), dl = el.querySelector('.wpd');
+      if (sp) sp.onclick = e => { e.stopPropagation(); WP.rate = WP.rate === 1 ? 1.5 : WP.rate === 1.5 ? 2 : 1; a.playbackRate = WP.rate; sp.textContent = WP.rate + '\u00d7'; };
+      if (dl) dl.onclick = async e => { e.stopPropagation(); const u = WP.urls[WP.i]; try { const r = await fetch(u), b = await r.blob(), k = document.createElement('a'); k.href = URL.createObjectURL(b); k.download = (WP.word || 'audio').replace(/[^\w\u0600-\u06FF -]+/g, '').slice(0, 40) + '.' + (/mp4|m4a/.test(b.type) ? 'm4a' : /mpeg|mp3/.test(b.type) ? 'mp3' : 'webm'); document.body.appendChild(k); k.click(); setTimeout(() => { k.remove(); URL.revokeObjectURL(k.href); }, 500); } catch (x) { window.open(u, '_blank'); } };
       pb.onclick = () => { if (a.paused) a.play().catch(() => { }); else a.pause(); };
       sk.oninput = () => { drag = true; if (a.duration) { a.currentTime = sk.value / 1000 * a.duration; tm.textContent = fmtS(a.currentTime) + ' / ' + fmtS(a.duration); } };
       sk.onchange = () => { drag = false; };
@@ -369,13 +391,14 @@
       const parts = wpParts(text); if (parts.length < 2) return null;
       const us = await Promise.all(parts.map(wpLookup)); return us.every(Boolean) ? us : null;
     }
-    async function wpOpen(word, url) {   /* url given (a marked area) = play exactly that row's recording; no url = look the word up by its text */
+    async function wpOpen(word, url, anchor) {   /* url given (a marked area) = play exactly that row's recording; no url = look the word up by its text */
       word = String(word == null ? '' : word).trim(); if (!word || !wrap) return;
-      wpClose();
+      const hostC = anchor && anchor.closest ? anchor.closest('.ce,.dni') : null, same = hostC && hostC.querySelector('.wp') && WP.word === word;
+      wpClose(); if (same) return;
       const my = ++WP.tk; WP.word = word; WP.urls = []; WP.i = 0;
-      const el = document.createElement('div'); el.className = 'wp';
-      el.innerHTML = '<div class="wpw" dir="auto">' + esc(word) + '</div><div class="wpr" dir="ltr"><button type="button" class="wpb wpp" aria-label="Play/Pause">' + PLAY + '</button><input type="range" min="0" max="1000" value="0" aria-label="Seek"><span class="wpt">0:00 / 0:00</span><span class="wpn"></span></div><div class="wpm" dir="auto" hidden></div>';
-      wrap.appendChild(el);
+      const el = document.createElement('div'); el.className = 'wp' + (hostC ? ' in' : '');
+      el.innerHTML = '<div class="wpw" dir="auto">' + esc(word) + '</div><div class="wpr" dir="ltr"><button type="button" class="wpb wpp" aria-label="Play/Pause">' + PLAY + '</button><input type="range" min="0" max="1000" value="0" aria-label="Seek"><span class="wpt">0:00 / 0:00</span><span class="wpn"></span><button type="button" class="wpb wps sm" aria-label="Speed">' + WP.rate + '×</button><button type="button" class="wpb wpd sm" aria-label="Download">⬇</button></div><div class="wpm" dir="auto" hidden></div>';
+      (hostC || wrap).appendChild(el);
       let urls; if (url) urls = [url]; else { try { urls = await wpResolve(word); } catch (e) { urls = undefined; } }
       if (my !== WP.tk) return;
       if (!urls) { wpMsg(urls === null ? tt().wmiss : tt().wfail); return; }
@@ -579,6 +602,18 @@
 .vsw .who{margin-inline-start:6px;padding:1px 8px;border-radius:999px;background:rgba(56,189,248,.15);color:#38bdf8;font-size:10.5px}.vsw .who.tr{background:rgba(251,191,36,.15);color:#fbbf24}
 .vsw>.ltoast{position:absolute;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,10px);opacity:0;pointer-events:none;z-index:31;width:max-content;max-width:calc(100% - 40px);padding:10px 16px;border-radius:14px;background:#1f1f24;color:#ececf1;font:700 13px/1.6 Cairo,Inter,sans-serif;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:opacity .25s,transform .25s}
 .vsw>.ltoast.on{opacity:1;transform:translate(-50%,0)}
+.vsw>.fab{width:48px!important;height:48px!important;border-radius:50%!important;background:#34d399!important;color:#06281b!important;left:18px!important;right:auto!important;inset-inline-end:auto!important;box-shadow:0 6px 18px rgba(52,211,153,.4)!important}
+.vsw>.fab svg{width:22px;height:22px}
+.vsw .cml.sl{padding-top:20px}
+.vsw .sl .ce{margin:0 0 12px;padding:12px 14px;border-radius:16px;background:rgba(148,163,184,.17);text-align:left}
+.vsw .sl .ce>.dt{text-align:center!important;opacity:.75;margin-bottom:8px}
+.vsw .wh{direction:ltr;display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;align-items:start}.vsw .wh .e{text-align:left;font:700 15px/1.6 Inter,sans-serif;overflow-wrap:anywhere}.vsw .wh .a{text-align:right;font:500 13px/1.7 Cairo,sans-serif;opacity:.85;overflow-wrap:anywhere}
+.vsw .wh .vx{cursor:pointer}
+.vsw .ce .wp,.vsw .dni .wp{position:static;display:block;margin-top:10px;padding:8px 10px;border-radius:12px;background:rgba(148,163,184,.16);color:inherit;border:0;box-shadow:none;grid-column:1/-1;direction:ltr}
+.vsw .ce .wp .wpw{display:none}
+.vsw .wpb.sm{width:auto;min-width:34px;padding:0 9px;font:800 12px Inter,sans-serif}
+.vsw .ce.fresh{box-shadow:0 0 0 2px rgba(56,189,248,.7),0 0 16px rgba(56,189,248,.45)}
+.vsw .admc{display:block;width:100%;box-sizing:border-box;margin:0 0 12px;padding:9px 12px;border-radius:16px;border:1px dashed #f59e0b;background:rgba(245,158,11,.1);color:#f59e0b;font:800 13px Cairo,Inter,sans-serif;cursor:pointer;text-align:center}
 @media(max-width:640px){.vsw .show{padding-inline:0}.vsw .sl .ce{margin-inline:auto}}`;
 
     function render(b) {
@@ -594,8 +629,11 @@
           e.stopPropagation(); const k = x.dataset.ear, on = !earOn(k); earSet(k, on); if (on) preloadRec();
           x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); x.classList.remove('shk', 'cls'); void x.offsetWidth; x.classList.add(on ? 'shk' : 'cls'); setTimeout(() => x.classList.remove('shk', 'cls'), 1100); setTimeout(paint, 450); return;
         }
-        if ((x = q('.vx'))) { e.preventDefault(); wpOpen(x.dataset.word, x.dataset.url); return; }
+        if ((x = q('.vx'))) { e.preventDefault(); wpOpen(x.dataset.word, x.dataset.url, x); return; }
+        if (q('.wp')) return;
+        if ((x = q('.admc'))) { e.stopPropagation(); admAdd(); return; }
         if ((x = q('.stab'))) { if (TAB !== x.dataset.tab) { TAB = x.dataset.tab; SEEN.add(TAB); wpClose(); paint(); if (root) root.scrollTop = 0; } return; }
+        if ((x = q('.sl .ce'))) { if (x.dataset.cid) { markSeen(x.dataset.cid); x.classList.remove('fresh'); } if (x.classList.contains('wown') && window.__VE && window.__VE.wordsAdd) { const it = (LISTS[TAB] || [])[+x.dataset.n]; window.__VE.wordsAdd(it && it.own); return; } }
         if ((x = q('.sl .ce.mine'))) { const it = (LISTS[TAB] || [])[+x.dataset.n]; if (it && it.own) { if (it.own.locked && !window.__VE) lockMsg(x); else editCell(it.own); } return; }
         if ((x = q('.scrv'))) { x.classList.toggle('scrz'); return; }
         if (q('.cm')) { if (q('.cmx') || !q('.cmb')) closeCm(); else if (!q('.wp')) wpClose(); return; }
@@ -604,7 +642,7 @@
       });
       wrap.addEventListener('keydown', e => {
         if (e.key === 'Escape') { closeCm(); return; }
-        if (e.key !== 'Enter' && e.key !== ' ') return; const x = e.target.closest && e.target.closest('.vx'); if (x) { e.preventDefault(); wpOpen(x.dataset.word, x.dataset.url); }
+        if (e.key !== 'Enter' && e.key !== ' ') return; const x = e.target.closest && e.target.closest('.vx'); if (x) { e.preventDefault(); wpOpen(x.dataset.word, x.dataset.url, x); }
       });
       onResize = () => fitOwn(); window.addEventListener('resize', onResize); onVR = () => load(true); window.addEventListener('thve-refresh', onVR);
       try { const W = ctx.W; if (W && window.MutationObserver) { mo = new MutationObserver(() => { if (lg() !== lastLang) { lastLang = lg(); paint(); } }); mo.observe(W, { attributes: true, attributeFilter: ['dir', 'class'] }); } } catch (e) { }
