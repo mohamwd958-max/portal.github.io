@@ -34,6 +34,7 @@ const NTX = {
 };
 const NT = () => NTX[lang] || NTX.en;
 const fetchNotes = () => rpc('trainee_notifications', { p_token: tok() }).then(a => { if (!Array.isArray(a)) console.warn('[feed] trainee_notifications failed:', a); return Array.isArray(a) ? a : []; }).catch(e => { console.warn('[feed] trainee_notifications error:', e); return []; });
+const fetchDigest = () => rpc('trainee_digest', { p_token: tok() }).then(d => d && Array.isArray(d.items) ? d : null).catch(() => null);
 const fetchBill = () => rpc('trainee_billing', { p_token: tok() }).then(b => b && typeof b === 'object' && !Array.isArray(b) && !b.message && !b.code ? b : null).catch(() => null);
 function billState() {
   const b = D && D.bill; if (!b) return null;
@@ -203,7 +204,7 @@ function playIn(list, n) {
   tm = setTimeout(done, Math.min(n, THN_MAX) * 100 + 800);
 }
 let lastSig = '', lastBadge = -1;
-const sigOf = () => feedCards().map(c => c.id + (c.cnt ? 'u' : 'r')).join(',') + '|' + lang;
+const sigOf = () => feedCards().map(c => c.id + (c.cnt ? 'u' : 'r')).join(',') + '|' + lang + '|' + JSON.stringify((D && D.dg) || '');
 function postBadge() { const n = unreadCount(); if (n !== lastBadge) { lastBadge = n; toParent({ type: 'thabit-feed-badge', count: n }); } }
 
 function applyTheme(light) { document.body.classList.toggle('light-theme', !!light); document.body.classList.toggle('dark-theme', !light); }
@@ -241,6 +242,14 @@ function ackNote(id) {
   const n = (D.notes || []).find(x => x.id === id); if (!n) return;
   n.read_at = new Date().toISOString(); rpc('trainee_notification_ack', { p_token: tok(), p_ids: [id] }).catch(() => { }); paint(false);
 }
+/* "what's new" card on top: what is still unread (by kind) + how many revision items are waiting. Nothing is sent: it is computed when the page opens. */
+function digestHtml() {
+  const g = D && D.dg; if (!g) return ''; const en = lang === 'en';
+  const L = { money: ['Payments', 'الفلوس'], general: ['Updates', 'تحديثات'], system: ['System', 'النظام'], financial: ['Payments', 'الفلوس'], note: ['Feedback', 'تقييم وملاحظات'], dandana: ['Dandana', 'دندنة'], words: ['Words & Sounds', 'كلمات وأصوات'], report: ['Replies', 'ردود'], session: ['Session summary', 'ملخص الجلسة'] };
+  const parts = g.items.filter(x => x.n > 0).map(x => (L[x.cat] || L.general)[en ? 0 : 1] + ' · ' + x.n); if (g.rev > 0) parts.push((en ? 'Revision waiting · ' : 'مراجعة مستنياك · ') + g.rev);
+  if (!parts.length) return '';
+  return `<div class="pc" style="border:1px dashed rgba(45,212,191,.6);background:rgba(45,212,191,.08)"><b>${en ? "What's new for you" : 'جديدك النهارده'}</b><div style="margin-top:6px;line-height:1.9">${parts.map(x => `<span style="display:inline-block;margin:2px 4px;padding:2px 10px;border-radius:999px;background:rgba(148,163,184,.18)">${esc(x)}</span>`).join('')}</div></div>`;
+}
 function paint(animate) {
   const t = FX(), list = $('feedList'), all = feedCards(), cards = visibleCards(all);
   const keep = new Set([...list.querySelectorAll('.pc.nf.open')].map(x => x.dataset.cid));
@@ -249,7 +258,7 @@ function paint(animate) {
   $('feedSide').dir = dir; $('feedMain').dir = dir;
   $('fTitle').textContent = t.title;
   renderFilters();
-  list.innerHTML = cards.map(c => `<div class="pc ${c.cls || ''}" data-cid="${c.id || ''}">${c.html}</div>`).join('');
+  list.innerHTML = digestHtml() + cards.map(c => `<div class="pc ${c.cls || ''}" data-cid="${c.id || ''}">${c.html}</div>`).join('');
   $('feedEmpty').hidden = cards.length > 0; $('feedEmpty').textContent = all.length ? t.noRes : t.empty;
   list.querySelectorAll('.pc.nf').forEach(pc => {
     const nb = pc.querySelector('.nfb'); if (nb) nb.insertBefore(optBar(), null);
@@ -276,8 +285,8 @@ let busy = false, firstPaint = true;
 async function refresh(force) {
   if (busy || !tok()) return; busy = true;
   try {
-    const [n, b] = await Promise.all([fetchNotes(), fetchBill()]);
-    D.notes = n; D.bill = b;
+    const [n, b, dg] = await Promise.all([fetchNotes(), fetchBill(), fetchDigest()]);
+    D.notes = n; D.bill = b; D.dg = dg;
     if (BADGE_ONLY) postBadge();
     else if (force || sigOf() !== lastSig) { paint(firstPaint); firstPaint = false; }   /* the entrance animation plays on the first paint only; later data changes just update in place */
     else postBadge();
