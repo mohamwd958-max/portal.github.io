@@ -537,7 +537,7 @@
   }
   VE.wordsAdd = function (cur) {
     if (cur && cur.author && cur.author !== 'trainer') cur = null;
-    var today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }), dte = cur ? String(cur.entry_date).slice(0, 10) : today, lines = [], nw = ['', ''], nb = null, rec = null, ch = null, msg = '';
+    var today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }), dte = cur ? String(cur.entry_date).slice(0, 10) : today, lines = [], nw = ['', '', null], rec = null, ch = null, msg = '';
     if (cur) String(cur.text || '').replace(/<\s*br\s*\/?>|<\/(p|div|li)>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').split('\n').forEach(function (l) { l = l.trim(); if (!l) return; var k = l.indexOf('|'); lines.push(k < 0 ? [l, ''] : [l.slice(0, k).trim(), l.slice(k + 1).trim()]); });
     var ov = document.createElement('div');
     ov.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px 14px calc(var(--thVEh,0px) + 14px);direction:rtl;font-family:Cairo,Inter,sans-serif';
@@ -546,24 +546,24 @@
       ov.querySelectorAll('[data-la]').forEach(function (e) { var i = e.dataset.la; if (i === 'n') nw[1] = e.value.trim(); else lines[+i][1] = e.value.trim(); });
     }
     var IN = 'min-width:0;width:100%;box-sizing:border-box;background:#0b1220;color:#fff;border:1px solid #374151;border-radius:8px;padding:7px;font:inherit;font-size:13px';
+    var MIC = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>', STP = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
     function row(i, l) {
-      var on = rec && String(rec.i) === String(i), has = i === 'n' && nb, dis = !l[0];
-      return '<div style="display:grid;grid-template-columns:1fr auto 1fr auto;gap:6px;direction:ltr;margin:0 0 8px;align-items:center"><input data-le="' + i + '" dir="ltr" placeholder="English" value="' + esc(l[0]) + '" style="' + IN + ';font-weight:700">'
-        + '<button type="button" data-mic="' + i + '" ' + (dis && !on ? 'disabled ' : '') + 'style="width:34px;height:34px;border-radius:50%;border:0;background:' + (on ? '#ef4444' : has ? '#34d399' : '#374151') + ';color:#fff;font-size:15px;touch-action:none;-webkit-user-select:none;user-select:none;opacity:' + (dis && !on ? .4 : 1) + '">' + (on ? '⏹' : has ? '✓' : '🎙') + '</button>'
+      var on = rec && String(rec.i) === String(i), has = !!l[2], dis = !l[0];
+      return '<div style="display:grid;grid-template-columns:1fr auto 1fr auto;gap:6px;direction:ltr;margin:0 0 6px;align-items:center"><input data-le="' + i + '" dir="ltr" placeholder="English" value="' + esc(l[0]) + '" style="' + IN + ';font-weight:700">'
+        + '<button type="button" data-mic="' + i + '" ' + (dis && !on ? 'disabled ' : '') + 'style="width:32px;height:32px;padding:0;display:grid;place-items:center;border-radius:50%;border:0;background:' + (on ? '#ef4444' : has ? '#34d399' : '#374151') + ';color:' + (has && !on ? '#06281b' : '#fff') + ';touch-action:none;-webkit-user-select:none;user-select:none;opacity:' + (dis && !on ? .4 : 1) + '">' + (on ? STP : MIC) + '</button>'
         + '<input data-la="' + i + '" dir="rtl" placeholder="عربي" value="' + esc(l[1]) + '" style="' + IN + '">'
         + (i === 'n' ? '<span style="width:18px"></span>' : '<a href="#" data-del="' + i + '" style="color:#f87171;text-decoration:none;padding:4px;width:10px">✕</a>') + '</div>'
-        + (String(ch) === String(i) ? '<div style="display:flex;gap:6px;margin:-2px 0 8px"><button type="button" data-cm="word" style="flex:1;padding:8px;border:0;border-radius:10px;background:#0f766e;color:#fff;font:800 12px inherit">📚 Word table</button><button type="button" data-cm="voice" style="flex:1;padding:8px;border:0;border-radius:10px;background:#7c3aed;color:#fff;font:800 12px inherit">📩 Voice note</button></div>' : '');
+        + (has ? '<div style="display:flex;align-items:center;gap:6px;direction:ltr;margin:0 0 8px"><audio controls preload="metadata" src="' + l[2].url + '" style="flex:1;min-width:0;height:34px"></audio><span style="font-size:11px;white-space:nowrap;opacity:.8">' + (l[2].mode === 'word' ? 'Word table' : 'Voice note') + '</span><a href="#" data-rx="' + i + '" style="color:#f87171;text-decoration:none;padding:4px">✕</a></div>' : '')
+        + (String(ch) === String(i) ? '<div style="display:flex;gap:6px;margin:0 0 8px"><button type="button" data-cm="word" style="flex:1;padding:8px;border:0;border-radius:10px;background:#0f766e;color:#fff;font:800 12px inherit">Word table</button><button type="button" data-cm="voice" style="flex:1;padding:8px;border:0;border-radius:10px;background:#7c3aed;color:#fff;font:800 12px inherit">Voice note</button></div>' : '');
     }
     function startRec(i, mode) {
       if (VR.rec) { vStop(); return; }
       sync(); var en = i === 'n' ? nw[0] : lines[+i][0]; if (!en) return;
       rec = { i: i, mode: mode }; ch = null; paint();
       vStart({}, async function (blob) {
-        var r = rec; rec = null; sync();
-        if (r.i === 'n') { nb = { blob: blob, mode: r.mode }; msg = 'التسجيل جاهز (' + (r.mode === 'word' ? 'Word table' : 'Voice note') + ') — اضغط حفظ.'; paint(); return; }
-        msg = 'جاري الحفظ…'; paint();
-        try { msg = await saveAudio(lines[+r.i][0], blob, r.mode, dte); VE.refresh(); } catch (e) { msg = '❌ ' + e.message; }
-        paint();
+        var r = rec; rec = null; sync(); var tg = r.i === 'n' ? nw : lines[+r.i];
+        if (tg) tg[2] = { blob: blob, mode: r.mode, url: URL.createObjectURL(blob) };
+        msg = 'التسجيل جاهز (' + (r.mode === 'word' ? 'Word table' : 'Voice note') + ') — بيتحفظ لما تدوس حفظ.'; paint();
       }).then(function (ok) { if (!ok) { rec = null; paint(); } });
     }
     function paint() {
@@ -573,10 +573,11 @@
         + '<b style="display:block;text-align:center;margin-bottom:12px">' + (cur ? '✎ تعديل الخانة' : '➕ خانة النهارده') + ' · ' + dte + '</b>'
         + lines.map(function (l, i) { return row(i, l); }).join('')
         + '<div style="border-top:1px dashed #374151;margin:10px 0 10px;padding-top:10px">' + row('n', nw) + '</div>'
-        + '<div style="font-size:11px;opacity:.65;text-align:center;margin-bottom:8px">🎙 ضغطة = Word table · ضغطة مطوّلة = اختيار Voice note</div>'
+        + '<div style="font-size:11px;opacity:.65;text-align:center;margin-bottom:8px">ميك: ضغطة = Word table · ضغطة مطوّلة = اختيار Voice note · التسجيل بيتحفظ لما تدوس حفظ</div>'
         + '<button type="button" data-ok style="width:100%;padding:11px;border:0;border-radius:12px;background:#34d399;color:#06281b;font:800 14px inherit">حفظ</button><div data-st style="text-align:center;margin-top:6px;font-size:12px">' + esc(msg) + '</div></div>';
       ov.querySelector('[data-x]').onclick = function () { if (VR.rec) vStop(); ov.remove(); VE.refresh(); };
       ov.querySelectorAll('[data-del]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); sync(); lines.splice(+a.dataset.del, 1); paint(); }; });
+      ov.querySelectorAll('[data-rx]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); sync(); var tg = a.dataset.rx === 'n' ? nw : lines[+a.dataset.rx]; if (tg) tg[2] = null; paint(); }; });
       ov.querySelectorAll('[data-cm]').forEach(function (b) { b.onclick = function () { var i = ch; startRec(i, b.dataset.cm); }; });
       ov.querySelectorAll('[data-mic]').forEach(function (b) {
         var i = b.dataset.mic, t = null, fired = false;
@@ -590,8 +591,8 @@
         if (!nw[0] && !nw[1] && !cur) { st.textContent = 'اكتب كلمة أو جملة الأول.'; return; }
         st.textContent = 'جاري الحفظ…';
         try {
-          if (nw[0] && nb) await saveAudio(nw[0], nb.blob, nb.mode, dte);
-          if (nw[0] || nw[1]) lines.push([nw[0], nw[1]]);
+          if (nw[0] || nw[1]) lines.push([nw[0], nw[1], nw[2]]);
+          for (var q = 0; q < lines.length; q++) if (lines[q][2] && lines[q][0]) await saveAudio(lines[q][0], lines[q][2].blob, lines[q][2].mode, dte);
           lines = lines.filter(function (l) { return l[0] || l[1]; });
           var text = lines.map(function (l) { return l[0] + ' | ' + l[1]; }).join('\n'), now = new Date().toISOString();
           if (cur) await api('trainee_notes?id=eq.' + cur.id, 'PATCH', { text: text, updated_at: now, deleted_at: lines.length ? null : now });
