@@ -670,8 +670,8 @@ function annClick(e){
 }
 /* ===== Monthly obligations = bills, payment claims, receipts, confirmation ===== */
 const MO={rows:null,err:'',busy:false,msg:''};
-const MOS={open:'مستنية الدفع',receipt_sent:'وصل إيصال — محتاج تأكيد',paid:'مدفوعة',deferred:'اتأجلت للشهر القادم'};
-async function moLoad(){MO.err='';try{MO.rows=await getJ('bills?select=*,basic_info(trainee)&order=period.desc,issued_on.desc')}catch(e){MO.err=e.message}moPaint()}
+const MOS={open:'مستنية الدفع',receipt_sent:'وصل إيصال — محتاج تأكيد',paid:'مدفوعة',deferred:'اتأجلت للشهر القادم',waived:'اتشالت (مش هيدفع)'};
+async function moLoad(){MO.err='';try{MO.rows=await getJ('bills?select=*,basic_info(trainee)&order=period.desc,issued_on.desc');try{const q=await rpcA('admin_paused_bills',{});MO.paused=Array.isArray(q)?q:[]}catch(e){MO.paused=[]}}catch(e){MO.err=e.message}moPaint()}
 function moStats(rows){
   const p=rows.filter(r=>r.status==='paid'),ot=p.filter(r=>String(r.paid_at||'').slice(0,10)<=r.due_on).length,sh=p.filter(r=>Number(r.paid_amount)<Number(r.amount)).length;
   return 'مدفوعة '+p.length+' من '+rows.length+' · في الميعاد '+ot+' · متأخرة '+(p.length-ot)+' · أقل من المطلوب '+sh}
@@ -680,11 +680,25 @@ function moPaint(){
   if(MO.err){b.innerHTML='<div class="wrap"><p class="hint">❌ '+esc(MO.err)+'</p><button type="button" class="tksm" data-moretry="1">حاول تاني</button></div>';return}
   if(!MO.rows){b.innerHTML='<div class="wrap"><p class="hint">جاري التحميل…</p></div>';return}
   const per=[...new Set(MO.rows.map(r=>r.period))];
-  b.innerHTML='<div class="wrap"><p id="mo_msg" class="hint" role="status">'+esc(MO.msg)+'</p>'+(per.length?per.map(p=>{const rs=MO.rows.filter(r=>r.period===p);
+  b.innerHTML='<div class="wrap"><p id="mo_msg" class="hint" role="status">'+esc(MO.msg)+'</p>'+((MO.paused&&MO.paused.length)?'<div class="tkg">⏸ موقوفين من عندك — تبعت لهم فاتورة؟</div>'+MO.paused.map(q=>'<div class="ttrow"><div dir="auto" style="width:100%"><b>'+esc(q.name)+' · '+esc(String(Number(q.subscription)))+' ج</b><small>'+esc((q.status||'')+' · فاتورة شهر '+q.period)+'</small><div class="row" style="margin-top:8px"><button type="button" class="tksm" data-mopmk="'+q.trainee_id+'">آه ابعتها (تفضل على حسابه)</button><button type="button" class="tksm" data-mopno="'+q.trainee_id+'">لأ، مش هيدفع</button></div></div></div>').join(''):'')+(per.length?per.map(p=>{const rs=MO.rows.filter(r=>r.period===p);
     return '<div class="tkg">'+esc(p)+' · '+esc(moStats(rs))+'</div>'+rs.map(r=>{const nm=(r.basic_info&&r.basic_info.trainee)||'?',late=r.status!=='paid'&&cairoDate()>r.due_on;
       return '<div class="ttrow"><div dir="auto" style="width:100%"><b>'+esc(nm)+' · '+esc(String(Number(r.amount)))+' ج</b><small>'+esc([MOS[r.status]+(late?' (متأخرة)':''),'آخر ميعاد '+r.due_on,r.claim==='paid'?'قال: دفعت':r.claim==='pay'?'قال: عايز أدفع':'',r.status==='paid'?'اتدفع '+Number(r.paid_amount)+' يوم '+String(r.paid_at).slice(0,10):''].filter(Boolean).join(' · '))+'</small>'
         +'<div class="row" style="margin-top:8px">'+(r.receipt_path?'<button type="button" class="tksm" data-morec="'+esc(r.receipt_path)+'">عرض الإيصال</button>':'')
-        +(r.status==='open'||r.status==='receipt_sent'?'<input type="number" class="in" style="width:110px" id="mo_a'+r.id+'" value="'+Number(r.amount)+'" min="0"><button type="button" class="tksm" data-moconf="'+r.id+'">تأكيد الدفع</button><button type="button" class="tksm" data-moedit="'+r.id+'">✏ تعديل المبلغ</button><button type="button" class="tksm" data-modef="'+r.id+'">⏭ تأجيل للشهر القادم</button><button type="button" class="tksm" data-modisc="'+r.id+'">➕ إضافة خصم</button>':'')+'</div></div></div>'}).join('')}).join(''):'<p class="hint">مفيش فواتير لسه.</p>')+'</div>'}
+        +(r.status==='open'||r.status==='receipt_sent'?'<input type="number" class="in" style="width:110px" id="mo_a'+r.id+'" value="'+Number(r.amount)+'" min="0"><button type="button" class="tksm" data-moconf="'+r.id+'">تأكيد الدفع</button><button type="button" class="tksm" data-moedit="'+r.id+'">✏ تعديل المبلغ</button><button type="button" class="tksm" data-modef="'+r.id+'">⏭ تأجيل للشهر القادم</button><button type="button" class="tksm" data-modisc="'+r.id+'">➕ إضافة خصم</button><button type="button" class="tksm" data-mowv="'+r.id+'">🚫 مش هيدفع (شيل الفلوس)</button>':'')+'<button type="button" class="tksm" data-morcp="'+r.id+'">🧾 إيصال</button>'+'</div></div></div>'}).join('')}).join(''):'<p class="hint">مفيش فواتير لسه.</p>')+'</div>'}
+async function moPaused(tid,yes){
+  if(MO.busy)return;MO.busy=true;
+  try{const j=yes?await rpcA('admin_bill_make',{p_trainee:tid}):await rpcA('admin_bill_waive',{p_bill:null,p_trainee:tid});MO.msg=j&&j.ok?(yes?'اتبعتت الفاتورة ('+j.amount+' ج) وهتفضل على حسابه ✓':'اتسجّل: مفيش فلوس على الشهر ده ✓'):'❌ '+((j&&j.reason)||'فشل');await moLoad()}catch(e){MO.msg='❌ '+e.message}MO.busy=false;moPaint()}
+async function moWaive(id){
+  if(MO.busy)return;const r=MO.rows.find(x=>x.id===id);if(!r||!confirm('تشيل فاتورة '+((r.basic_info&&r.basic_info.trainee)||'')+' ('+Number(r.amount)+' ج)؟ مش هيتطلب منه يدفعها.'))return;
+  MO.busy=true;try{const j=await rpcA('admin_bill_waive',{p_bill:id,p_trainee:null});MO.msg=j&&j.ok?'اتشالت الفلوس من عليه ✓':'❌ فشل';await moLoad()}catch(e){MO.msg='❌ '+e.message}MO.busy=false;moPaint()}
+function moRcp(id){
+  const r=MO.rows.find(x=>x.id===id);if(!r)return;const nm=(r.basic_info&&r.basic_info.trainee)||'';
+  const tx='فاتورة شهر '+r.period+'\nالاسم: '+nm+'\nالمبلغ: '+Number(r.amount)+' جنيه'+(Number(r.discount)>0?' (بعد خصم '+Number(r.discount)+')':'')+'\nآخر ميعاد: '+r.due_on+'\nالحالة: '+(MOS[r.status]||r.status)+(r.status==='paid'?'\nاتدفع '+Number(r.paid_amount)+' يوم '+String(r.paid_at).slice(0,10):'');
+  const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
+  o.innerHTML='<div class="card" style="max-width:360px;width:100%;direction:rtl"><b>🧾 إيصال</b><pre dir="auto" style="white-space:pre-wrap;font:inherit;margin:10px 0;text-align:start"></pre><div class="row"><button type="button" class="tksm" data-cp>📋 نسخ</button><button type="button" class="tksm" data-cl>إغلاق</button></div></div>';
+  o.querySelector('pre').textContent=tx;o.onclick=e=>{if(e.target===o||e.target.closest('[data-cl]'))o.remove()};
+  o.querySelector('[data-cp]').onclick=async e=>{try{await navigator.clipboard.writeText(tx);e.target.textContent='اتنسخ ✓'}catch(x){e.target.textContent='انسخ بإيدك'}};
+  document.body.appendChild(o)}
 async function moEdit(id){
   if(MO.busy)return;const r=MO.rows.find(x=>x.id===id),a=$('mo_a'+id);if(!r||!a)return;const amt=Number(a.value);
   if(!(amt>=0)||!confirm('تغيّر مبلغ فاتورة '+((r.basic_info&&r.basic_info.trainee)||'')+' لـ '+amt+' جنيه؟'))return;
@@ -715,6 +729,10 @@ function moClick(e){
   let b;if(b=e.target.closest('[data-moconf]'))moConfirm(+b.dataset.moconf);
   else if(b=e.target.closest('[data-morec]'))moReceipt(b.dataset.morec);
   else if(b=e.target.closest('[data-moedit]'))moEdit(+b.dataset.moedit);
+  else if(b=e.target.closest('[data-mopmk]'))moPaused(b.dataset.mopmk,true);
+  else if(b=e.target.closest('[data-mopno]'))moPaused(b.dataset.mopno,false);
+  else if(b=e.target.closest('[data-mowv]'))moWaive(+b.dataset.mowv);
+  else if(b=e.target.closest('[data-morcp]'))moRcp(+b.dataset.morcp);
   else if(b=e.target.closest('[data-modef]'))moDefer(+b.dataset.modef);
   else if(b=e.target.closest('[data-modisc]'))moDisc(+b.dataset.modisc);
   else if(e.target.closest('[data-moretry]'))moLoad()}
