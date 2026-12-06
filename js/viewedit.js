@@ -31,7 +31,7 @@
       h = document.createElement('div'); h.id = 'thVEhost'; document.body.appendChild(h);
       var st = document.createElement('style'); st.textContent = 'html body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f)>#thVEhost{display:block!important;visibility:visible!important}';
       document.head.appendChild(st);
-      var sp = document.createElement('style'); sp.textContent = '#thVEhost button{white-space:normal;line-height:1.35;overflow-wrap:anywhere}#thVEhost button:not([id]){min-height:40px}#thVEhost [style*="position:fixed"]>div>*+*{margin-top:10px}#thVEhost textarea,#thVEhost input:not([type=checkbox]){margin-top:6px;margin-bottom:6px}';
+      var sp = document.createElement('style'); sp.textContent = '#thVEpw button{font-variant-numeric:tabular-nums;white-space:nowrap}#thVEhost button{white-space:normal;line-height:1.35;overflow-wrap:anywhere}#thVEhost button:not([id]){min-height:40px}#thVEhost [style*="position:fixed"]>div>*+*{margin-top:10px}#thVEhost textarea,#thVEhost input:not([type=checkbox]){margin-top:6px;margin-bottom:6px}';
       document.head.appendChild(sp);
     }
     return h;
@@ -111,7 +111,7 @@
   }
   function recAttach() { recDocs().forEach(function (dc) { if (dc.__thRec) return; dc.__thRec = 1; try { dc.addEventListener('pointerdown', recDown, true); dc.addEventListener('pointerup', recUp, true); } catch (e) { } }); }
   function recDetach() { recDocs().forEach(function (dc) { if (!dc.__thRec) return; dc.__thRec = 0; try { dc.removeEventListener('pointerdown', recDown, true); dc.removeEventListener('pointerup', recUp, true); } catch (e) { } }); }
-  function recPaint() { var b = document.getElementById('thVEgd'); if (!b) return; b.textContent = REC.on ? '⏺ ' + REC.steps.length + ' خطوة · دوس للإنهاء' : '🖱 Guide'; b.style.background = REC.on ? '#dc2626' : '#7c3aed'; }
+  function recPaint() { var b = document.getElementById('thVEgd'); if (!b) return; b.textContent = REC.on ? '⏺' + REC.steps.length : '🖱'; b.style.fontSize = REC.on ? '14px' : '20px'; b.title = REC.on ? REC.steps.length + ' خطوة · دوس للإنهاء' : 'Guide'; b.style.background = REC.on ? '#dc2626' : '#7c3aed'; }
   function guideToggle() {
     if (!REC.on) { REC.on = true; REC.steps = []; recAttach(); REC.timer = setInterval(recAttach, 1000); recPaint(); return; }
     REC.on = false; clearInterval(REC.timer); recDetach(); recPaint();
@@ -263,7 +263,7 @@
   function derive() { VE.log.length = 0; VE.keys = {}; VE.plain = 0; VE.cards.forEach(function (c) { if (VE.log.indexOf(c.t) < 0) VE.log.push(c.t); if (c.k) VE.keys[c.k] = (VE.keys[c.k] || 0) + (c.n || 1); else VE.plain++; }); }
   function logAdd(t, k, n) { if (!t) return; var f = VE.cards.filter(function (c) { return c.t === t && (c.k || null) === (k || null); })[0]; if (f) f.n = (f.n || 1) + (n || 1); else VE.cards.push({ k: k || null, t: t, n: n || 1 }); derive(); pendSave(true); updBasket(); }
   function logClear() { VE.cards.length = 0; derive(); pendSave(); updBasket(); }
-  function updBasket() { var b = document.getElementById('thVEnot'); if (b) b.textContent = '🧺 السلة' + (VE.cards.length ? ' (' + VE.cards.length + ')' : ''); }
+  function updBasket() { var b = document.getElementById('thVEnot'); if (b) { b.textContent = '🧺' + (VE.cards.length ? ' ' + VE.cards.length : ''); b.style.fontSize = VE.cards.length ? '15px' : '20px'; } }
   /* the basket: one small card per thing added for this student; ✕ drops it from the notification, ✎ edits its words, ✓ approves it */
   function basket() {
     var d = modal(''); var box = d.firstChild;
@@ -288,7 +288,7 @@
     var b = document.getElementById('thVEtog');
     if (VE.on && VE.dirtyFns.some(function (f) { try { return f(); } catch (e) { return false; } }) && !confirm('فيه تعديلات ما اتطبّقتش. تقفل وضع التعديل من غير ما تطبّقها؟')) return;
     VE.on = !VE.on;
-    b.style.background = VE.on ? '#f59e0b' : '#374151'; b.textContent = VE.on ? '🔧 التعديل ON' : '🔧 تعديل';
+    b.style.background = VE.on ? '#f59e0b' : '#374151'; b.textContent = '🔧'; b.style.outline = VE.on ? '3px solid #fbbf24' : '';
     window.dispatchEvent(new Event('thve-toggle'));
   }
   /* ---------- 🧭 Compass editor: level, progress, stations, pace, tip, skills (incl. personal skills) ---------- */
@@ -616,24 +616,24 @@
     if (document.getElementById('thVEbar') || !document.body) return;
     derive();
     var bar = document.createElement('div'); bar.id = 'thVEbar';
-    bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:2147483647;display:flex;flex-direction:column;gap:6px;width:calc(100vw - 12px);max-width:440px;box-sizing:border-box;padding:7px;border-radius:22px;background:rgba(11,18,32,.88);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(148,163,184,.25);box-shadow:0 8px 28px rgba(0,0,0,.5)';
-    var row = document.createElement('div'); row.style.cssText = 'display:flex;gap:5px;flex-wrap:nowrap;width:100%'; bar.appendChild(row);
-    var mk = function (id, txt, bg, fn) { var b = document.createElement('button'); b.id = id; b.type = 'button'; b.textContent = txt; b.style.cssText = 'background:' + bg + ';color:#fff;border:0;border-radius:999px;flex:1 1 0;min-width:0;padding:7px 2px;font:800 11px Cairo,Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 10px rgba(0,0,0,.35)'; b.onclick = fn; row.appendChild(b); };
+    bar.style.cssText = 'position:fixed;right:10px;left:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:2147483647;display:flex;flex-direction:column;align-items:flex-end;gap:10px;width:auto;box-sizing:border-box;padding:0;background:none;border:0;box-shadow:none';
+    var row = document.createElement('div'); row.style.cssText = 'display:flex;flex-direction:column;align-items:flex-end;gap:10px;width:auto'; bar.appendChild(row);
+    var mk = function (id, txt, bg, fn) { var b = document.createElement('button'); b.id = id; b.type = 'button'; var ic = String(txt).split(' ')[0]; b.textContent = ic; b.title = txt; b.setAttribute('aria-label', txt); b.dataset.lbl = txt; b.style.cssText = 'background:' + bg + ';color:#fff;border:0;border-radius:50%;width:46px;height:46px;padding:0;font:800 20px Cairo,Inter,sans-serif;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.45);display:grid;place-items:center'; b.onclick = fn; row.appendChild(b); };
     mk('thVEbtn', '👤 Profile', '#0f766e', open);
     mk('thVEtog', '🔧 تعديل', '#374151', toggle);
     mk('thVEnot', '🧺 السلة', '#2563eb', basket); updBasket();
     mk('thVEcpb', '🧭 Compass', '#b45309', compassEditor);
     mk('thVEgd', '🖱 Guide', '#7c3aed', guideToggle);
-    var pw = document.createElement('div'); pw.id = 'thVEpw'; pw.style.cssText = 'display:flex;direction:ltr;width:100%;border-radius:999px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.35)'; bar.insertBefore(pw, bar.firstChild);
+    var pw = document.createElement('div'); pw.id = 'thVEpw'; pw.style.cssText = 'display:flex;direction:ltr;width:auto;min-width:130px;border-radius:999px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.45)'; bar.insertBefore(pw, bar.firstChild);
     host().appendChild(bar);
     var pill = document.createElement('button'); pill.id = 'thVEpill'; pill.type = 'button'; pill.textContent = '🛠'; pill.setAttribute('aria-label', 'show tools');
     pill.style.cssText = 'position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:2147483647;width:44px;height:44px;border-radius:50%;border:0;background:#0f766e;color:#fff;font-size:20px;display:none;box-shadow:0 2px 12px rgba(0,0,0,.5)';
     var col = document.createElement('button'); col.type = 'button'; col.textContent = '⌄'; col.setAttribute('aria-label', 'hide tools');
-    col.style.cssText = 'position:absolute;top:-20px;right:18px;width:42px;height:22px;border:0;border-radius:12px 12px 0 0;background:rgba(11,18,32,.88);color:#fff;font:800 14px Inter,sans-serif;line-height:18px';
-    bar.appendChild(col); host().appendChild(pill);
+    col.style.cssText = 'width:46px;height:24px;border:0;border-radius:12px;background:rgba(11,18,32,.88);color:#fff;font:800 14px Inter,sans-serif;line-height:18px';
+    bar.insertBefore(col, bar.firstChild); host().appendChild(pill);
     var setCol = function (v) { bar.style.display = v ? 'none' : 'flex'; pill.style.display = v ? 'block' : 'none'; try { S.setItem('thVEcol', v ? '1' : ''); } catch (e) { } sync(); };
     col.onclick = function () { setCol(true); }; pill.onclick = function () { setCol(false); };
-    var sync = function () { var h = bar.style.display === 'none' ? 0 : Math.max(0, window.innerHeight - bar.getBoundingClientRect().top); document.documentElement.style.setProperty('--thVEh', h + 'px'); document.documentElement.style.setProperty('--thVEpad', h ? (h + 28) + 'px' : '0px'); padStyle(); };
+    var sync = function () { var h = bar.style.display === 'none' ? 0 : Math.max(0, window.innerHeight - bar.getBoundingClientRect().top); document.documentElement.style.setProperty('--thVEh', '0px'); document.documentElement.style.setProperty('--thVEpad', '0px'); padStyle(); };
     /* the floating bar sits OVER the page: leave room under the content (main page + every opened screen) so nothing hides behind it */
     var padStyle = function () {
       if (!document.getElementById('thVEpadG')) { var g = document.createElement('style'); g.id = 'thVEpadG'; g.textContent = 'html body.th-member #thApp{padding-bottom:var(--thVEpad,0px)}'; document.head.appendChild(g); }
