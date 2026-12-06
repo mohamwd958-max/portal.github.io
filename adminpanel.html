@@ -2040,11 +2040,11 @@ async function dbSetType(i,v){
 }
 async function dashOpen(i){
   const r=ST[i]&&ST[i][2];if(!r||DB.busy)return;
-  SW.win=SW.win||{};
-  if(SW.win[r.id]&&!SW.win[r.id].closed){try{SW.win[r.id].focus();return}catch(e){}}
   swAutoIn(i);
   if(!VIEW_URL){DB.msg='رابط صفحة الطالب لسه مش متحدد (VIEW_URL في الكود).';dashPaint();return}
-  const w=window.open('','thv_'+r.id);if(w)SW.win[r.id]=w;DB.busy=true;DB.link=null;DB.msg='جاري فتح صفحة الطالب…';dashPaint();
+  const w=window.open('','thv_'+r.id);
+  if(w){let fresh=true;try{fresh=w.location.href==='about:blank'}catch(e){fresh=false}if(!fresh){try{w.focus()}catch(e){}return}}
+  DB.busy=true;DB.link=null;DB.msg='جاري فتح صفحة الطالب…';dashPaint();
   try{const t=await rpcA('admin_view_token',{p_trainee:r.id});
     const u=VIEW_URL+'#vt='+encodeURIComponent(t)+'&vn='+encodeURIComponent(ST[i][0])+'&vi='+encodeURIComponent(r.id);DB.link=u;if(w){try{w.location.href=u}catch(x){}DB.msg='اتفتحت في تبويب جديد. لو ما ظهرتش دوس هنا:'}else{DB.msg='المتصفح منع النافذة. دوس هنا:'}}
   catch(e){if(w)w.close();DB.msg='❌ '+e.message;if(DB.open!==i||DB.view!=='list')alert(DB.msg)}

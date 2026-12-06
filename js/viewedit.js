@@ -412,7 +412,7 @@
       if (ex && ex.length) return;
       var a = await api('daily_supply?select=session_number&trainee_id=eq.' + ID + '&order=session_number.desc.nullslast&limit=1'), b = await api('session_live?select=session_number&trainee_id=eq.' + ID + '&status=in.(running,pending,done)&order=session_number.desc.nullslast&limit=1');
       var n = Math.max((a && a[0] && +a[0].session_number) || 0, (b && b[0] && +b[0].session_number) || 0) + 1;
-      await api('session_live', 'POST', { trainee_id: ID, day: d, session_number: n, start_time: cHms() });
+      var sa = new Date(new Date(P.startAt || Date.now()).toLocaleString('en-US', { timeZone: 'Africa/Cairo' })); await api('session_live', 'POST', { trainee_id: ID, day: d, session_number: n, start_time: c2(sa.getHours()) + ':' + c2(sa.getMinutes()) + ':' + c2(sa.getSeconds()) });
     } catch (e) { }
   }
   async function liveEnd() {
@@ -432,7 +432,7 @@
       if (P.st !== 'idle') return;
       var rows = await api('session_live?select=day,start_time&trainee_id=eq.' + ID + '&status=eq.running&order=id.desc&limit=1'), r = rows && rows[0]; if (!r) return;
       var el = Math.max(0, cNow().getTime() - new Date(r.day + 'T' + r.start_time).getTime());
-      P = { st: 'run', startAt: Date.now() - el, acc: 0, since: Date.now() - el, next: HOUR * (Math.floor(el / HOUR) + 1), alertAt: 0, split: false }; pSave(); pPaint();
+      P = { st: 'run', startAt: Date.now() - el, acc: 0, since: Date.now() - el, next: HOUR * (Math.floor(el / HOUR) + 1), alertAt: 0, split: false, live: true }; pSave(); pPaint();
     } catch (e) { }
   }
   /* opening the View page near his session time punches in by itself (no need to press Punch) */
@@ -448,7 +448,7 @@
       if (P.st === 'idle') { pIn(); pToast('بدأت الجلسة تلقائي ⏱'); }
     } catch (e) { }
   }
-  function pIn() { P = { st: 'run', startAt: Date.now(), acc: 0, since: Date.now(), next: HOUR, alertAt: 0, split: false }; pSave(); pPaint(); liveStart(); }
+  function pIn() { P = { st: 'run', startAt: Date.now(), acc: 0, since: Date.now(), next: HOUR, alertAt: 0, split: false, live: true }; pSave(); pPaint(); liveStart(); }
   function pPause() { P.note = ''; P.acc = pEl(); P.st = 'pause'; P.split = false; P.alertAt = 0; pSave(); pPaint(); }
   function pResume() { P.note = ''; P.since = Date.now(); P.st = 'run'; P.split = false; pSave(); pPaint(); }
   function pEnd() {
@@ -471,7 +471,7 @@
   function pTick() {
     if (document.hidden) return;
     if (P.st === 'run') {
-      var last = P.beat || P.since; if (Date.now() - last > STALE) { pStale(last); return; }
+      var last = P.beat || P.since; if (Date.now() - last > STALE && !P.live) { pStale(last); return; }   /* a live session keeps counting wall time, same as the admin panel's timer */
       P.beat = Date.now(); pSave();
       if (!P.alertAt && pEl() >= P.next) pAlertShow();
       if (P.alertAt) { if (Date.now() - P.alertAt >= GRACE) pAuto(); else pAlertShow(); }
