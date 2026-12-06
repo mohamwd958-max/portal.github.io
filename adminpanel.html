@@ -177,7 +177,10 @@ body:has(#login.on) #side{display:none}
 .fit{height:auto!important;white-space:normal!important;line-height:1.35!important;padding-top:8px!important;padding-bottom:8px!important;overflow-wrap:anywhere}
 #lbody :has(.fsv){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;will-change:auto!important}
 #swchip{margin-bottom:12px}
-#swrun{gap:12px!important}
+#swrun{gap:8px!important;width:min(360px,92vw)!important}
+#swrun .card{padding:6px 10px!important;margin:0!important;border-radius:18px}
+#swrun .btn{min-height:32px!important;padding:4px 12px!important;font-size:12px}
+body.swon #lbody{padding-top:72px}
 </style>
 </head>
 <body>
@@ -1621,11 +1624,12 @@ async function swRunLoad(){
 const swStu=id=>{const i=ST.findIndex(x=>x[2].id===id);return i<0?null:i};
 const swEl=r=>{const c=swNow(),st=new Date(r.day+'T'+r.start_time),el=Math.max(0,Math.floor((c-st)/1000));return pad(Math.floor(el/3600))+':'+pad(Math.floor(el%3600/60))+':'+pad(el%60)};
 function swRunPaint(){
+  document.body.classList.toggle('swon',SW.run.length>0);
   let b=document.getElementById('swrun');
   if(!SW.run.length){if(b)b.remove();return}
   if(!b){b=document.createElement('div');b.id='swrun';b.style.cssText='position:fixed;z-index:199;left:50%;transform:translateX(-50%);top:calc(60px + env(safe-area-inset-top,0px));width:min(420px,94vw);display:flex;flex-direction:column;gap:6px';document.body.appendChild(b)}
   b.innerHTML=SW.run.map(r=>{const i=swStu(r.trainee_id),nm=i==null?'—':ST[i][0],ask=r.ask_at?Math.max(0,Math.ceil((new Date(r.ask_at).getTime()+600000-Date.now())/60000)):0;
-    return'<div class="card" style="margin:0;padding:8px 12px;border-color:'+(r.ask_at?'#f59e0b':'var(--ac)')+'" dir="rtl"><div style="display:flex;align-items:center;gap:8px"><b dir="auto" style="flex:1">⏱ '+esc(nm)+' · #'+(r.session_number||'')+'</b><b data-swel="'+r.id+'" style="font:800 16px Inter,sans-serif;direction:ltr">'+swEl(r)+'</b><button class="btn ghost" data-swchk="'+r.trainee_id+'" style="height:32px;padding:0 10px">✓ مراجعة</button><button class="btn ghost" data-swout="'+r.id+'" style="height:32px;padding:0 12px">Punch out</button></div>'
+    return'<div class="card" style="margin:0;padding:8px 12px;border-color:'+(r.ask_at?'#f59e0b':'var(--ac)')+'" dir="rtl"><div style="display:flex;align-items:center;gap:8px"><b dir="auto" data-swback="'+r.trainee_id+'" style="flex:1;cursor:pointer;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">⏱ '+esc(nm)+' · #'+(r.session_number||'')+'</b><b data-swel="'+r.id+'" style="font:800 16px Inter,sans-serif;direction:ltr">'+swEl(r)+'</b><button class="btn ghost" data-swchk="'+r.trainee_id+'" style="height:32px;padding:0 10px">✓ مراجعة</button><button class="btn ghost" data-swout="'+r.id+'" style="height:32px;padding:0 12px">Punch out</button></div>'
       +(r.ask_at?'<div style="margin-top:6px"><b>عدّى '+r.ask_after_min+' دقيقة. متأكد إنك عايز تكمل؟</b><div class="hint" style="margin:2px 0 6px">لو ما رديتش خلال '+ask+' دقيقة هتتقفل عند '+r.ask_after_min+' دقيقة وتفضل «لسه ما خلصتش» 🧩.</div><div class="row" style="gap:6px"><button class="btn ac" data-swcont="'+r.id+'" style="height:34px">أكمّل ساعة كمان</button><button class="btn ghost" data-swout="'+r.id+'" style="height:34px">اقفل دلوقتي</button></div></div>':'')+'</div>'}).join('')
 }
 setInterval(()=>{document.querySelectorAll('#swrun [data-swel]').forEach(e=>{const r=SW.run.find(x=>String(x.id)===e.dataset.swel);if(r)e.textContent=swEl(r)})},1000);
@@ -1735,6 +1739,7 @@ document.addEventListener('click',async e=>{
   if(b=t('[data-swgo]')){const i=+b.dataset.swgo,n=+b.dataset.n;dashOpen(i);
     try{await swPunchIn(i,n);swChk(ST[i][2].id)}catch(x){alert('اتفتحت صفحة الطالب بس مقدرتش أسجّل الحضور (Punch in): '+x.message)}return}
   if(b=t('[data-swdone]')){const i=+b.dataset.swdone;try{localStorage.setItem('thSWx:'+cairoDate()+':'+ST[i][2].id,'1')}catch(e){}SW.list=SW.list.filter(x=>x.i!==i);swPaint();return}
+  if(b=t('[data-swback]')){const i=swStu(b.dataset.swback);if(i!=null)dashOpen(i);return}
   if(b=t('[data-swchk]')){swChk(b.dataset.swchk);return}
   if(b=t('[data-swcont]')){const r=SW.run.find(x=>String(x.id)===b.dataset.swcont);if(!r)return;
     try{await write('session_live?id=eq.'+r.id,'PATCH',{ask_at:null,ask_after_min:(+r.ask_after_min||60)+60,updated_at:new Date().toISOString()});await swRunLoad()}catch(x){alert('ما اتحفظش: '+x.message)}return}
@@ -2035,9 +2040,11 @@ async function dbSetType(i,v){
 }
 async function dashOpen(i){
   const r=ST[i]&&ST[i][2];if(!r||DB.busy)return;
+  SW.win=SW.win||{};
+  if(SW.win[r.id]&&!SW.win[r.id].closed){try{SW.win[r.id].focus();return}catch(e){}}
   swAutoIn(i);
   if(!VIEW_URL){DB.msg='رابط صفحة الطالب لسه مش متحدد (VIEW_URL في الكود).';dashPaint();return}
-  const w=window.open('','_blank');DB.busy=true;DB.link=null;DB.msg='جاري فتح صفحة الطالب…';dashPaint();
+  const w=window.open('','thv_'+r.id);if(w)SW.win[r.id]=w;DB.busy=true;DB.link=null;DB.msg='جاري فتح صفحة الطالب…';dashPaint();
   try{const t=await rpcA('admin_view_token',{p_trainee:r.id});
     const u=VIEW_URL+'#vt='+encodeURIComponent(t)+'&vn='+encodeURIComponent(ST[i][0])+'&vi='+encodeURIComponent(r.id);DB.link=u;if(w){try{w.location.href=u}catch(x){}DB.msg='اتفتحت في تبويب جديد. لو ما ظهرتش دوس هنا:'}else{DB.msg='المتصفح منع النافذة. دوس هنا:'}}
   catch(e){if(w)w.close();DB.msg='❌ '+e.message;if(DB.open!==i||DB.view!=='list')alert(DB.msg)}
