@@ -2473,7 +2473,31 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
       o.appendChild(c); document.body.appendChild(o);
     }
     o.dir = en ? 'ltr' : 'rtl';
-    document.getElementById('thAcctLockMsg').textContent = (MSG[k] || MSG.other)[en ? 1 : 0];
+    if (!BO.shown) document.getElementById('thAcctLockMsg').textContent = (MSG[k] || MSG.other)[en ? 1 : 0];
+    if (k === 'paused') { try { billOpts(document.getElementById('thAcctLockMsg'), en); } catch (e) { } }
+  }
+  /* paused because of an unpaid bill: three kind options instead of a dead end */
+  var BO = { busy: false, shown: false };
+  function billOpts(c, en) {
+    if (BO.shown || BO.busy) return; var tk = ''; try { tk = localStorage.getItem('thabit_trainee_token') || ''; } catch (e) { } if (!tk) return;
+    var U = 'https://vkfexceitwjmxncwceqb.supabase.co/rest/v1/rpc/', key = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZrZmV4Y2VpdHdqbXhuY3djZXFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzMzY5MTEsImV4cCI6MjEwNTkxMjkxMX0.6ArXtykrZhdNInphpg_LQTIvULkpwnnlzHA3dKhrNoI';
+    var call = function (n, b) { return fetch(U + n, { method: 'POST', headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(function (r) { return r.json(); }); };
+    BO.busy = true;
+    call('trainee_bills', { p_token: tk }).then(function (r) {
+      BO.busy = false; if (!r || !r.overdue) return; BO.shown = true;
+      c.innerHTML = ''; var h = document.createElement('div'); h.style.cssText = 'margin-bottom:14px';
+      h.textContent = en ? 'Your payment for this month is still pending. How would you like to proceed?' : 'مستحقات الشهر لسه ما اتسددتش. تحب نتصرف إزاي؟'; c.appendChild(h);
+      var opts = [['today', en ? 'Okay, I will pay today' : 'حسنًا، سأدفع اليوم'], ['week', en ? 'I will pay within a week' : 'سأدفع خلال أسبوع'], ['cant', en ? 'I will not be able to pay this month' : 'لن أستطيع أن أدفع هذا الشهر']];
+      opts.forEach(function (o) {
+        var bt = document.createElement('button'); bt.type = 'button'; bt.textContent = o[1]; bt.style.cssText = 'display:block;width:100%;margin:8px 0 0;padding:12px;border:0;border-radius:14px;background:#2dd4bf;color:#06283d;font:800 15px Cairo,Inter,sans-serif;cursor:pointer';
+        bt.onclick = function () { if (BO.busy) return; BO.busy = true; bt.textContent = '…'; call('trainee_bill_choice', { p_token: tk, p_choice: o[0] }).then(function (j) {
+          BO.busy = false; if (!j || !j.ok) { bt.textContent = o[1]; return; }
+          c.innerHTML = ''; var m = document.createElement('div'); m.textContent = j.message; m.style.marginBottom = '14px'; c.appendChild(m);
+          var go = document.createElement('button'); go.type = 'button'; go.textContent = en ? 'Continue' : 'تمام'; go.style.cssText = 'width:100%;padding:12px;border:0;border-radius:14px;background:#2dd4bf;color:#06283d;font:800 15px Cairo,Inter,sans-serif;cursor:pointer'; go.onclick = function () { location.reload(); }; c.appendChild(go);
+        }).catch(function () { BO.busy = false; bt.textContent = o[1]; }); };
+        c.appendChild(bt);
+      });
+    }).catch(function () { BO.busy = false; });
   }
   function wrap() {
     if (!window.thSetProfile || window.thSetProfile.__lk) return !!(window.thSetProfile && window.thSetProfile.__lk);
