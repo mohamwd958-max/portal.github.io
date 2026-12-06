@@ -2106,7 +2106,7 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
   function fresh24(n) { return n.created_at && Date.now() - new Date(n.created_at).getTime() < 864e5; }
   function bdSave() { if (VWM) return; try { localStorage.setItem('thBdSeen', JSON.stringify(bdSeen)); } catch (e) { } }
   var bcss = document.createElement('style');
-  bcss.textContent = '.thbd{position:absolute;top:6px;right:8px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#ef4444;color:#fff;font:800 11px/19px Inter,Cairo,sans-serif;text-align:center;box-shadow:0 2px 8px rgba(239,68,68,.5);pointer-events:none;z-index:3;animation:ttp 1.6s ease-in-out infinite}#sbtn .thbd{top:-5px;right:-5px}';
+  bcss.textContent = '.thbd{position:absolute;top:6px;right:8px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#ef4444;color:#fff;font:800 11px/19px Inter,Cairo,sans-serif;text-align:center;box-shadow:0 2px 8px rgba(239,68,68,.5);pointer-events:none;z-index:3;animation:ttp 1.6s ease-in-out infinite}#sbtn .thbd{top:-5px;right:-5px}#side .sdi .thbd{top:50%;right:auto;inset-inline-end:12px;margin-top:-9.5px;animation:none}';
   R.appendChild(bcss);
   function paintBadges() {
     var cnt = {}, total = 0;
