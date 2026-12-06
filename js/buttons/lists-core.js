@@ -667,7 +667,7 @@
         if (e.key === 'Escape') { closeCm(); return; }
         if (e.key !== 'Enter' && e.key !== ' ') return; const x = e.target.closest && e.target.closest('.vx'); if (x) { e.preventDefault(); wpOpen(x.dataset.word, x.dataset.url, x); }
       });
-      onResize = () => fitOwn(); window.addEventListener('resize', onResize); onVR = () => load(true); window.addEventListener('thve-refresh', onVR);
+      onResize = () => fitOwn(); window.addEventListener('resize', onResize); onVR = () => { WI.ix = null; REC.by = null; load(true); }; window.addEventListener('thve-refresh', onVR);
       try { const W = ctx.W; if (W && window.MutationObserver) { mo = new MutationObserver(() => { if (lg() !== lastLang) { lastLang = lg(); paint(); } }); mo.observe(W, { attributes: true, attributeFilter: ['dir', 'class'] }); } } catch (e) { }
       if (D) { paint(); load(true); } else load();   /* cached data shows at once, fresh data replaces it quietly */
     }

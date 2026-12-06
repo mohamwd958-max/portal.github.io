@@ -523,46 +523,81 @@
     host().appendChild(ov); ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('[data-x]')) ov.remove(); });
     VE.dandanaTools(ov, function () { ov.remove(); VE.refresh(); });
   };
-  /* words & sounds: today's cell for the student = lines "English | Arabic"; the recording goes to words_table so tapping the word plays it */
+  /* words & sounds: a cell = lines "English | Arabic". The 🎙 between the two fields: tap = recording goes to words_table (everyone), long-press = choose voice note (this cell only) */
+  var wkey = function (w) { return String(w).toLowerCase().replace(/[.,\/#!$%^&*;:{}=\-_`~()?'"“”‘’]/g, '').replace(/\s+/g, ' ').trim(); };
+  async function saveAudio(en, blob, mode, dte) {
+    var k0 = wkey(en);
+    if (mode === 'word') {
+      var url = await uploadAudio(blob, 'words'), ex = await api('words_table?word_key=eq.' + encodeURIComponent(k0) + '&select=word&limit=1');
+      if (ex && ex.length) await api('words_table?word_key=eq.' + encodeURIComponent(k0), 'PATCH', { audio_url: url }); else await api('words_table', 'POST', { word: en, audio_url: url, word_key: k0 });
+      logAdd('نطق كلمة جديدة: ' + en, 'ydict'); return '✓ «' + en + '» اتحفظت في الـ Word table.';
+    }
+    var vu = await uploadAudio(blob, 'voice');
+    await api('voice_notes', 'POST', { trainee_id: ID, scope: dte + '|qol', word: en, occ: 0, start_idx: -1, audio_url: vu, status: 'active', trainee_name: S.getItem('thVWname') || null });
+    logAdd('رسالة صوتية جديدة', 'ydict'); return '✓ Voice note على «' + en + '».';
+  }
   VE.wordsAdd = function (cur) {
     if (cur && cur.author && cur.author !== 'trainer') cur = null;
-    var today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }), item = {}, lines = [], exw = null;
-    var dte = cur ? String(cur.entry_date).slice(0, 10) : today;
+    var today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }), dte = cur ? String(cur.entry_date).slice(0, 10) : today, lines = [], nw = ['', ''], nb = null, rec = null, ch = null, msg = '';
     if (cur) String(cur.text || '').replace(/<\s*br\s*\/?>|<\/(p|div|li)>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').split('\n').forEach(function (l) { l = l.trim(); if (!l) return; var k = l.indexOf('|'); lines.push(k < 0 ? [l, ''] : [l.slice(0, k).trim(), l.slice(k + 1).trim()]); });
-    function sync() { ov.querySelectorAll('[data-le]').forEach(function (e) { lines[+e.dataset.le][0] = e.value.trim(); }); ov.querySelectorAll('[data-la]').forEach(function (e) { lines[+e.dataset.la][1] = e.value.trim(); }); }
     var ov = document.createElement('div');
     ov.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px 14px calc(var(--thVEh,0px) + 14px);direction:rtl;font-family:Cairo,Inter,sans-serif';
+    function sync() {
+      ov.querySelectorAll('[data-le]').forEach(function (e) { var i = e.dataset.le; if (i === 'n') nw[0] = e.value.trim(); else lines[+i][0] = e.value.trim(); });
+      ov.querySelectorAll('[data-la]').forEach(function (e) { var i = e.dataset.la; if (i === 'n') nw[1] = e.value.trim(); else lines[+i][1] = e.value.trim(); });
+    }
+    var IN = 'min-width:0;width:100%;box-sizing:border-box;background:#0b1220;color:#fff;border:1px solid #374151;border-radius:8px;padding:7px;font:inherit;font-size:13px';
+    function row(i, l) {
+      var on = rec && String(rec.i) === String(i), has = i === 'n' && nb, dis = !l[0];
+      return '<div style="display:grid;grid-template-columns:1fr auto 1fr auto;gap:6px;direction:ltr;margin:0 0 8px;align-items:center"><input data-le="' + i + '" dir="ltr" placeholder="English" value="' + esc(l[0]) + '" style="' + IN + ';font-weight:700">'
+        + '<button type="button" data-mic="' + i + '" ' + (dis && !on ? 'disabled ' : '') + 'style="width:34px;height:34px;border-radius:50%;border:0;background:' + (on ? '#ef4444' : has ? '#34d399' : '#374151') + ';color:#fff;font-size:15px;touch-action:none;-webkit-user-select:none;user-select:none;opacity:' + (dis && !on ? .4 : 1) + '">' + (on ? '⏹' : has ? '✓' : '🎙') + '</button>'
+        + '<input data-la="' + i + '" dir="rtl" placeholder="عربي" value="' + esc(l[1]) + '" style="' + IN + '">'
+        + (i === 'n' ? '<span style="width:18px"></span>' : '<a href="#" data-del="' + i + '" style="color:#f87171;text-decoration:none;padding:4px;width:10px">✕</a>') + '</div>'
+        + (String(ch) === String(i) ? '<div style="display:flex;gap:6px;margin:-2px 0 8px"><button type="button" data-cm="word" style="flex:1;padding:8px;border:0;border-radius:10px;background:#0f766e;color:#fff;font:800 12px inherit">📚 Word table</button><button type="button" data-cm="voice" style="flex:1;padding:8px;border:0;border-radius:10px;background:#7c3aed;color:#fff;font:800 12px inherit">📩 Voice note</button></div>' : '');
+    }
+    function startRec(i, mode) {
+      if (VR.rec) { vStop(); return; }
+      sync(); var en = i === 'n' ? nw[0] : lines[+i][0]; if (!en) return;
+      rec = { i: i, mode: mode }; ch = null; paint();
+      vStart({}, async function (blob) {
+        var r = rec; rec = null; sync();
+        if (r.i === 'n') { nb = { blob: blob, mode: r.mode }; msg = 'التسجيل جاهز (' + (r.mode === 'word' ? 'Word table' : 'Voice note') + ') — اضغط حفظ.'; paint(); return; }
+        msg = 'جاري الحفظ…'; paint();
+        try { msg = await saveAudio(lines[+r.i][0], blob, r.mode, dte); VE.refresh(); } catch (e) { msg = '❌ ' + e.message; }
+        paint();
+      }).then(function (ok) { if (!ok) { rec = null; paint(); } });
+    }
     function paint() {
-      sync(); var keep = { en: (ov.querySelector('[data-en]') || {}).value || '', ar: (ov.querySelector('[data-ar]') || {}).value || '' };
-      ov.innerHTML = '<div style="position:relative;background:#1b1f2b;color:#ece8df;border-radius:20px;padding:16px;max-width:440px;width:100%;max-height:calc(100vh - var(--thVEh,0px) - 30px);overflow:auto;box-sizing:border-box">'
+      sync();
+      ov.innerHTML = '<div style="position:relative;background:#1b1f2b;color:#ece8df;border-radius:20px;padding:16px;max-width:460px;width:100%;max-height:calc(100vh - var(--thVEh,0px) - 30px);overflow:auto;box-sizing:border-box">'
         + '<button type="button" data-x style="position:absolute;top:8px;left:10px;border:0;background:rgba(148,163,184,.2);color:inherit;width:30px;height:30px;border-radius:50%;font-size:18px">×</button>'
-        + '<b style="display:block;text-align:center;margin-bottom:10px">' + (cur ? '✎ تعديل خانة النهارده' : '➕ خانة النهارده') + ' · ' + today + '</b>'
-        + lines.map(function (l, i) { return '<div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;direction:ltr;margin:0 0 6px;align-items:center"><input data-le="' + i + '" dir="ltr" value="' + esc(l[0]) + '" style="min-width:0;background:#0b1220;color:#fff;border:1px solid #374151;border-radius:8px;padding:6px;font:700 13px inherit"><input data-la="' + i + '" dir="rtl" value="' + esc(l[1]) + '" style="min-width:0;background:#0b1220;color:#fff;border:1px solid #374151;border-radius:8px;padding:6px;font:500 13px inherit"><a href="#" data-del="' + i + '" style="color:#f87171;text-decoration:none;padding:4px">✕</a></div>'; }).join('')
-        + '<div style="display:flex;gap:8px;margin:10px 0;direction:ltr"><textarea data-en dir="ltr" placeholder="English" style="flex:1;min-width:0;min-height:76px;background:#0b1220;color:#fff;border:1px solid #374151;border-radius:12px;padding:8px;font:inherit"></textarea><textarea data-ar dir="rtl" placeholder="عربي (اختياري)" style="flex:1;min-width:0;min-height:76px;background:#0b1220;color:#fff;border:1px solid #374151;border-radius:12px;padding:8px;font:inherit"></textarea></div>'
-        + '<div data-ws style="text-align:center;font-size:12px;margin:6px 0"></div><div data-micw style="text-align:center;display:none">' + micHtml('w', item) + '</div>'
-        + '<div style="display:flex;gap:8px;margin-top:12px"><button type="button" data-ok style="flex:1;padding:10px;border:0;border-radius:12px;background:#34d399;color:#06281b;font:800 14px inherit">حفظ</button></div><div data-st style="text-align:center;margin-top:6px;font-size:12px"></div></div>';
-      ov.querySelector('[data-en]').value = keep.en;
-      var upd = function () { var w = ov.querySelector('[data-ws]'), m = ov.querySelector('[data-micw]'); if (!w) return; w.innerHTML = exw ? '✅ الكلمة موجودة أصلاً <a href="#" data-pw style="color:#34d399">▶ اسمعها</a> — مفيش داعي تسجّل' : exw === false ? '⚠ الكلمة مش موجودة — سجّلها' : ''; m.style.display = (exw === false || item.blob) ? '' : 'none'; var a = w.querySelector('[data-pw]'); if (a) a.onclick = function (e) { e.preventDefault(); try { new Audio(exw).play(); } catch (x) { } }; };
-      var enI = ov.querySelector('[data-en]'); enI.addEventListener('input', function () { clearTimeout(enI._t); enI._t = setTimeout(async function () { var k = (enI.value || '').toLowerCase().replace(/[.,\/#!$%^&*;:{}=\-_`~()?'"\u201C\u201D\u2018\u2019]/g, '').replace(/\s+/g, ' ').trim(); if (!k) { exw = null; upd(); return; } try { var j = await api('words_table?word_key=eq.' + encodeURIComponent(k) + '&select=audio_url&limit=1'); exw = j && j[0] ? j[0].audio_url : false; } catch (e) { exw = null; } upd(); }, 500); });
-      if (enI.value) enI.dispatchEvent(new Event('input')); upd();
-      ov.querySelector('[data-ar]').value = keep.ar;
-      micWire(ov, function () { return item; }, paint);
-      ov.querySelector('[data-x]').onclick = function () { ov.remove(); };
-      ov.querySelectorAll('[data-del]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); lines.splice(+a.dataset.del, 1); paint(); }; });
+        + '<b style="display:block;text-align:center;margin-bottom:12px">' + (cur ? '✎ تعديل الخانة' : '➕ خانة النهارده') + ' · ' + dte + '</b>'
+        + lines.map(function (l, i) { return row(i, l); }).join('')
+        + '<div style="border-top:1px dashed #374151;margin:10px 0 10px;padding-top:10px">' + row('n', nw) + '</div>'
+        + '<div style="font-size:11px;opacity:.65;text-align:center;margin-bottom:8px">🎙 ضغطة = Word table · ضغطة مطوّلة = اختيار Voice note</div>'
+        + '<button type="button" data-ok style="width:100%;padding:11px;border:0;border-radius:12px;background:#34d399;color:#06281b;font:800 14px inherit">حفظ</button><div data-st style="text-align:center;margin-top:6px;font-size:12px">' + esc(msg) + '</div></div>';
+      ov.querySelector('[data-x]').onclick = function () { if (VR.rec) vStop(); ov.remove(); VE.refresh(); };
+      ov.querySelectorAll('[data-del]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); sync(); lines.splice(+a.dataset.del, 1); paint(); }; });
+      ov.querySelectorAll('[data-cm]').forEach(function (b) { b.onclick = function () { var i = ch; startRec(i, b.dataset.cm); }; });
+      ov.querySelectorAll('[data-mic]').forEach(function (b) {
+        var i = b.dataset.mic, t = null, fired = false;
+        b.oncontextmenu = function (e) { e.preventDefault(); };
+        b.onpointerdown = function (e) { e.preventDefault(); fired = false; if (VR.rec) return; t = setTimeout(function () { fired = true; sync(); ch = i; paint(); }, 500); };
+        b.onpointerup = function () { clearTimeout(t); if (!fired) startRec(i, 'word'); };
+        b.onpointercancel = b.onpointerleave = function () { clearTimeout(t); };
+      });
       ov.querySelector('[data-ok]').onclick = async function () {
-        sync(); var en = ov.querySelector('[data-en]').value.trim(), ar = ov.querySelector('[data-ar]').value.trim(), st = ov.querySelector('[data-st]');
-        if (!en && !ar && !cur) { st.textContent = 'اكتب كلمة أو جملة الأول.'; return; }
+        sync(); var st = ov.querySelector('[data-st]');
+        if (!nw[0] && !nw[1] && !cur) { st.textContent = 'اكتب كلمة أو جملة الأول.'; return; }
         st.textContent = 'جاري الحفظ…';
         try {
-          if (en && item.blob) {
-            var au = await uploadAudio(item.blob, 'voice');
-            await api('voice_notes', 'POST', { trainee_id: ID, scope: dte + '|qol', word: en, occ: 0, start_idx: -1, audio_url: au, status: 'active', trainee_name: S.getItem('thVWname') || null });
-          }
-          if (en || ar) lines.push([en, ar]);
+          if (nw[0] && nb) await saveAudio(nw[0], nb.blob, nb.mode, dte);
+          if (nw[0] || nw[1]) lines.push([nw[0], nw[1]]);
+          lines = lines.filter(function (l) { return l[0] || l[1]; });
           var text = lines.map(function (l) { return l[0] + ' | ' + l[1]; }).join('\n'), now = new Date().toISOString();
           if (cur) await api('trainee_notes?id=eq.' + cur.id, 'PATCH', { text: text, updated_at: now, deleted_at: lines.length ? null : now });
           else if (lines.length) await api('trainee_notes', 'POST', [{ trainee_id: ID, list_key: 'qol', entry_date: today, author: 'trainer', text: text }]);
-          logAdd('كلمات جديدة في قاموسك', 'ydict'); item.blob = null; ov.remove(); VE.refresh();
+          logAdd('كلمات جديدة في قاموسك', 'ydict'); ov.remove(); VE.refresh();
           setTimeout(function () { askText(''); }, 400);
         } catch (e) { st.textContent = '❌ ' + e.message; }
       };
