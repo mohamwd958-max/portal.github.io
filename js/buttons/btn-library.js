@@ -18,7 +18,7 @@
 /* ---- numbered passages (kept in the library) ---- */
   const PASS_KEY = 'thDictPass';
 const passList = () => { try { return JSON.parse(localStorage.getItem(PASS_KEY) || '[]') || []; } catch (e) { return []; } };
-const passNext = () => Math.max(passList().reduce((m, p) => Math.max(m, p.n || 0), 0), (DB.items || []).reduce((m, x) => Math.max(m, x.n || 0), 0)) + 1;
+const passNext = () => { const u = new Set(); passList().forEach(p => p.n && u.add(p.n)); (DB.items || []).forEach(x => x.n && u.add(x.n)); let k = 1; while (u.has(k)) k++; return k; };   /* the first free number: no gaps (3 real passages = 3, not 6) */
 function passSave(t, photo) {
     if (!t || !t.tokens) return;
     const a = passList().filter(p => p.n !== t.n);

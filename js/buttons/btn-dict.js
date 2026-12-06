@@ -74,7 +74,10 @@ async function startTask(more) {
   }
 async function renderDict(b) {
     const T = DT[thx.L]; let t = dictLoad();
-    if (!t || t.done) { b.innerHTML = '<div class="pcard dpc"><div class="dmsg">' + T.loading + '</div></div>'; await startTask(false); t = dictLoad(); if (thx.cur !== 'dict' || !b.isConnected) return; }
+    if (!t || t.done) {   /* nothing is created automatically: the student (or the trainer) adds a passage on purpose */
+      const ar = thx.L === 'ar'; b.innerHTML = '<div class="pcard dpc"><div class="dmsg">' + (ar ? 'مفيش قطعة جديدة دلوقتي.' : 'No new passage right now.') + '</div><div class="dact"><button type="button" class="btn dnew">' + (ar ? '＋ أضف قطعة' : '＋ Add a passage') + '</button></div></div>';
+      b.querySelector('.dnew').onclick = async () => { b.innerHTML = '<div class="pcard dpc"><div class="dmsg">' + T.loading + '</div></div>'; await startTask(false); renderDict(b); };
+      return; }
     else if ((t.tokens || []).some(x => !x.url)) { await startTask(false); t = dictLoad(); if (thx.cur !== 'dict' || !b.isConnected) return; }   /* an old text with words that have no recording is replaced */
     else prep(t.tokens);
     drawDict(b, t);
