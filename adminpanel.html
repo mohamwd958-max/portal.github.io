@@ -670,7 +670,7 @@ function annClick(e){
 }
 /* ===== Monthly obligations = bills, payment claims, receipts, confirmation ===== */
 const MO={rows:null,err:'',busy:false,msg:''};
-const MOS={open:'مستنية الدفع',receipt_sent:'وصل إيصال — محتاج تأكيد',paid:'مدفوعة'};
+const MOS={open:'مستنية الدفع',receipt_sent:'وصل إيصال — محتاج تأكيد',paid:'مدفوعة',deferred:'اتأجلت للشهر القادم'};
 async function moLoad(){MO.err='';try{MO.rows=await getJ('bills?select=*,basic_info(trainee)&order=period.desc,issued_on.desc')}catch(e){MO.err=e.message}moPaint()}
 function moStats(rows){
   const p=rows.filter(r=>r.status==='paid'),ot=p.filter(r=>String(r.paid_at||'').slice(0,10)<=r.due_on).length,sh=p.filter(r=>Number(r.paid_amount)<Number(r.amount)).length;
@@ -684,7 +684,19 @@ function moPaint(){
     return '<div class="tkg">'+esc(p)+' · '+esc(moStats(rs))+'</div>'+rs.map(r=>{const nm=(r.basic_info&&r.basic_info.trainee)||'?',late=r.status!=='paid'&&cairoDate()>r.due_on;
       return '<div class="ttrow"><div dir="auto" style="width:100%"><b>'+esc(nm)+' · '+esc(String(Number(r.amount)))+' ج</b><small>'+esc([MOS[r.status]+(late?' (متأخرة)':''),'آخر ميعاد '+r.due_on,r.claim==='paid'?'قال: دفعت':r.claim==='pay'?'قال: عايز أدفع':'',r.status==='paid'?'اتدفع '+Number(r.paid_amount)+' يوم '+String(r.paid_at).slice(0,10):''].filter(Boolean).join(' · '))+'</small>'
         +'<div class="row" style="margin-top:8px">'+(r.receipt_path?'<button type="button" class="tksm" data-morec="'+esc(r.receipt_path)+'">عرض الإيصال</button>':'')
-        +(r.status!=='paid'?'<input type="number" class="in" style="width:110px" id="mo_a'+r.id+'" value="'+Number(r.amount)+'" min="0"><button type="button" class="tksm" data-moconf="'+r.id+'">تأكيد الدفع</button>':'')+'</div></div></div>'}).join('')}).join(''):'<p class="hint">مفيش فواتير لسه.</p>')+'</div>'}
+        +(r.status==='open'||r.status==='receipt_sent'?'<input type="number" class="in" style="width:110px" id="mo_a'+r.id+'" value="'+Number(r.amount)+'" min="0"><button type="button" class="tksm" data-moconf="'+r.id+'">تأكيد الدفع</button><button type="button" class="tksm" data-moedit="'+r.id+'">✏ تعديل المبلغ</button><button type="button" class="tksm" data-modef="'+r.id+'">⏭ تأجيل للشهر القادم</button><button type="button" class="tksm" data-modisc="'+r.id+'">➕ إضافة خصم</button>':'')+'</div></div></div>'}).join('')}).join(''):'<p class="hint">مفيش فواتير لسه.</p>')+'</div>'}
+async function moEdit(id){
+  if(MO.busy)return;const r=MO.rows.find(x=>x.id===id),a=$('mo_a'+id);if(!r||!a)return;const amt=Number(a.value);
+  if(!(amt>=0)||!confirm('تغيّر مبلغ فاتورة '+((r.basic_info&&r.basic_info.trainee)||'')+' لـ '+amt+' جنيه؟'))return;
+  MO.busy=true;try{const row=(await write('bills?id=eq.'+id,'PATCH',{amount:amt}))[0];Object.assign(r,row);MO.msg='اتعدّل المبلغ ✓'}catch(e){MO.msg='❌ '+e.message}MO.busy=false;moPaint()}
+async function moDefer(id){
+  if(MO.busy)return;const r=MO.rows.find(x=>x.id===id);if(!r||!confirm('تأجيل فاتورة '+((r.basic_info&&r.basic_info.trainee)||'')+' ('+Number(r.amount)+' ج) للشهر القادم؟ هتتضاف على فاتورة الشهر الجديد.'))return;
+  MO.busy=true;try{const j=await rpcA('admin_bill_defer',{p_bill:id});MO.msg=j&&j.ok?'اتأجلت لشهر '+j.to+' ✓':'❌ '+((j&&j.reason)||'فشل');await moLoad()}catch(e){MO.msg='❌ '+e.message}MO.busy=false;moPaint()}
+async function moDisc(id){
+  if(MO.busy)return;const r=MO.rows.find(x=>x.id===id);if(!r)return;
+  const amt=Number(prompt('قيمة الخصم بالجنيه لـ '+((r.basic_info&&r.basic_info.trainee)||'')+':'));if(!(amt>0))return;
+  const mo=Number(prompt('الخصم ده لكام شهر (بدايةً من شهر '+r.period+')؟ ١ = الشهر ده بس','1'));if(!(mo>=1))return;
+  MO.busy=true;try{const j=await rpcA('admin_bill_discount',{p_trainee:r.trainee_id,p_amount:amt,p_months:Math.round(mo),p_from:r.period});MO.msg=j&&j.ok?'اتحفظ الخصم: '+amt+' ج = '+j.percent+'% لمدة '+Math.round(mo)+' شهر ✓ والفواتير المفتوحة اتحدّثت':'❌ '+((j&&j.reason)||'فشل');await moLoad()}catch(e){MO.msg='❌ '+e.message}MO.busy=false;moPaint()}
 async function moConfirm(id){
   if(MO.busy)return;const r=MO.rows.find(x=>x.id===id),a=$('mo_a'+id);if(!r||!a)return;const amt=Number(a.value);
   if(!(amt>=0)||!confirm('تأكد إنك استلمت '+amt+' جنيه من '+((r.basic_info&&r.basic_info.trainee)||'')+'؟'))return;
@@ -702,6 +714,9 @@ async function moReceipt(path){
 function moClick(e){
   let b;if(b=e.target.closest('[data-moconf]'))moConfirm(+b.dataset.moconf);
   else if(b=e.target.closest('[data-morec]'))moReceipt(b.dataset.morec);
+  else if(b=e.target.closest('[data-moedit]'))moEdit(+b.dataset.moedit);
+  else if(b=e.target.closest('[data-modef]'))moDefer(+b.dataset.modef);
+  else if(b=e.target.closest('[data-modisc]'))moDisc(+b.dataset.modisc);
   else if(e.target.closest('[data-moretry]'))moLoad()}
 function cairoDate(){return new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'})}
 /* ===== Daily supply (daily_supply + daily_supply_parts + supply_items) ===== */
