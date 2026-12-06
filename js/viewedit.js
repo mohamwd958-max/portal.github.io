@@ -675,6 +675,42 @@
   }
   setTimeout(dandanaAsk, 4000);
 
+  /* ---------- 🔤 Words & Sounds: type words, see if each is in the words table, hear it, record the missing ones, then send to the student ---------- */
+  var WKEY = function (w) { return String(w || '').toLowerCase().replace(/[.,\/#!$%^&*;:{}=\-_`~()?'"“”‘’]/g, '').replace(/\s+/g, ' ').trim(); };
+  VE.wordsAdd = function () {
+    var rows = [{ w: '', ex: null, blob: null }, { w: '', ex: null, blob: null }, { w: '', ex: null, blob: null }], d = modal(''), aud = null;
+    d.firstChild.style.maxWidth = '480px';
+    async function chk(r) { var k = WKEY(r.w); if (!k) { r.ex = null; return; } try { var j = await api('words_table?word_key=eq.' + encodeURIComponent(k) + '&select=audio_url&limit=1'); r.ex = j && j[0] ? j[0].audio_url : false; } catch (e) { r.ex = null; } }
+    function paint(msg) {
+      d.firstChild.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b>🔤 كلمات وأصوات · ' + esc(S.getItem('thVWname') || '') + '</b><button data-x style="border:0;background:#e5e7eb;border-radius:50%;width:30px;height:30px">✕</button></div><p style="font-size:12px;margin:6px 0">اكتب الكلمة أو العبارة. هقول لك لو موجودة في الـ Word table وتسمعها، ولو مش موجودة سجّلها.</p>'
+        + rows.map(function (r, i) { return '<div style="border:1px solid #e5e7eb;border-radius:12px;padding:8px;margin:8px 0"><input data-w="' + i + '" dir="ltr" value="' + esc(r.w) + '" placeholder="word / phrase" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #f59e0b;border-radius:8px;font:inherit">'
+          + '<div style="margin-top:6px;font-size:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + (r.ex ? '✅ موجودة <a href="#" data-pl="' + i + '">▶ اسمعها</a>' : r.ex === false ? '⚠ مش موجودة' : '') + (r.w.trim() ? ' <button data-rec="' + i + '" style="border:1px solid #7c3aed;background:#f5f3ff;border-radius:999px;padding:4px 12px;font:700 12px inherit">' + (r.blob ? '🎙 سجّل تاني' : r.ex ? '🎙 استبدل الصوت' : '🎙 سجّل') + '</button>' : '') + (r.blob ? ' <audio controls src="' + URL.createObjectURL(r.blob) + '" style="height:28px;max-width:150px"></audio>' : '') + '</div></div>'; }).join('')
+        + '<button data-add style="border:0;background:none;color:#f59e0b;font:800 13px inherit">＋ كلمة كمان</button>'
+        + '<button data-send style="width:100%;margin-top:8px;padding:11px;border:0;border-radius:12px;background:#f59e0b;font:800 14px inherit">✓ وافق وابعت للطالب</button><p data-m style="font-size:12px;margin:6px 0 0">' + (msg || '') + '</p>';
+      var q = function (s) { return d.firstChild.querySelectorAll(s); };
+      d.firstChild.querySelector('[data-x]').onclick = function () { d.remove(); };
+      q('[data-w]').forEach(function (inp) { var i = +inp.dataset.w; inp.oninput = function () { rows[i].w = inp.value; rows[i].ex = null; clearTimeout(inp._t); inp._t = setTimeout(async function () { var f = document.activeElement === inp || d.firstChild.contains(inp); await chk(rows[i]); var pos = inp.selectionStart; paint(); var n = d.firstChild.querySelector('[data-w="' + i + '"]'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) { } } }, 600); }; });
+      q('[data-pl]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); try { if (aud) aud.pause(); aud = new Audio(rows[+a.dataset.pl].ex); aud.play(); } catch (x) { } }; });
+      q('[data-rec]').forEach(function (b) { b.onclick = async function () { var r = rows[+b.dataset.rec]; if (VR.rec) { vStop(); return; } b.textContent = '⏹ وقّف'; b.style.background = '#fee2e2'; var ok = await vStart({}, function (bl) { r.blob = bl; paint(); }); if (!ok) paint(); }; });
+      d.firstChild.querySelector('[data-add]').onclick = function () { rows.push({ w: '', ex: null, blob: null }); paint(); };
+      d.firstChild.querySelector('[data-send]').onclick = async function () {
+        var m = d.firstChild.querySelector('[data-m]'), use = rows.filter(function (r) { return r.w.trim(); });
+        if (!use.length) { m.textContent = 'اكتب كلمة الأول.'; return; }
+        var miss = use.filter(function (r) { return !r.ex && !r.blob; }); if (miss.length) { m.textContent = 'سجّل صوت: ' + miss.map(function (r) { return r.w; }).join('، '); return; }
+        m.textContent = 'جاري الإرسال…';
+        try {
+          for (var i = 0; i < use.length; i++) { var r = use[i]; if (r.blob) { var url = await uploadAudio(r.blob, 'words'); await api('words_table', 'POST', { word: r.w.trim(), audio_url: url, word_key: WKEY(r.w) }); } }
+          var today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }), html = use.map(function (r) { return '<div>' + esc(r.w.trim()) + '</div>'; }).join('');
+          var ex = await api('trainee_notes?trainee_id=eq.' + encodeURIComponent(ID) + '&list_key=eq.qol&author=eq.trainer&entry_date=eq.' + today + '&deleted_at=is.null&select=id,text&limit=1');
+          if (ex && ex[0]) await api('trainee_notes?id=eq.' + ex[0].id, 'PATCH', { text: (ex[0].text || '') + html, updated_at: new Date().toISOString() });
+          else await api('trainee_notes', 'POST', { trainee_id: ID, list_key: 'qol', entry_date: today, text: html, author: 'trainer' });
+          logAdd(use.length + ' كلمات جديدة في قاموسك', 'ydict', use.length); VE.refresh(); d.remove(); setTimeout(function () { askText(''); }, 300);
+        } catch (e) { m.textContent = '❌ ' + e.message; }
+      };
+    }
+    paint();
+  };
+
   /* ---------- 🎙 pick words in a text: voice message (a trigger) or the word's own pronunciation (words table) ---------- */
   VE.pickWords = function (key, n) {
     var it = (window.__thLists && window.__thLists[key] || [])[n]; if (!it) return;
