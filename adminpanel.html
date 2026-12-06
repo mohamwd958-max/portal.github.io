@@ -1277,13 +1277,14 @@ const pfInp=(r,f)=>{const [k,l,t]=f,v=r[k],e=v==null?'':v;
   if(t==='bool')return '<label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" data-pf="'+k+'"'+(v?' checked':'')+'> '+esc(l)+'</label>';
   if(t==='area')return lab+'<textarea class="in" dir="auto" data-pf="'+k+'" style="min-height:64px">'+esc(e)+'</textarea>';
   return lab+'<input class="in" dir="auto" data-pf="'+k+'" type="'+(t==='num'?'number':t==='date'?'date':'text')+'"'+(t==='num'?' step="any"':'')+' value="'+esc(e)+'">'};
-function pfInit(){PF.i=cur;PF.msg='';PF.dn=null;{const sp=ST[cur]&&ST[cur][2].spec||{};PF.fl=JSON.parse(JSON.stringify(sp.flow||[]));PF.flStart=sp.flow_start||null}pfPaint();pfDnLoad()}
+function pfInit(){PF.i=cur;PF.msg='';PF.tab='pay';PF.hist=['pay'];PF.dn=null;{const sp=ST[cur]&&ST[cur][2].spec||{};PF.fl=JSON.parse(JSON.stringify(sp.flow||[]));PF.flStart=sp.flow_start||null}pfPaint();pfDnLoad()}
 function pfPaint(){
   const e=$('pf_ui');if(!e||(page!=='prof'&&!(page==='dash'&&DB.view==='profile'))||PF.i==null||!ST[PF.i])return;const s=ST[PF.i],r=s[2];
   const disc=Array.isArray(r.discounts)&&r.discounts.length?r.discounts.map(d=>esc(d.month)+': −'+esc(d.amount)+' ('+esc(d.type)+')').join(' · '):'—';
-  e.innerHTML='<div class="wrap"><div class="card" style="text-align:center"><b dir="auto" style="font-size:17px">'+esc(s[0])+'</b><div class="hint">'+esc(GROUPS[s[1]]?GROUPS[s[1]][1]:'')+'</div><button class="btn ghost" data-pfview="1" style="margin-top:8px">👁 View · شوفه زي ما هو شايف</button></div>'
-   +PFG.map(g=>'<div class="card"><h4>'+g[0]+'</h4>'+g[1].map(f=>pfInp(r,f)).join('')+(g[0].startsWith('الدفع')?'<small class="hint">الخصومات: '+disc+'</small>':'')+'</div>').join('')
-   +pfSpec(r)+pfDn()
+  const tabbed=page==='dash',TB=[['pay','الدفع'],['sch','المواعيد'],['con','التواصل'],['ass','التقييم'],['spec','Specs & دندنة']],pn=(k,h)=>tabbed?'<div data-pft="'+k+'"'+(PF.tab===k?'':' hidden')+'>'+h+'</div>':h;
+  e.innerHTML='<div class="wrap">'+(tabbed?'<div class="seg" id="pf_tabs" style="flex-wrap:wrap">'+TB.map(t=>'<button type="button" data-pftab="'+t[0]+'"'+(PF.tab===t[0]?' class="on"':'')+'>'+t[1]+'</button>').join('')+'</div>':'<div class="card" style="text-align:center"><b dir="auto" style="font-size:17px">'+esc(s[0])+'</b><div class="hint">'+esc(GROUPS[s[1]]?GROUPS[s[1]][1]:'')+'</div><button class="btn ghost" data-pfview="1" style="margin-top:8px">👁 View · شوفه زي ما هو شايف</button></div>')
+   +PFG.map((g,gi)=>pn(['pay','sch','con','ass'][gi],'<div class="card"><h4>'+g[0]+'</h4>'+g[1].map(f=>pfInp(r,f)).join('')+(g[0].startsWith('الدفع')?'<small class="hint">الخصومات: '+disc+'</small>':'')+'</div>')).join('')
+   +pn('spec',pfSpec(r)+pfDn())
    +'<p class="hint" id="pf_msg" role="status">'+esc(PF.msg)+'</p><div class="row"><button class="btn ac" data-pfsave="1">Save</button></div></div>';
 }
 
@@ -1337,7 +1338,9 @@ async function pfDnClick(e){
       const it=await getJ('dandana_items?trainee_id=eq.'+id+'&select=*&order=sent_on.desc,id.desc&limit=60');D.items=Array.isArray(it)?it:D.items;
       PF.busy=0;pfPaint();say(r?'اتبعت '+r+' جملة + notification ✓':'مفيش جمل متاحة بالـSpecifications دي (اتبعت كلها أو المخزن فاضي)')}catch(x){PF.busy=0;say('❌ '+x.message)}return true}
   return false}
+function pfTab(k,push){PF.tab=k;if(push&&PF.hist[PF.hist.length-1]!==k)PF.hist.push(k);document.querySelectorAll('#pf_ui [data-pft]').forEach(d=>{d.hidden=d.dataset.pft!==k});document.querySelectorAll('#pf_tabs [data-pftab]').forEach(b=>b.classList.toggle('on',b.dataset.pftab===k))}
 async function pfClick(e){
+  {const tb=e.target.closest('[data-pftab]');if(tb){pfTab(tb.dataset.pftab,true);return}}
   if(await pfDnClick(e))return;
   {const F=PF.fl||(PF.fl=[]);let h=0;
    if(e.target.closest('[data-fladd]')){flSync();F.push({domains:['general'],levels:[],len:[F.length?'':'short'].filter(Boolean),style:'mix',days:30});h=1}
@@ -2050,10 +2053,10 @@ async function accSet(i,kind,v){
   DB.busy=false}
 function dashProfile(i){
   const s=ST[i],r=s[2],ks=Object.keys(r).filter(k=>!['id','trainee','level','level_note','skills','rank','rank_title','path'].includes(k));
-  return '<div id="pf_ui"></div><div class="wrap"><div class="card" id="acc_head" style="text-align:center'+(accKey(i)!=='active'?';opacity:.6':'')+'"><span class="av" style="margin:0 auto 8px;width:56px;height:56px;font-size:22px">'+esc(s[0].trim().charAt(0).toUpperCase())+'</span><b dir="auto" style="font-size:17px">'+esc(s[0])+'</b><div class="hint" id="acc_hint">'+esc(GROUPS[s[1]]?GROUPS[s[1]][1]:'')+'</div></div>'
+  return '<div class="wrap"><div class="card" id="acc_head" style="text-align:center'+(accKey(i)!=='active'?';opacity:.6':'')+'"><span class="av" style="margin:0 auto 8px;width:56px;height:56px;font-size:22px">'+esc(s[0].trim().charAt(0).toUpperCase())+'</span><b dir="auto" style="font-size:17px">'+esc(s[0])+'</b><div class="hint" id="acc_hint">'+esc(GROUPS[s[1]]?GROUPS[s[1]][1]:'')+'</div><button class="btn ghost" data-pfview="1" style="margin-top:8px">👁 View · شوفه زي ما هو شايف</button></div>'
     +accCard(i)
-    +'<div class="card"><h4>المنهج · Curriculum</h4><p class="hint" id="path_lbl" dir="auto">'+esc(pathLbl(r))+'</p><button type="button" class="btn ac" data-lspath="'+i+'">المنهج</button></div>'+lsCard(i)
-    +'<div id="st_one">'+stOne(r.id)+'</div></div>';
+    +'<div class="card"><h4>المنهج · Curriculum</h4><p class="hint" id="path_lbl" dir="auto">'+esc(pathLbl(r))+'</p><button type="button" class="btn ac" data-lspath="'+i+'">المنهج</button></div>'+lsCard(i)+'</div>'
+    +'<div id="pf_ui"></div><div class="wrap"><div id="st_one">'+stOne(r.id)+'</div></div>';
 }
 function dashPaint(){
   if(page!=='dash')return;
@@ -2108,13 +2111,14 @@ $('pov').onclick=e=>{
 };
 $('pop').oninput=e=>{if(e.target.id!=='q')return;const v=e.target.value.trim();$('pop').querySelectorAll('.st').forEach(b=>b.style.display=b.textContent.includes(v)?'':'none')};
 $('back').onclick=()=>{
-  if(page==='dash'&&DB.view==='profile'){DB.view='list';DB.msg='';dashPaint();return}
+  if(page==='dash'&&DB.view==='profile'){if(PF.hist&&PF.hist.length>1){PF.hist.pop();pfTab(PF.hist[PF.hist.length-1],false);return}DB.view='list';DB.msg='';dashPaint();return}
   if(page==='sup'&&window.ThabitSupportAdmin&&ThabitSupportAdmin.back())return;
   if(page==='ann'&&AN.step!=='home'){annSync();annGo(AN.step==='editor'?'pick':'home');return}
   navBack();
 };
 $('lbody').onclick=e=>{
   if(page==='dash'){
+    if(DB.view==='profile'&&e.target.closest('[data-pfview]')&&!e.target.closest('#pf_ui')){dashOpen(DB.prof);return}
     if(DB.view==='profile'&&lsClick(e))return;
     if(dwClick(e))return;
     const dt=e.target.closest('[data-dat]');if(dt){dbSetType(+dt.dataset.i,dt.dataset.dat);return}
