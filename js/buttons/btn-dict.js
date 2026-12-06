@@ -80,12 +80,31 @@ async function addHist(b) {
     const old = b.querySelector('.dhist'); if (old) old.remove(); b._hist = null;
     if (!h.length) return;
     const ar = thx.L === 'ar', box = document.createElement('div'); box.className = 'dhist'; box.style.cssText = 'margin:16px 0 8px;width:100%';
+    const V = window.__VE, lab = 'font:700 11px Cairo,Inter,sans-serif;opacity:.6;margin:8px 0 2px', miss = t => '<p style="margin:0;font-size:12px;opacity:.55;font-style:italic">' + t + '</p>';
     box.innerHTML = '<div style="font-weight:800;margin:0 0 8px;text-align:center">' + (ar ? 'القطع السابقة' : 'Previous passages') + '</div>' + h.map(o =>
-      '<div class="pcard" style="margin:8px 0;padding:12px;text-align:start"><b>' + (o.manual ? thx.MOD.dict.sessName(o.n) : (ar ? 'القطعة' : 'Passage') + ' #' + o.n) + '</b>'
-      + (o.score != null ? '<span style="float:' + (ar ? 'left' : 'right') + ';font-weight:800">' + o.score + '/10</span>' : '<span style="float:' + (ar ? 'left' : 'right') + ';opacity:.6;font-size:12px">' + (ar ? 'مستني التقييم' : 'awaiting review') + '</span>')
-      + (o.text ? '<p dir="ltr" style="margin:6px 0">' + thx.esc(o.text) + '</p>' : '') + (o.answer ? '<p dir="auto" style="margin:6px 0;opacity:.8">' + thx.esc(o.answer) + '</p>' : '')
-      + (o.focus ? '<p dir="auto" style="margin:6px 0;font-size:12px">' + thx.esc(o.focus) + '</p>' : '')
-      + (o.photos.length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + o.photos.map(u => '<img alt="" loading="lazy" src="' + thx.esc(u) + '" style="width:72px;height:72px;object-fit:cover;border-radius:8px">').join('') + '</div>' : '') + '</div>').join('');
+      '<div class="pcard" style="margin:12px 0;padding:12px;text-align:start;display:block"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1">' + (o.manual ? thx.MOD.dict.sessName(o.n) : (ar ? 'القطعة' : 'Passage') + ' #' + o.n) + '</b>'
+      + (V && o.ids && o.ids.length ? '<button type="button" data-vh="num" data-n="' + o.n + '" style="border:1px dashed #f59e0b;background:rgba(245,158,11,.15);color:#f59e0b;border-radius:8px;padding:2px 9px;font-size:12px">#</button><button type="button" data-vh="del" data-n="' + o.n + '" aria-label="delete" style="border:1px dashed #f87171;background:rgba(248,113,113,.15);color:#f87171;border-radius:50%;width:24px;height:24px;padding:0;font-size:11px">✕</button>' : '') + '</div>'
+      + '<div style="' + lab + '">' + (ar ? 'اللي كتبه' : 'What he wrote') + '</div>' + (o.text ? '<p dir="ltr" style="margin:0">' + thx.esc(o.text) + '</p>' : miss(ar ? 'ما كتبش حاجة' : 'Nothing written'))
+      + '<div style="' + lab + '">' + (ar ? 'الكلمات المطلوبة' : 'Required words') + '</div>' + (o.answer ? '<p dir="auto" style="margin:0;opacity:.85">' + thx.esc(o.answer) + '</p>' : miss(ar ? 'الكلمات المطلوبة مش محفوظة' : 'Required words not saved'))
+      + (o.photos.length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + o.photos.map(u => '<img alt="" loading="lazy" src="' + thx.esc(u) + '" style="width:72px;height:72px;object-fit:cover;border-radius:8px">').join('') + '</div>' : '')
+      + '<div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(148,163,184,.25);display:flex;justify-content:space-between;gap:8px;align-items:center"><span style="font-size:12px;opacity:.7">' + (ar ? 'التقييم' : 'Review') + '</span>'
+      + (o.score != null ? '<b>' + o.score + '/10</b>' : '<span style="opacity:.6;font-size:12px">' + (ar ? 'مستني التقييم' : 'awaiting review') + '</span>') + '</div>'
+      + (o.focus ? '<p dir="auto" style="margin:6px 0 0;font-size:12px">' + thx.esc(o.focus) + '</p>' : '') + '</div>').join('');
+    if (V) box.onclick = async e => {
+      const x = e.target.closest && e.target.closest('[data-vh]'); if (!x) return; e.stopPropagation();
+      const n = +x.dataset.n, o = h.find(q => q.n === n); if (!o) return; const tid = thx.MOD.library.tid;
+      const done = async () => { try { await thx.MOD.library.reload(); } catch (er) { } addHist(b); };
+      try {
+        if (x.dataset.vh === 'del') { if (!(await V.yesno('تمسح القطعة رقم ' + n + ' خالص؟'))) return; for (const id of o.ids) await V.api('media_library?id=eq.' + id, 'PATCH', { hidden_at: new Date().toISOString() }); await done(); }
+        else {
+          const m = document.createElement('div'); m.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl';
+          m.innerHTML = '<div style="background:#1b1f2b;color:#ece8df;border-radius:18px;padding:18px;max-width:320px;width:100%;text-align:center"><div style="font:700 14px Cairo,Inter,sans-serif;margin-bottom:10px">رقم القطعة الجديد</div><input type="number" min="1" value="' + n + '" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #374151;background:#0b1220;color:#fff;text-align:center;font:800 16px Inter"><div style="display:flex;gap:10px;margin-top:12px"><button data-ok style="flex:1;padding:10px;border:0;border-radius:12px;background:#34d399;color:#06281b;font:800 14px inherit">حفظ</button><button data-no style="flex:1;padding:10px;border:0;border-radius:12px;background:#374151;color:#fff;font:800 14px inherit">إلغاء</button></div><div data-m style="font-size:12px;margin-top:6px"></div></div>';
+          thx.R.appendChild(m); m.querySelector('[data-no]').onclick = () => m.remove();
+          m.querySelector('[data-ok]').onclick = async () => { const nn = parseInt(m.querySelector('input').value, 10); if (!(nn >= 1)) return; if (nn === n) { m.remove(); return; }
+            try { for (const id of o.ids) await V.api('media_library?id=eq.' + id, 'PATCH', { n: nn }); try { await V.api('lib_reviews?trainee_id=eq.' + tid + '&n=eq.' + n, 'PATCH', { n: nn }); } catch (er) { } m.remove(); await done(); } catch (er) { m.querySelector('[data-m]').textContent = '❌ ' + er.message; } };
+        }
+      } catch (er) { alert('❌ ' + er.message); }
+    };
     b._hist = box; b.appendChild(box);
   }
 async function renderDict0(b) {

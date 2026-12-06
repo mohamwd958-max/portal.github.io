@@ -233,12 +233,14 @@ function renderLib(b) {
       id: 'library', render: renderLib,
       get history() { return async () => {   /* old dictation sessions, newest first, with their scores */
         try { await dbLoad(); } catch (e) { }
-        const m = new Map(), g = n => { if (!m.has(n)) m.set(n, { n, text: '', answer: '', photos: [], manual: false }); return m.get(n); };
-        (DB.items || []).forEach(x => { if (x.n == null) return; if (x.kind === 'passage') { const o = g(x.n); o.text = x.body || ''; o.answer = x.answer || ''; o.manual = !!(x.meta && x.meta.manual); } else if (x.kind === 'photo' && x.source === 'dictation' && x.path) g(x.n).photos.push(pubUrl(x.path)); });
+        const m = new Map(), g = n => { if (!m.has(n)) m.set(n, { n, text: '', answer: '', photos: [], ids: [], manual: false }); return m.get(n); };
+        (DB.items || []).forEach(x => { if (x.n == null) return; if (x.kind === 'passage') { const o = g(x.n); if (x.id) o.ids.push(x.id); o.text = x.body || ''; o.answer = x.answer || ''; o.manual = !!(x.meta && x.meta.manual); } else if (x.kind === 'photo' && x.source === 'dictation' && x.path) { const o = g(x.n); o.photos.push(pubUrl(x.path)); if (x.id) o.ids.push(x.id); } });
         passList().forEach(p => { const o = g(p.n); if (!o.text && !o.answer) { o.text = p.text || ''; o.answer = p.answer || ''; o.manual = !!p.manual; } });
         localPhotos().forEach(p => { if (p.n != null) g(p.n).photos.push(p.d); });
         return [...m.values()].sort((x, y) => y.n - x.n).map(o => { const r = (DB.reviews || []).find(x => x.n === o.n); return Object.assign(o, { score: r ? r.score : null, focus: r && r.focus || '' }); });
       }; },
+      get tid() { return DB.tid; },
+      get reload() { return () => dbLoad(true); },
       get passNext() { return passNext; },
       get passSave() { return passSave; },
       get passAdd() { return passAdd; },
