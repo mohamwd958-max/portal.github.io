@@ -25,26 +25,29 @@
         key: 'dandana', noear: true,
         title: { en: 'Dandana', ar: 'دندنة' },
         none: { en: 'No sentences yet', ar: 'لسه مفيش جمل' },
-        css: '.vsw .dnl{display:flex;flex-direction:column;gap:12px}.vsw .dni{padding:10px 12px;border-radius:14px;background:rgba(148,163,184,.1)}.vsw .dni .e{font:700 15px/1.6 Inter,sans-serif;direction:ltr;text-align:left}.vsw .dni .a{font:500 13px/1.6 Cairo,sans-serif;opacity:.8;margin-top:2px}',
-        list: (D, api) => api.rpc('trainee_dandana_history', { p_token: api.tok() }).then(a => (Array.isArray(a) ? a : []).map(x => ({ date: String(x.day || '').slice(0, 10), items: x.items || [] }))).catch(() => []),
-        preview: x => (x.items.length + ' · ' + ((x.items[0] && x.items[0].t) || '')),
-        body: (x, esc) => '<div class="dnl">' + x.items.map(i => '<div class="dni"><div class="e">' + esc(i.t) + '</div>' + (i.ar ? '<div class="a" dir="rtl">' + esc(i.ar) + '</div>' : '') + '</div>').join('') + '</div>'
+        css: '.vsw .dnl{display:flex;flex-direction:column;gap:12px}.vsw .dni{display:grid;grid-template-columns:1fr;gap:8px 12px;padding:12px;border-radius:14px;background:rgba(148,163,184,.1)}.vsw .dni.two{grid-template-columns:1fr 1fr}.vsw .dni .e{font:700 15px/1.6 Inter,sans-serif;text-align:left}.vsw .dni .a{font:500 13px/1.6 Cairo,sans-serif;opacity:.85;text-align:right}.vsw .dni .ctl{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap}.vsw .dni .ctl button{min-width:44px;height:36px;padding:0 14px;border:0;border-radius:999px;background:rgba(148,163,184,.2);color:inherit;font:800 13px Cairo,Inter,sans-serif;cursor:pointer}.vsw .dni .ctl .g{background:#34d399;color:#06281b}.vsw .dni .w{cursor:pointer;border-bottom:1px dotted rgba(148,163,184,.6)}',
+        fresh: (list, today) => list.some(x => x.date === today && ((x.items || []).length + (x.rev || []).length > 0)),
+        list: (D, api) => Promise.all([api.rpc('trainee_dandana_history', { p_token: api.tok() }).catch(() => []), api.rpc('trainee_dandana_today', { p_token: api.tok() }).catch(() => null)]).then(r => {
+          const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }), m = new Map();
+          (Array.isArray(r[0]) ? r[0] : []).forEach(x => m.set(String(x.day).slice(0, 10), { date: String(x.day).slice(0, 10), items: x.items || [], rev: [] }));
+          const T = r[1] || {}, nw = T.new || [], od = T.old || [];
+          if (nw.length || od.length) { const e = m.get(today) || { date: today, items: [], rev: [] }; if (nw.length) e.items = nw.map(i => ({ id: i.id, t: i.t, ar: i.ar, a: i.a, heard: i.heard })); e.rev = od.map(i => ({ id: i.id, t: i.t, ar: i.ar, a: i.a, heard: i.heard })); m.set(today, e); }
+          return [...m.values()].sort((a, b) => b.date.localeCompare(a.date));
+        }),
+        preview: x => (x.items.length + x.rev.length) + ' · ' + (((x.items[0] || x.rev[0]) || {}).t || ''),
+        body: (x, esc) => {
+          const A = (typeof thDetectLang === 'function' ? thDetectLang() : 'ar') === 'ar', rate = window.__dndRate || 1;
+          const one = (i, hear) => '<div class="dni' + (i.ar ? ' two' : '') + '"><div class="e" dir="ltr">' + String(i.t).split(/(\s+)/).map(w => /\S/.test(w) ? '<span class="w" onclick="thDndWord(this)" data-w="' + esc(w.replace(/[^A-Za-z\'’-]/g, '')) + '">' + esc(w) + '</span>' : w).join('') + '</div>' + (i.ar ? '<div class="a" dir="rtl">' + esc(i.ar) + '</div>' : '')
+            + '<div class="ctl"><button type="button" onclick="thDndPlay(this)" data-t="' + esc(i.t) + '" data-au="' + esc(i.a || '') + '" aria-label="play">▶</button><button type="button" class="dnr" onclick="thDndRate(this)">' + rate + '×</button>'
+            + (hear && i.id ? '<button type="button" class="g" onclick="thDndHear(this)" data-id="' + i.id + '">' + (i.heard ? '✓' : (A ? 'سمعتها ✓' : 'Heard ✓')) + '</button><button type="button" onclick="thDndMir()">🎤</button>' : '') + '</div></div>';
+          return '<div class="dnl">' + x.items.map(i => one(i, !!x.today || x.date === new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }))).join('')
+            + (x.rev && x.rev.length ? '<div class="sm" style="margin-top:4px">' + (A ? 'مراجعة' : 'Review') + '</div>' + x.rev.map(i => one(i, true)).join('') : '') + '</div>';
+        }
       });
     }
-    const S = L ? L.screen(ctx, ['qol', 'dandana']) : null;
+    const S = L ? L.screen(ctx, ['dandana', 'qol']) : null;
     function render(b) {
       if (S) S.render(b); else ctx.ucPage(b, 'ydictMsg');
-      /* دندنة: جمل اليوم (جزء منفصل عن الكلمات والـQOL) */
-      try {
-        const A = (typeof thDetectLang === 'function' ? thDetectLang() : 'ar') === 'ar', c = document.createElement('button');
-        c.type = 'button'; c.textContent = A ? '🎵 دندنة · جمل اليوم' : "🎵 Dandana · today's sentences";
-        c.style.cssText = 'display:block;width:calc(100% - 24px);margin:10px 12px;padding:12px;border:0;border-radius:14px;background:rgba(52,211,153,.18);color:inherit;font:700 14px Cairo,Inter,sans-serif;cursor:pointer';
-        c.onclick = () => { if (window.thDandanaOpen) window.thDandanaOpen(); };
-        c.style.flex = 'none';
-        b.style.display = 'flex'; b.style.flexDirection = 'column';
-        const w = b.querySelector('.vsw'); if (w) { w.style.flex = '1 1 0'; w.style.minHeight = '0'; w.style.height = 'auto'; }
-        b.insertBefore(c, b.firstChild);
-      } catch (e) { }
     }
 
     return { id: 'ydict', render: render, stop: S ? S.stop : undefined, full: function () { return !!S; } };

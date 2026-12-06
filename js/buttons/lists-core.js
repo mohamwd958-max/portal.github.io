@@ -89,7 +89,9 @@
     const tt = () => T[lg()];
     const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     let D = null, wrap = null, root = null, mo = null, lastLang = null, loadId = 0, onResize = null, cmTk = 0;
-    const LISTS = {}, EXTRA = {}; let OWN = [], TAB = null;
+    const LISTS = {}, EXTRA = {}, SEEN = new Set(); let OWN = [], TAB = null;
+    const todayC = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+    const isFresh = d => { const l = entries(d); return d.fresh ? !!d.fresh(l, todayC()) : !!(l[0] && String(l[0].date) === todayC()); };   /* something sent today */
     const WP = { urls: [], i: 0, a: null, word: '', tk: 0 };
     const tok = () => { try { return localStorage.getItem(TOKEN_KEY); } catch (e) { return null; } };
     const rpc = (fn, body) => fetch(SB + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
@@ -230,11 +232,11 @@
     function paint() {
       if (!root || !D) return;
       const keep = root.scrollTop, ds = defs(), t = tt();
-      if (!TAB || !ds.some(d => d.key === TAB)) TAB = ds[0] && ds[0].key;
+      if (!TAB || !ds.some(d => d.key === TAB)) { const pk = ds.find(isFresh) || ds[0]; TAB = pk && pk.key; if (TAB) SEEN.add(TAB); }
       const d = REG[TAB]; if (!d) return;
       const on = !d.noear && earOn(TAB), my = ++cmTk;
       const ear = d.noear ? '' : '<button type="button" class="ear' + (on ? ' on' : '') + '" data-ear="' + TAB + '" aria-pressed="' + on + '" aria-label="' + t.ear + '" title="' + t.ear + '">' + EARSVG + '</button>';
-      const tabs = ds.length > 1 ? '<div class="stabs" role="tablist">' + ds.map(x => '<button type="button" role="tab" class="stab' + (x.key === TAB ? ' on' : '') + '" data-tab="' + x.key + '" aria-selected="' + (x.key === TAB) + '">' + esc(ttl(x)) + '</button>').join('') + '</div>' : '<h4 class="shead">' + esc(ttl(d)) + '</h4>';
+      const tabs = ds.length > 1 ? '<div class="stabs" role="tablist">' + ds.map(x => '<button type="button" role="tab" class="stab' + (x.key === TAB ? ' on' : '') + '" data-tab="' + x.key + '" aria-selected="' + (x.key === TAB) + '">' + esc(ttl(x)) + (x.key !== TAB && !SEEN.has(x.key) && isFresh(x) ? '<i class="rdt"></i>' : '') + '</button>').join('') + '</div>' : '<h4 class="shead">' + esc(ttl(d)) + '</h4>';
       const act = on && !d.body && !window.ThabitRich, tid = act ? recTid(D && D.profile) : null;
       const hadV = tid && REC.tid === tid ? REC.by : null, hadW = act ? WI.ix : null;
       root.innerHTML = '<div class="show"><div class="stop">' + '<div class="searb">' + ear + '</div>' + tabs + '</div><div class="cml sl">' + cells(TAB, hadV, hadW) + '</div></div>';
@@ -500,7 +502,7 @@
 .vsw .cap .dt{display:block;margin-bottom:2px;color:var(--ink2);font:700 12px Inter,sans-serif}.vsw .cap .ct{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vsw .rp,.vsw .rl{margin:0 0 8px;padding:8px 12px;border-radius:12px;background:rgba(148,163,184,.1);font:500 13px/1.7 Cairo,Inter,sans-serif}.vsw .rl{padding-inline-start:30px}
 .vsw .vx{cursor:pointer;border-radius:4px;color:#38bdf8}.vsw .vx:hover{background:rgba(56,189,248,.15)}.vsw .alk{color:#38bdf8}.vsw .vb{display:inline-block;width:1px;height:.9em;margin:0 8px;background:currentColor;opacity:.5;vertical-align:middle}
-.vsw>.wp{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:min(92%,360px);z-index:40;box-sizing:border-box;padding:12px 14px;border-radius:16px;background:rgba(15,23,42,.97);color:#e2e8f0;border:1px solid rgba(148,163,184,.3);box-shadow:0 12px 36px rgba(0,0,0,.45)}
+.vsw>.wp{position:absolute;left:50%;bottom:calc(18px + 54px + 16px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(92%,360px);z-index:40;box-sizing:border-box;padding:12px 14px;border-radius:16px;background:rgba(15,23,42,.97);color:#e2e8f0;border:1px solid rgba(148,163,184,.3);box-shadow:0 12px 36px rgba(0,0,0,.45)}
 #W.light .vsw>.wp{background:#fff;color:#0f172a;border-color:rgba(15,23,42,.15)}
 .wpw{font-weight:700;margin-bottom:8px;text-align:center;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.wpr{display:flex;align-items:center;gap:8px}
 .wpb{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:#34d399;color:#06281b;cursor:pointer;display:flex;align-items:center;justify-content:center}
@@ -511,6 +513,8 @@
 .vsw .ov2 .cmb,.vsw .ov2 .qsb{width:100%;height:100%;max-height:100%}
 .vsw .ov2.fchoose{align-items:center;padding:16px}
 .vsw .ov2.fchoose .cmb,.vsw .ov2.fchoose .fcb{height:auto}
+.vsw .stab{position:relative}.vsw .rdt{position:absolute;top:6px;right:8px;width:9px;height:9px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 2px rgba(15,23,42,.6)}
+.vsw .ce{text-align:left}
 .vsw .lists.one{max-width:560px}
 .vsw>.qplus{position:absolute;top:14px;right:14px;z-index:6;width:34px;height:34px;padding:0;border-radius:50%;border:1px solid var(--gbd);background:var(--chip);color:var(--ink2);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:scale .6s var(--ease),color .3s,border-color .3s,box-shadow .3s}
 .vsw>.qplus svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;transition:rotate .6s var(--ease)}
@@ -590,7 +594,7 @@
           x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); x.classList.remove('shk', 'cls'); void x.offsetWidth; x.classList.add(on ? 'shk' : 'cls'); setTimeout(() => x.classList.remove('shk', 'cls'), 1100); setTimeout(paint, 450); return;
         }
         if ((x = q('.vx'))) { e.preventDefault(); wpOpen(x.dataset.word, x.dataset.url); return; }
-        if ((x = q('.stab'))) { if (TAB !== x.dataset.tab) { TAB = x.dataset.tab; wpClose(); paint(); if (root) root.scrollTop = 0; } return; }
+        if ((x = q('.stab'))) { if (TAB !== x.dataset.tab) { TAB = x.dataset.tab; SEEN.add(TAB); wpClose(); paint(); if (root) root.scrollTop = 0; } return; }
         if ((x = q('.sl .ce.mine'))) { const it = (LISTS[TAB] || [])[+x.dataset.n]; if (it && it.own) { if (it.own.locked) lockMsg(x); else editCell(it.own); } return; }
         if ((x = q('.scrv'))) { x.classList.toggle('scrz'); return; }
         if (q('.cm')) { if (q('.cmx') || !q('.cmb')) closeCm(); else if (!q('.wp')) wpClose(); return; }

@@ -25,6 +25,13 @@
   function playA(u) { try { if (AUD) AUD.pause(); AUD = new Audio(u); AUD.play().catch(function () { }); } catch (e) { } }
   function words(t) { return String(t).split(/(\s+)/).map(function (w) { return /\S/.test(w) ? '<span class="w" data-w="' + esc(w.replace(/[^A-Za-z'’-]/g, '')) + '">' + esc(w) + '</span>' : w; }).join(''); }
 
+  /* inline controls used by the Dandana tab in قاموسك (cells call these) */
+  window.__dndRate = window.__dndRate || 1;
+  window.thDndPlay = function (b) { var r = window.__dndRate || 1; if (b.dataset.au) { try { if (AUD) AUD.pause(); AUD = new Audio(b.dataset.au); AUD.playbackRate = r; AUD.play().catch(function () { }); } catch (e) { } } else speak(b.dataset.t, 0.85 * r); };
+  window.thDndRate = function (b) { var n = window.__dndRate === 1 ? 1.5 : window.__dndRate === 1.5 ? 2 : 1; window.__dndRate = n; var R = b.getRootNode ? b.getRootNode() : document; R.querySelectorAll('.dnr').forEach(function (x) { x.textContent = n + '×'; }); };
+  window.thDndWord = function (w) { speak(w.dataset.w || w.textContent, 0.8); };
+  window.thDndHear = function (b) { b.textContent = '✓'; rpc('trainee_dandana_done', { p_token: tok(), p_id: +b.dataset.id }).catch(function () { }); };
+  window.thDndMir = function () { try { if (window.thOpenLayer) window.thOpenLayer('mirror'); } catch (e) { } };
   function open(D, auto) {
     var SR = (document.getElementById('thApp') || {}).shadowRoot;
     if (document.getElementById('thDnd') || (SR && SR.getElementById('thDnd'))) return;
