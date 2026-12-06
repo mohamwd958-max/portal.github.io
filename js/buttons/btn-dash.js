@@ -189,6 +189,15 @@
       return h + '</div>';
     }
 
+    /* a short, light celebration when the scores are excellent: the words + colourful sparks, gone in ~2.5s */
+    function celebrate() {
+      if (!wrap || !root || wrap.querySelector('.cel')) return;
+      const ar = lg() === 'ar', o = document.createElement('div'); o.className = 'cel';
+      const COLS = ['#f59e0b', '#34d399', '#60a5fa', '#f472b6', '#a78bfa', '#facc15', '#fb7185'];
+      let sp = ''; for (let i = 0; i < 26; i++) { const an = Math.random() * 6.283, d = 90 + Math.random() * 110, sz = 5 + Math.random() * 6; sp += '<i style="--x:' + Math.round(Math.cos(an) * d) + 'px;--y:' + Math.round(Math.sin(an) * d) + 'px;width:' + sz + 'px;height:' + sz + 'px;background:' + COLS[i % COLS.length] + ';animation-delay:' + (Math.random() * .25).toFixed(2) + 's' + (i % 3 ? ';border-radius:50%' : '') + '"></i>'; }
+      o.innerHTML = '<style>.vsw .cel{position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;pointer-events:none;animation:celo 2.6s ease forwards}.vsw .cel .ct{position:relative;text-align:center;animation:celt .6s cubic-bezier(.2,1.6,.4,1) both}.vsw .cel b{display:block;font:900 34px Cairo,Inter,sans-serif;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.45),0 0 18px rgba(250,204,21,.6)}.vsw .cel span{display:block;margin-top:4px;font:700 14px Cairo,Inter,sans-serif;color:#fff;opacity:.9;text-shadow:0 2px 12px rgba(0,0,0,.5)}.vsw .cel i{position:absolute;left:50%;top:50%;opacity:0;animation:cels 1.3s ease-out both}@keyframes cels{0%{opacity:1;transform:translate(0,0) scale(.4) rotate(0)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1) rotate(260deg)}}@keyframes celt{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}@keyframes celo{0%,78%{opacity:1}100%{opacity:0}}</style><div class="ct"><b>' + (ar ? 'عمل رائع!' : 'Good job!') + '</b><span>' + (ar ? 'شكرًا جدًا ليك' : 'Thank you so much') + '</span>' + sp + '</div>';
+      wrap.appendChild(o); setTimeout(() => o.remove(), 2700);
+    }
     /* ---- the screen ---- */
     function paint() {
       if (!root || !D) return;
@@ -201,6 +210,7 @@
       h += '<div class="grid">' + MET.map(k => kpi(k, rows, all, S)).join('') + '</div>' + stats(rows);
       clearInterval(skT); const first = !played; root.innerHTML = h; root.scrollTop = keep;
       if (first) countUp();
+      if (first) { const sc = rows.map(sumOf).filter(v => v != null); if (sc.length && sc.reduce((x, y) => x + y, 0) / sc.length / (10 * MET.length) >= 0.85) setTimeout(celebrate, 1000); }
       if (window.thPageToolSync) window.thPageToolSync('dash');
       if (!played) { played = true; setTimeout(() => { if (root) root.querySelectorAll('svg.c2.ci').forEach(e => e.classList.add('go')); }, 60); }
     }
