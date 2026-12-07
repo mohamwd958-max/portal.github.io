@@ -375,20 +375,23 @@
     const PR = { rec: null, stream: null, blob: null, url: null, on: false, a: null, busy: false, ctx: null, word: '', msg: true };
     const IOSd = /iPad|iPhone|iPod/.test(navigator.userAgent || '');
     function prTone(f, d) { try { const c = PR.ctx || (PR.ctx = new (window.AudioContext || window.webkitAudioContext)()); if (c.state === 'suspended') c.resume(); const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.value = .18; o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + d); return new Promise(r => setTimeout(r, d * 1000 + 40)); } catch (e) { return Promise.resolve(); } }
-    function prStopLoop() { PR.on = false; if (PR.a) { try { PR.a.pause(); } catch (e) { } PR.a = null; } }
+    /* iPhone: sound may only start from a tap. One <audio> element is "unlocked" inside the tap that starts recording and reused for every later play. */
+    function prEl() { if (!PR.el) { PR.el = new Audio(); PR.el.setAttribute('playsinline', ''); PR.el.preload = 'auto'; } return PR.el; }
+    function prUnlock() { try { const a = prEl(); a.onended = null; a.onerror = null; a.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; const p = a.play(); if (p && p.catch) p.catch(() => { }); } catch (e) { } try { const c = PR.ctx || (PR.ctx = new (window.AudioContext || window.webkitAudioContext)()); if (c.state === 'suspended') c.resume(); } catch (e) { } }
+    function prStopLoop() { PR.on = false; if (PR.a) { try { PR.a.onended = null; PR.a.onerror = null; PR.a.pause(); } catch (e) { } PR.a = null; } }
     function prStop(all) { prStopLoop(); if (PR.rec && PR.rec.state !== 'inactive') { try { PR.rec.onstop = null; PR.rec.stop(); } catch (e) { } } PR.rec = null; if (PR.stream) { PR.stream.getTracks().forEach(t => t.stop()); PR.stream = null; } if (all) { PR.blob = null; PR.url = null; PR.word = ''; PR.msg = true; } const el = wrap && wrap.querySelector('.wp'); if (el && !all) prUi(el); }
     function prLoop() {
       if (!PR.url || !WP.urls.length) return; if (WP.a) { try { WP.a.pause(); } catch (e) { } }
       prStopLoop(); const seq = WP.urls.concat([PR.url]); let i = 0; PR.on = true; const el = wrap.querySelector('.wp'); if (el) prUi(el);
-      const play = () => { if (!PR.on) return; const a = PR.a = new Audio(seq[i]); a.onended = () => { i = (i + 1) % seq.length; play(); }; a.onerror = () => { i = (i + 1) % seq.length; setTimeout(play, 300); }; a.play().catch(() => { }); };
+      const play = () => { if (!PR.on) return; const a = PR.a = prEl(); a.onended = () => { i = (i + 1) % seq.length; play(); }; a.onerror = () => { i = (i + 1) % seq.length; setTimeout(play, 300); }; a.src = seq[i]; const pp = a.play(); if (pp && pp.catch) pp.catch(() => { }); };
       play();
     }
     async function prRecord() {
       if (PR.rec) { PR.rec.stop(); return; }
-      prStopLoop(); if (WP.a) { try { WP.a.pause(); } catch (e) { } }
+      prUnlock(); prStopLoop(); if (WP.a) { try { WP.a.pause(); } catch (e) { } }
       try { PR.stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { PR.msg = false; const el = wrap.querySelector('.wp'); if (el) { const m = el.querySelector('.prm'); if (m) m.textContent = lg() === 'ar' ? 'مش قادر أوصل للميكروفون، اسمح له من إعدادات المتصفح.' : 'Cannot reach the microphone.'; } return; }
       const mt = window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '');
-      const ch = []; const r = PR.rec = mt ? new MediaRecorder(PR.stream, { mimeType: mt }) : new MediaRecorder(PR.stream);
+      const ch = []; let r; try { r = mt ? new MediaRecorder(PR.stream, { mimeType: mt }) : new MediaRecorder(PR.stream); } catch (e) { try { r = new MediaRecorder(PR.stream); } catch (e2) { PR.stream.getTracks().forEach(t => t.stop()); PR.stream = null; const el0 = wrap.querySelector('.wp'); const m0 = el0 && el0.querySelector('.prm'); if (m0) m0.textContent = lg() === 'ar' ? 'المتصفح ده مش بيدعم التسجيل. افتح الموقع من Safari.' : 'Recording is not supported in this browser. Open it in Safari.'; return; } } PR.rec = r;
       r.ondataavailable = e => { if (e.data && e.data.size) ch.push(e.data); };
       r.onstop = async () => { PR.rec = null; if (PR.stream) { PR.stream.getTracks().forEach(t => t.stop()); PR.stream = null; } await prTone(520, .14); const b = new Blob(ch, { type: r.mimeType || mt || 'audio/webm' }); if (b.size < 800) { const el = wrap && wrap.querySelector('.wp'); if (el) prUi(el); return; } PR.blob = b; PR.url = URL.createObjectURL(b); PR.word = WP.word; PR.msg = true; prLoop(); };
       await prTone(880, .12); if (!PR.stream) return; r.start(); const el = wrap.querySelector('.wp'); if (el) prUi(el);
