@@ -2230,7 +2230,7 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
     var a = rpc('trainee_session', { p_token: token }).then(function (p) { if (p) { timer = p.attendance_type; paintTimer(); if (window.thSetProfile) window.thSetProfile(p); } }).catch(function () { });
     var b = rpc('trainee_tool_tasks', { p_token: token }).then(function (r) { tasks = Array.isArray(r) ? r : []; paint(); }).catch(function () { });
     var c = rpc('trainee_announcements', { p_token: token }).then(function (r) { anns = Array.isArray(r) ? r : []; paintAnn(); }).catch(function () { });
-    var d = rpc('trainee_notifications', { p_token: token }).then(function (r) { nots = Array.isArray(r) ? r : []; showNots(); }).catch(function () { });
+    var d = rpc('trainee_notifications', { p_token: token }).then(function (r) { nots = Array.isArray(r) ? r.filter(function (x) { return !x.expired; }) : []; showNots(); }).catch(function () { });
     var e = rpc('trainee_revision_today', { p_token: token }).then(function (r) { REV = (r && r.due) || []; NEWT = (r && r.new) || []; showNots(); }).catch(function () { });
     Promise.all([a, b, c, d, e]).then(function () { busy = false; });
   }

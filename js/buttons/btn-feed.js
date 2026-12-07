@@ -162,7 +162,7 @@ const WORD_KINDS = ['assistant_words', 'word_ready'];
 const NK = 'thabit_local_notes';
 window.thLocalNotes = () => { try { return (JSON.parse(localStorage.getItem(NK) || '[]') || []).filter(n => n && Date.now() - Date.parse(n.created_at) < 864e5); } catch (e) { return []; } };
 const thn_opened = () => { try { return JSON.parse(localStorage.getItem(thn_OPNK) || '{}') || {}; } catch (e) { return {}; } };
-const thn_isRead = n => !!n.read_at || thn_isAcked(thn_nKey(n)) || (thn_nKey(n) in thn_opened());
+const thn_isRead = n => !!n.expired || !!n.read_at || thn_isAcked(thn_nKey(n)) || (thn_nKey(n) in thn_opened());
 function thn_noteList() {
   const now = Date.now();
   return (((D && D.notes) || []).concat(window.thLocalNotes ? thLocalNotes() : [])).filter(n => !WORD_KINDS.includes(n.kind))
@@ -171,7 +171,7 @@ function thn_noteList() {
 function thn_noteCardN(n) {
   const loc = lang === 'en' ? 'en-GB' : 'ar-EG', x = noteText(n); let dt = '';
   try { dt = new Date(n.created_at).toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'short' }); } catch (e) {}
-  return thn_nCard(thn_nKey(n), noteCat(n), x.h, x.b, dt, thn_isRead(n));
+  const c = thn_nCard(thn_nKey(n), noteCat(n), x.h, x.b, dt, thn_isRead(n)); if (n.expired) { c.cls += ' exp'; c.cnt = false; c.isNew = false; } return c;
 }
 const escv0 = s => (window.ThabitRich ? ThabitRich.inline(esc(s)) : esc(s)).replace(/(<[^>]+>)|\s*\|\s*/g, (m, tag) => tag ? tag : '<i class="vb"></i>');   // markers first, then "|" -> divider (never inside a tag)
 /* [text](https://link) = a real link the student can tap, inside any rich text */
@@ -270,8 +270,8 @@ function paint() {
     pc.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('nfh')) { e.preventDefault(); toggleNf(pc); } });
   });
   const nf = [...list.querySelectorAll('.pc.nf')];
-  if (nf.length > THN_MAX) {
-    const rest = nf.slice(THN_MAX); rest.forEach(c => { c.hidden = true; });
+  if (nf.length > THN_MAX || nf.some(c => c.classList.contains('exp'))) {
+    const rest = nf.filter((c, i) => i >= THN_MAX || c.classList.contains('exp')); rest.forEach(c => { c.hidden = true; });
     const b = document.createElement('button'); b.type = 'button'; b.className = 'seeold'; b.textContent = t.older;
     b.onclick = () => { rest.forEach(c => { c.hidden = false; }); b.remove(); }; list.appendChild(b);
   }
