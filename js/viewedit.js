@@ -123,7 +123,7 @@
   async function vStart(target, onDone) {
     try {
       VR.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      var mt = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].filter(function (t) { return window.MediaRecorder && MediaRecorder.isTypeSupported(t); })[0] || '';
+      var mt = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].filter(function (t) { return window.MediaRecorder && MediaRecorder.isTypeSupported(t); })[0] || '';
       VR.rec = new MediaRecorder(VR.stream, mt ? { mimeType: mt, audioBitsPerSecond: 24000 } : { audioBitsPerSecond: 24000 }); VR.chunks = [];
       VR.rec.ondataavailable = function (e) { if (e.data && e.data.size) VR.chunks.push(e.data); };
       VR.rec.onstop = function () { VR.stream.getTracks().forEach(function (t) { t.stop(); }); var b = new Blob(VR.chunks, { type: VR.rec.mimeType || 'audio/webm' }); VR.rec = null; clearTimeout(VR.cut); onDone(b); };

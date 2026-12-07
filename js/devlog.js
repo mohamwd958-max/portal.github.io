@@ -97,7 +97,7 @@
   async function startRec() {
     try {
       var st = await navigator.mediaDevices.getUserMedia({ audio: true }), mt = '';
-      ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'].some(function (m) { if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) { mt = m; return true; } });
+      ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].some(function (m) { if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) { mt = m; return true; } });
       var mr = new MediaRecorder(st, mt ? { mimeType: mt } : undefined), ch = [], text = '', sr = null;
       mr.ondataavailable = function (e) { if (e.data && e.data.size) ch.push(e.data); };
       if (S.stt) {

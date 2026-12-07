@@ -95,7 +95,7 @@
 
     var p = document.createElement('div');
     p.style.cssText = 'flex:1;min-width:0';
-    p.textContent = mode === 'ios' ? tx.ios : tx.msg;
+    p.textContent = mode === 'ios' ? tx.ios : mode === 'iosx' ? 'على الآيفون التنزيل بيشتغل من Safari بس. انسخ الرابط وافتحه في Safari، وبعدين دوس مشاركة ثم "Add to Home Screen".' : tx.msg;
 
     bar.appendChild(img);
     bar.appendChild(p);
@@ -138,8 +138,9 @@
   var ua = navigator.userAgent || '';
   var isIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var isSafari = /safari/i.test(ua) && !/crios|fxios|edgios/i.test(ua);
-  if (isIOS && isSafari) {
-    window.addEventListener('load', function () { setTimeout(function () { show('ios'); }, 2500); });
+  var standalone0 = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  if (isIOS && !standalone0) {
+    window.addEventListener('load', function () { setTimeout(function () { show(isSafari ? 'ios' : 'iosx'); }, 2500); });
   }
 
   // 3) Exit guard (installed app only): the first back swipe asks, the second one (within 3 s) leaves the app

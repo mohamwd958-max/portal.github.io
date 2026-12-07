@@ -197,7 +197,7 @@ function renderMirror(b) {
       } catch (e) { }
       quietUntil = performance.now() + 450;
     }
-    function pickMime() { const c = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']; for (const m of c) { try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m; } catch (e) { } } return ''; }
+    function pickMime() { const c = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus']; for (const m of c) { try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m; } catch (e) { } } return ''; }
 
     function finishUtt() {
       const now = performance.now(), cut = Math.max(0, Math.round((now - lastVoice) / frameMs) - 6);
