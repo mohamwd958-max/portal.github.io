@@ -262,7 +262,6 @@
   function pendSave(touch) { try { if (!VE.cards.length) { localStorage.removeItem(PEND_K); return; } var o = pendLoad(); localStorage.setItem(PEND_K, JSON.stringify({ id: ID, name: S.getItem('thVWname') || '', items: VE.log, cards: VE.cards, keys: VE.keys, plain: VE.plain, t0: o.t0 || Date.now(), ask: touch ? Date.now() : (o.ask || Date.now()) })); } catch (e) { } }
   function derive() { VE.log.length = 0; VE.keys = {}; VE.plain = 0; VE.cards.forEach(function (c) { if (VE.log.indexOf(c.t) < 0) VE.log.push(c.t); if (c.k) VE.keys[c.k] = (VE.keys[c.k] || 0) + (c.n || 1); else VE.plain++; }); }
   function logAdd(t, k, n) { if (!t) return; if (k) { var bd = {}; bd[k] = n || 1; api('notifications', 'POST', [{ trainee_id: ID, kind: 'badge', title: t, body: '', meta: { category: 'general', persist: '24h', silent: true, badge: bd } }]).catch(function () { }); } var f = VE.cards.filter(function (c) { return c.t === t && (c.k || null) === (k || null); })[0]; if (f) f.n = (f.n || 1) + (n || 1); else VE.cards.push({ k: k || null, t: t, n: n || 1 }); derive(); pendSave(true); updBasket(); }
-  VE.logAdd = logAdd;
   function logClear() { VE.cards.length = 0; derive(); pendSave(); updBasket(); }
   function updBasket() { var b = document.getElementById('thVEnot'); if (b) { b.textContent = '🧺' + (VE.cards.length ? ' ' + VE.cards.length : ''); b.style.fontSize = VE.cards.length ? '15px' : '20px'; } }
   /* the basket: one small card per thing added for this student; ✕ drops it from the notification, ✎ edits its words, ✓ approves it */
@@ -516,7 +515,7 @@
       host().appendChild(d); d.querySelector('[data-y]').onclick = function () { d.remove(); res(true); }; d.querySelector('[data-n]').onclick = function () { d.remove(); res(false); };
     });
   };
-  VE.api = api; VE.refresh = function () { window.dispatchEvent(new Event('thve-refresh')); };
+  VE.logAdd = logAdd; VE.api = api; VE.refresh = function () { window.dispatchEvent(new Event('thve-refresh')); };
   /* admin-only things are amber so they are never mistaken for what the student sees */
   VE.dandanaAdd = function () {
     var ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.6);overflow:auto;padding:14px;direction:rtl';
