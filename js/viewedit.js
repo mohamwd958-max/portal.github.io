@@ -199,7 +199,8 @@
     if (VE.cards.length) return '';
     return page ? 'راجع حتة «' + page + '» عندك لو سمحت.' : 'من فضلك راجع حسابك.';
   }
-  function askText(txt) {
+  function askText() { }   /* no more "send a notification?" prompts: new things only raise the number on the student's button (logAdd) */
+  function askTextReal(txt) {
     if (txt) logAdd(txt.replace(/^[^:]*:\s*/, '').replace(/\.$/, ''));
     var d = document.createElement('div');
     d.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl;font-family:Cairo,Inter,sans-serif';
@@ -260,7 +261,8 @@
   /* VE.keys = {sidebarKey: count} of things added on a specific screen (they get a badge on that button); VE.plain = changes with no screen */
   function pendSave(touch) { try { if (!VE.cards.length) { localStorage.removeItem(PEND_K); return; } var o = pendLoad(); localStorage.setItem(PEND_K, JSON.stringify({ id: ID, name: S.getItem('thVWname') || '', items: VE.log, cards: VE.cards, keys: VE.keys, plain: VE.plain, t0: o.t0 || Date.now(), ask: touch ? Date.now() : (o.ask || Date.now()) })); } catch (e) { } }
   function derive() { VE.log.length = 0; VE.keys = {}; VE.plain = 0; VE.cards.forEach(function (c) { if (VE.log.indexOf(c.t) < 0) VE.log.push(c.t); if (c.k) VE.keys[c.k] = (VE.keys[c.k] || 0) + (c.n || 1); else VE.plain++; }); }
-  function logAdd(t, k, n) { if (!t) return; var f = VE.cards.filter(function (c) { return c.t === t && (c.k || null) === (k || null); })[0]; if (f) f.n = (f.n || 1) + (n || 1); else VE.cards.push({ k: k || null, t: t, n: n || 1 }); derive(); pendSave(true); updBasket(); }
+  function logAdd(t, k, n) { if (!t) return; if (k) { var bd = {}; bd[k] = n || 1; api('notifications', 'POST', [{ trainee_id: ID, kind: 'badge', title: t, body: '', meta: { category: 'general', persist: '24h', silent: true, badge: bd } }]).catch(function () { }); } var f = VE.cards.filter(function (c) { return c.t === t && (c.k || null) === (k || null); })[0]; if (f) f.n = (f.n || 1) + (n || 1); else VE.cards.push({ k: k || null, t: t, n: n || 1 }); derive(); pendSave(true); updBasket(); }
+  VE.logAdd = logAdd;
   function logClear() { VE.cards.length = 0; derive(); pendSave(); updBasket(); }
   function updBasket() { var b = document.getElementById('thVEnot'); if (b) { b.textContent = '🧺' + (VE.cards.length ? ' ' + VE.cards.length : ''); b.style.fontSize = VE.cards.length ? '15px' : '20px'; } }
   /* the basket: one small card per thing added for this student; ✕ drops it from the notification, ✎ edits its words, ✓ approves it */
@@ -271,7 +273,7 @@
         + (VE.cards.length ? VE.cards.map(function (c, i) { return '<div style="border:1px solid ' + (c.ok ? '#34d399' : '#e5e7eb') + ';border-radius:12px;padding:8px;margin:8px 0;background:' + (c.ok ? '#ecfdf5' : '#fff') + '">' + (c.k ? '<div style="font-size:11px;opacity:.6;margin-bottom:2px">زرار: ' + esc(c.k) + (c.n > 1 ? ' · ' + c.n : '') + '</div>' : '') + '<div data-t="' + i + '" style="font-size:14px;line-height:1.6">' + esc(c.t) + '</div><div style="margin-top:6px;display:flex;gap:6px;font-size:12px"><button data-ok="' + i + '" style="border:0;border-radius:8px;padding:4px 10px;background:#34d399;color:#062">✓ تمام</button><button data-ed="' + i + '" style="border:0;border-radius:8px;padding:4px 10px;background:#fde68a">✎ عدّل</button><button data-rm="' + i + '" style="border:0;border-radius:8px;padding:4px 10px;background:#fecaca">✕ شيل</button></div></div>'; }).join('') : '<p style="font-size:13px;opacity:.7">السلة فاضية. أي حاجة تضيفها للطالب هتتجمّع هنا.</p>')
         + '<button data-go style="width:100%;margin-top:6px;padding:10px;border:0;border-radius:10px;background:#2563eb;color:#fff;font:800 14px inherit">🔔 ' + (VE.cards.length ? 'كمّل للإرسال' : 'ابعت رسالة') + '</button>';
       box.querySelector('[data-x]').onclick = function () { d.remove(); };
-      box.querySelector('[data-go]').onclick = function () { d.remove(); askText(''); };
+      box.querySelector('[data-go]').onclick = function () { d.remove(); askTextReal(''); };
       box.querySelectorAll('[data-ok]').forEach(function (b) { b.onclick = function () { var c = VE.cards[+b.dataset.ok]; c.ok = !c.ok; pendSave(); paint(); }; });
       box.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { VE.cards.splice(+b.dataset.rm, 1); derive(); pendSave(); updBasket(); paint(); }; });
       box.querySelectorAll('[data-ed]').forEach(function (b) { b.onclick = function () { var i = +b.dataset.ed, t = box.querySelector('[data-t="' + i + '"]'); t.innerHTML = '<textarea dir="auto" style="width:100%;box-sizing:border-box;min-height:60px;border:1px solid #ccc;border-radius:8px;padding:6px;font:inherit"></textarea><button style="margin-top:4px;border:0;border-radius:8px;padding:4px 12px;background:#0f766e;color:#fff">حفظ</button>'; var ta = t.firstChild; ta.value = VE.cards[i].t; t.lastChild.onclick = function () { if (ta.value.trim()) { VE.cards[i].t = ta.value.trim(); derive(); pendSave(); } paint(); }; }; });
@@ -282,7 +284,7 @@
     var r = await RF(SB + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok(), 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
     var t = await r.text(), j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { }
     if (!r.ok) throw new Error((j && (j.message || j.hint)) || ('خطأ ' + r.status)); return j;
-  }, notify: function (t) { askText(t); } };
+  }, notify: function (t) { askTextReal(t); } };
   function toggle() {
     var b = document.getElementById('thVEtog');
     if (VE.on && VE.dirtyFns.some(function (f) { try { return f(); } catch (e) { return false; } }) && !confirm('فيه تعديلات ما اتطبّقتش. تقفل وضع التعديل من غير ما تطبّقها؟')) return;
@@ -537,11 +539,11 @@
     var k0 = wkey(en);
     if (mode === 'word') {
       await putWord(en, await uploadAudio(blob, 'words'));
-      logAdd('نطق كلمة جديدة: ' + en, 'ydict'); return '✓ «' + en + '» اتحفظت في الـ Word table.';
+      return '✓ «' + en + '» اتحفظت في الـ Word table.';
     }
     var vu = await uploadAudio(blob, 'voice');
     await api('voice_notes', 'POST', { trainee_id: ID, scope: dte + '|qol', word: en, occ: 0, start_idx: -1, audio_url: vu, status: 'active', trainee_name: S.getItem('thVWname') || null });
-    logAdd('رسالة صوتية جديدة', 'ydict'); return '✓ Voice note على «' + en + '».';
+    return '✓ Voice note على «' + en + '».';
   }
   VE.wordsAdd = function (cur) {
     if (cur && cur.author && cur.author !== 'trainer') cur = null;
@@ -615,13 +617,13 @@
         if (!nw[0] && !nw[1] && !cur) { st.textContent = 'اكتب كلمة أو جملة الأول.'; return; }
         st.textContent = 'جاري الحفظ…';
         try {
-          if (nw[0] || nw[1]) lines.push([nw[0], nw[1], nw[2]]);
+          var added = !!(nw[0] || nw[1]); if (added) lines.push([nw[0], nw[1], nw[2]]);
           for (var q = 0; q < lines.length; q++) if (lines[q][2] && lines[q][0]) await saveAudio(lines[q][0], lines[q][2].blob, lines[q][2].mode, dte);
           lines = lines.filter(function (l) { return l[0] || l[1]; });
           var text = lines.map(function (l) { return l[0] + ' | ' + l[1]; }).join('\n'), now = new Date().toISOString();
           if (cur) await api('trainee_notes?id=eq.' + cur.id, 'PATCH', { text: text, updated_at: now, deleted_at: lines.length ? null : now });
           else if (lines.length) await api('trainee_notes', 'POST', [{ trainee_id: ID, list_key: 'qol', entry_date: today, author: 'trainer', text: text }]);
-          logAdd('كلمات جديدة في قاموسك', 'ydict'); ov.remove(); VE.refresh();
+          if (added) logAdd('كلمة جديدة في قاموسك', 'ydict', 1); ov.remove(); VE.refresh();
           setTimeout(function () { askText(''); }, 400);
         } catch (e) { st.textContent = '❌ ' + e.message; }
       };
@@ -642,7 +644,7 @@
         function eRepaint() { eaw.innerHTML = '🔊 الصوت: ' + (cur.audio_url ? '<audio controls src="' + cur.audio_url + '" style="height:30px;max-width:180px;vertical-align:middle"></audio>' : 'مفيش صوت') + '<br>' + micHtml('e', eit).replace('سجّل صوت', eit.blob ? '🎙 سجّل تاني' : '🎙 سجّل صوت جديد (هيستبدل القديم)'); micWire(eaw, function () { return eit; }, eRepaint); }
         eRepaint();
         d.querySelector('[data-x]').onclick = function () { d.remove(); };
-        d.querySelector('[data-ok]').onclick = async function () { try { var body = { text: d.querySelector('[data-en]').value.trim(), ar: d.querySelector('[data-ar]').value.trim() || null }; if (eit.blob) body.audio_url = await uploadAudio(eit.blob, 'dandana'); await api('dandana_items?id=eq.' + id, 'PATCH', body); d.remove(); if (eit.blob) logAdd('تعديل صوت جملة في دندنة', 'ydict'); VE.refresh(); } catch (x) { alert(x.message); } };
+        d.querySelector('[data-ok]').onclick = async function () { try { var body = { text: d.querySelector('[data-en]').value.trim(), ar: d.querySelector('[data-ar]').value.trim() || null }; if (eit.blob) body.audio_url = await uploadAudio(eit.blob, 'dandana'); await api('dandana_items?id=eq.' + id, 'PATCH', body); d.remove(); if (eit.blob)  VE.refresh(); } catch (x) { alert(x.message); } };
       }
     } catch (x) { alert('❌ ' + x.message); }
   }, true);
@@ -766,7 +768,7 @@
         var m = d.firstChild.querySelector('[data-m]'); if (!it.blob) { m.textContent = 'سجّل الصوت الأول.'; return; } m.textContent = 'جاري الرفع…';
         try { var url = await uploadAudio(it.blob, 'words');
           await putWord(word, url);
-          try { window.__thWiReset && window.__thWiReset(); } catch (e) { } logAdd('تعديل صوت كلمة: ' + word, 'ydict'); VE.refresh(); d.remove();
+          try { window.__thWiReset && window.__thWiReset(); } catch (e) { }  VE.refresh(); d.remove();
         } catch (e) { m.textContent = '❌ ' + e.message; }
       };
     }
@@ -803,7 +805,7 @@
             var url = await uploadAudio(blob, kind === 'word' ? 'words' : 'voice');
             if (kind === 'word') { var k3 = x.text.toLowerCase().replace(/[.,\/#!$%^&*;:{}=\-_`~()?'"“”‘’]/g, '').replace(/\s+/g, ' ').trim(); await putWord(x.text, url); }
             else await api('voice_notes', 'POST', { trainee_id: ID, scope: date + '|' + key, word: x.text, occ: x.occ, start_idx: x.s, audio_url: url, status: 'active', trainee_name: S.getItem('thVWname') || null });
-            logAdd(kind === 'word' ? 'نطق كلمة جديدة: ' + x.text : 'رسالة صوتية جديدة', 'ydict'); VE.refresh(); blob = null; paint('✓ اتحفظت' + (kind === 'word' ? ' في الـ Word table.' : ' وبتظهر للطالب على الكلمة (لو زرار السمّاعة شغّال عنده).'));
+             VE.refresh(); blob = null; paint('✓ اتحفظت' + (kind === 'word' ? ' في الـ Word table.' : ' وبتظهر للطالب على الكلمة (لو زرار السمّاعة شغّال عنده).'));
           } catch (e) { m.textContent = '❌ ' + e.message; }
         };
       }
@@ -832,7 +834,7 @@
             if (kind === 'word') {
               await putWord(word, url);
             } else await api('voice_notes', 'POST', { trainee_id: ID, scope: String(date).slice(0, 10) + '|' + key, word: word, occ: 0, start_idx: -1, audio_url: url, status: 'active', trainee_name: S.getItem('thVWname') || null });
-            logAdd(kind === 'word' ? 'نطق كلمة جديدة: ' + word : 'رسالة صوتية جديدة', 'ydict'); VE.refresh(); blob = null;
+             VE.refresh(); blob = null;
             paint('✓ اتحفظت' + (kind === 'word' ? ' في الـ Word table، وبتشتغل لأي طالب عنده الكلمة دي.' : ' للكلمة دي في الخانة دي بس.'));
             setTimeout(function () { d.remove(); }, 900);
           } catch (e) { m.textContent = '❌ ' + e.message; }

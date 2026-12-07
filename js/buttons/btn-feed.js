@@ -157,7 +157,7 @@ function billCard(s) {
   return thn_nCard('bill:' + itToday(), 'money', t.billT, body, itToday());
 }
 /* the trainer's notifications: not read, not "Understood" on this device, and younger than 24 hours */
-const WORD_KINDS = ['assistant_words', 'word_ready'];
+const WORD_KINDS = ['assistant_words', 'word_ready', 'badge'];
 /* local notes written by the dashboard itself (e.g. a dispute result) live on this device */
 const NK = 'thabit_local_notes';
 window.thLocalNotes = () => { try { return (JSON.parse(localStorage.getItem(NK) || '[]') || []).filter(n => n && Date.now() - Date.parse(n.created_at) < 864e5); } catch (e) { return []; } };
