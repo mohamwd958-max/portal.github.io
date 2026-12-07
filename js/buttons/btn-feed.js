@@ -270,8 +270,8 @@ function paint() {
     pc.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('nfh')) { e.preventDefault(); toggleNf(pc); } });
   });
   const nf = [...list.querySelectorAll('.pc.nf')];
-  if (nf.length > THN_MAX || nf.some(c => c.classList.contains('exp'))) {
-    const rest = nf.filter((c, i) => i >= THN_MAX || c.classList.contains('exp')); rest.forEach(c => { c.hidden = true; });
+  if (nf.length > THN_MAX) {
+    const rest = nf.slice(THN_MAX); rest.forEach(c => { c.hidden = true; });
     const b = document.createElement('button'); b.type = 'button'; b.className = 'seeold'; b.textContent = t.older;
     b.onclick = () => { rest.forEach(c => { c.hidden = false; }); b.remove(); }; list.appendChild(b);
   }
