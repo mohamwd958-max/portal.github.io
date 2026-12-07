@@ -100,7 +100,7 @@
     const ttl = d => (d.title && (d.title[lg()] || d.title.en)) || d.key;
 
     const EAR_DEF = { qol: 1, tefl: 0, notes: 0 };
-    const earOn = k => { if (k === 'qol') return true; let s = {}; try { s = JSON.parse(localStorage.getItem('thabit_ear') || '{}') || {}; } catch (e) { } return k in s ? !!s[k] : !!EAR_DEF[k]; };
+    const earOn = k => { if (k === 'qol' || k === 'dandana') return true; let s = {}; try { s = JSON.parse(localStorage.getItem('thabit_ear') || '{}') || {}; } catch (e) { } return k in s ? !!s[k] : !!EAR_DEF[k]; };
     const earSet = (k, v) => { let s = {}; try { s = JSON.parse(localStorage.getItem('thabit_ear') || '{}') || {}; } catch (e) { } s[k] = v ? 1 : 0; try { localStorage.setItem('thabit_ear', JSON.stringify(s)); } catch (e) { } };
     const plain = s => window.ThabitRich && ThabitRich.strip ? ThabitRich.strip(s) : String(s == null ? '' : s);
     const inl = s => window.ThabitRich && ThabitRich.inline ? ThabitRich.inline(esc(s)) : esc(s);
@@ -370,7 +370,55 @@
     /* ---- the pronouncer (tap a word -> its recording from words_table) ---- */
     const fmtS = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
     const PLAY = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>', PAUSE = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
-    function wpClose() { WP.tk++; if (WP.a) { try { WP.a.pause(); } catch (e) { } WP.a = null; } const el = wrap && wrap.querySelector('.wp'); if (el) el.remove(); }
+    function wpClose() { prStop(true); WP.tk++; if (WP.a) { try { WP.a.pause(); } catch (e) { } WP.a = null; } const el = wrap && wrap.querySelector('.wp'); if (el) el.remove(); }
+    /* ---- "Hear yourself" (المُماراة السريعة): record -> the trainer's word then yours, back to back, looping until a tap outside ---- */
+    const PR = { rec: null, stream: null, blob: null, url: null, on: false, a: null, busy: false, ctx: null, word: '', msg: true };
+    const IOSd = /iPad|iPhone|iPod/.test(navigator.userAgent || '');
+    function prTone(f, d) { try { const c = PR.ctx || (PR.ctx = new (window.AudioContext || window.webkitAudioContext)()); if (c.state === 'suspended') c.resume(); const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.value = .18; o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + d); return new Promise(r => setTimeout(r, d * 1000 + 40)); } catch (e) { return Promise.resolve(); } }
+    function prStopLoop() { PR.on = false; if (PR.a) { try { PR.a.pause(); } catch (e) { } PR.a = null; } }
+    function prStop(all) { prStopLoop(); if (PR.rec && PR.rec.state !== 'inactive') { try { PR.rec.onstop = null; PR.rec.stop(); } catch (e) { } } PR.rec = null; if (PR.stream) { PR.stream.getTracks().forEach(t => t.stop()); PR.stream = null; } if (all) { PR.blob = null; PR.url = null; PR.word = ''; PR.msg = true; } const el = wrap && wrap.querySelector('.wp'); if (el && !all) prUi(el); }
+    function prLoop() {
+      if (!PR.url || !WP.urls.length) return; if (WP.a) { try { WP.a.pause(); } catch (e) { } }
+      prStopLoop(); const seq = WP.urls.concat([PR.url]); let i = 0; PR.on = true; const el = wrap.querySelector('.wp'); if (el) prUi(el);
+      const play = () => { if (!PR.on) return; const a = PR.a = new Audio(seq[i]); a.onended = () => { i = (i + 1) % seq.length; play(); }; a.onerror = () => { i = (i + 1) % seq.length; setTimeout(play, 300); }; a.play().catch(() => { }); };
+      play();
+    }
+    async function prRecord() {
+      if (PR.rec) { PR.rec.stop(); return; }
+      prStopLoop(); if (WP.a) { try { WP.a.pause(); } catch (e) { } }
+      try { PR.stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { PR.msg = false; const el = wrap.querySelector('.wp'); if (el) { const m = el.querySelector('.prm'); if (m) m.textContent = lg() === 'ar' ? 'مش قادر أوصل للميكروفون، اسمح له من إعدادات المتصفح.' : 'Cannot reach the microphone.'; } return; }
+      const mt = window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '');
+      const ch = []; const r = PR.rec = mt ? new MediaRecorder(PR.stream, { mimeType: mt }) : new MediaRecorder(PR.stream);
+      r.ondataavailable = e => { if (e.data && e.data.size) ch.push(e.data); };
+      r.onstop = async () => { PR.rec = null; if (PR.stream) { PR.stream.getTracks().forEach(t => t.stop()); PR.stream = null; } await prTone(520, .14); const b = new Blob(ch, { type: r.mimeType || mt || 'audio/webm' }); if (b.size < 800) { const el = wrap && wrap.querySelector('.wp'); if (el) prUi(el); return; } PR.blob = b; PR.url = URL.createObjectURL(b); PR.word = WP.word; PR.msg = true; prLoop(); };
+      await prTone(880, .12); if (!PR.stream) return; r.start(); const el = wrap.querySelector('.wp'); if (el) prUi(el);
+    }
+    function wavOf(bufs) {
+      const sr = bufs[0].sampleRate; let n = 0; bufs.forEach(b => n += b.length); const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf), w = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+      w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+      let o = 44; bufs.forEach(b => { const d = b.getChannelData(0); for (let i = 0; i < d.length; i++) { const x = Math.max(-1, Math.min(1, d[i])); v.setInt16(o, x < 0 ? x * 0x8000 : x * 0x7fff, true); o += 2; } });
+      return new Blob([v], { type: 'audio/wav' });
+    }
+    async function prMixSave() {
+      const c = PR.ctx || (PR.ctx = new (window.AudioContext || window.webkitAudioContext)()), bufs = [];
+      for (const u of WP.urls) bufs.push(await c.decodeAudioData(await (await fetch(u)).arrayBuffer()));
+      bufs.push(await c.decodeAudioData(await PR.blob.arrayBuffer()));
+      const bl = wavOf(bufs), k = document.createElement('a'); k.href = URL.createObjectURL(bl); k.download = (WP.word || 'word').replace(/[^\w؀-ۿ -]+/g, '').slice(0, 30) + '-trainer-then-you.wav'; document.body.appendChild(k); k.click(); setTimeout(() => { k.remove(); URL.revokeObjectURL(k.href); }, 600);
+    }
+    function prUi(el) {
+      let x = el.querySelector('.prx'); if (!x) { x = document.createElement('div'); x.className = 'prx'; el.appendChild(x); }
+      const ar = lg() === 'ar', has = !!PR.url && PR.word === WP.word, rec = !!PR.rec;
+      x.innerHTML = '<div class="prr">' + (rec ? '<button type="button" class="prb rd" data-pr="rec">⏹ ' + (ar ? 'وقّف التسجيل' : 'Stop') + '</button>' : '<button type="button" class="prb" data-pr="rec"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg> ' + (ar ? 'اسمع نَفْسك' : 'Hear yourself') + '</button>')
+        + (has && !rec ? (PR.on ? '<button type="button" class="prb pulse" data-pr="stop">⏹ ' + (ar ? 'وقّف' : 'Stop') + '</button>' : '<button type="button" class="prb" data-pr="again">▶ ' + (ar ? 'تاني' : 'Again') + '</button>') + '<button type="button" class="prb" data-pr="dlo">⬇ ' + (ar ? 'الأصلي' : 'Original') + '</button><button type="button" class="prb" data-pr="dlm">⬇ ' + (ar ? 'المدرب وصوتك' : 'Mix') + '</button>' : '') + '</div>'
+        + (rec ? '<div class="prm">' + (ar ? 'سجّل نطقك للكلمة دي…' : 'Say the word…') + '</div>' : has && PR.msg ? '<div class="prm">' + (ar ? (PR.on ? 'هفضل أشغّل صوتي وصوتك ورا بعض لحد ما تدوس برّه الصندوق أو على ⏹ توقّف. ' : 'اتوقّف. دوس ▶ تاني لو عايز تسمعهم، أو اسمع نَفْسك لو التسجيل مش واضح. ') + 'ما تسيبش الكلمة دي إلا لما تتأكد إن نطقك زي نطق المدرب بالضبط.' : 'Playing the trainer, then you, on a loop until you tap outside the box. Don\'t leave this word until you sound exactly like the trainer.') + '</div>' : '');
+    }
+    function prMount(el) { prUi(el); }
+    const prClick = (e, q) => {
+      const b = q('[data-pr]'); if (!b) return false; e.stopPropagation(); const k = b.dataset.pr;
+      if (k === 'rec') prRecord(); else if (k === 'stop') prStop(); else if (k === 'again') prLoop();
+      else if (k === 'dlo') { const d = wrap.querySelector('.wpd'); if (d) d.click(); } else if (k === 'dlm') prMixSave().catch(() => { });
+      return true;
+    };
     function wpMsg(m) { const el = wrap && wrap.querySelector('.wp'); if (!el) return; el.querySelector('.wpr').style.display = 'none'; const x = el.querySelector('.wpm'); x.textContent = m; x.hidden = false; }
     function wpLoad(auto) {
       const el = wrap && wrap.querySelector('.wp'); if (!el) return;
@@ -415,12 +463,12 @@
     async function wpOpen(word, url, anchor) {   /* url given (a marked area) = play exactly that row's recording; no url = look the word up by its text */
       word = String(word == null ? '' : word).trim(); if (!word || !wrap) return;
       const hostC = anchor && anchor.closest ? anchor.closest('.ce,.dni') : null, same = hostC && hostC.querySelector('.wp') && WP.word === word;
-      wpClose(); if (same) return;
+      wpClose();
       const my = ++WP.tk; WP.word = word; WP.urls = []; WP.i = 0;
       const el = document.createElement('div'); el.className = 'wp' + (hostC ? ' in' : '');
       el.innerHTML = '<div class="wpw" dir="auto">' + esc(word) + '</div><div class="wpr" dir="ltr"><button type="button" class="wpb wpp" aria-label="Play/Pause">' + PLAY + '</button><input type="range" min="0" max="1000" value="0" aria-label="Seek"><span class="wpt">0:00 / 0:00</span><span class="wpn"></span><button type="button" class="wpb wps sm" aria-label="Speed">' + WP.rate + '×</button><button type="button" class="wpb wpd sm" aria-label="Download">⬇</button></div><div class="wpm" dir="auto" hidden></div>';
       if (window.__VE && window.__VE.wordVoice) { const eb = document.createElement('button'); eb.type = 'button'; eb.textContent = '🎙✎'; eb.title = 'عدّل الصوت'; eb.style.cssText = 'margin:4px 0 0;border:1px dashed #f59e0b;background:rgba(245,158,11,.15);color:#f59e0b;border-radius:8px;padding:2px 10px;cursor:pointer'; eb.onclick = () => window.__VE.wordVoice(word); el.querySelector('.wpw').after(eb); }
-      (hostC || wrap).appendChild(el);
+      (hostC || wrap).appendChild(el); prMount(el);
       let urls; if (url) urls = [url]; else { try { urls = await wpResolve(word); } catch (e) { urls = undefined; } }
       if (my !== WP.tk) return;
       if (!urls) { wpMsg(urls === null ? tt().wmiss : tt().wfail); return; }
@@ -638,6 +686,15 @@
 .vsw .cdel{float:inline-end;margin-inline-start:8px;width:22px;height:22px;border:1px solid rgba(248,113,113,.6);border-radius:50%;background:rgba(248,113,113,.15);color:#f87171;font-size:11px;line-height:1;padding:0;cursor:pointer}
 .vsw .admc{display:block;width:100%;box-sizing:border-box;margin:0 0 14px;padding:9px 12px;border-radius:16px;border:1px dashed #f59e0b;background:rgba(245,158,11,.1);color:#f59e0b;font:800 13px Cairo,Inter,sans-serif;cursor:pointer;text-align:center}
 .vsw .nw{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.vsw .ear[data-ear=qol],.vsw .ear[data-ear=dandana]{display:none!important}
+.vsw .stabs,.vsw .stop{justify-content:center!important}
+.vsw .ce .wp,.vsw .dni .wp{margin-top:16px}
+.vsw .ce .wp .wpb,.vsw .dni .wp .wpb{border:1px solid #34d399;background:rgba(52,211,153,.18);color:#34d399}
+.vsw .wp .prx{margin-top:8px}.vsw .wp .prr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.vsw .wp .prb{display:inline-flex;align-items:center;gap:5px;border:1px solid #34d399;background:rgba(52,211,153,.16);color:#34d399;border-radius:999px;padding:6px 12px;font:800 12px Cairo,Inter,sans-serif;cursor:pointer}
+.vsw .wp .prb.rd{background:rgba(239,68,68,.2);border-color:#ef4444;color:#f87171}
+.vsw .wp .prb.pulse{animation:prp 1.2s ease-in-out infinite}@keyframes prp{0%,100%{box-shadow:0 0 0 0 rgba(52,211,153,.6)}50%{box-shadow:0 0 0 7px rgba(52,211,153,0)}}
+.vsw .wp .prm{margin-top:8px;font:600 11.5px/1.7 Cairo,Inter,sans-serif;text-align:center;opacity:.85}
 @media(max-width:640px){.vsw .show{padding-inline:0}.vsw .sl .ce{margin-inline:auto}}`;
 
     function render(b) {
@@ -648,6 +705,8 @@
       wrap.addEventListener('click', e => {
         const q = s => (e.target.closest ? e.target.closest(s) : null);
         let x;
+        { const wpe = wrap.querySelector('.wp'); if (wpe && !q('.wp') && !q('.vx')) { prStopLoop(); const hc = wpe.closest('.ce,.dni'); if (!(hc && hc.contains(e.target))) wpClose(); else prUi(wpe); } }
+        if (q('.wp') && prClick(e, q)) return;
         if ((x = q('.vepick'))) { e.stopPropagation(); window.__VE.pickWords(x.dataset.k, +x.dataset.n); return; }
         if ((x = q('.ear'))) {   /* turn the pronunciation on (green + a little shake) or off */
           e.stopPropagation(); const k = x.dataset.ear, on = !earOn(k); earSet(k, on); if (on) preloadRec();
@@ -663,7 +722,6 @@
         if ((x = q('.scrv'))) { x.classList.toggle('scrz'); return; }
         if (q('.cm')) { if (q('.cmx') || !q('.cmb')) closeCm(); else if (!q('.wp')) wpClose(); return; }
         if ((x = q('.earc'))) { const c = q('.cap'); openCm(x.dataset.key, c ? +c.dataset.n : 0); return; }
-        if (!q('.wp')) wpClose();
       });
       let lp = null, lx = 0, ly = 0; const lpc = () => { clearTimeout(lp); lp = null; };
       wrap.addEventListener('pointerdown', e => {
