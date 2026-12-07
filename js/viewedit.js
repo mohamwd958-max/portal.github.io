@@ -891,7 +891,15 @@
     };
     var padT = 0; var padRetry = setInterval(function () { padStyle(); if (++padT > 20) clearInterval(padRetry); }, 700);
     pPaint(); pTick(); setTimeout(function () { adoptLive().then(autoPunch); }, 1200); setInterval(pTick, 1000); document.addEventListener('visibilitychange', function () { if (document.hidden) { if (P.st === 'run') { P.beat = Date.now(); pSave(); } } else pTick(); }); window.addEventListener('pagehide', function () { if (P.st === 'run') { P.beat = Date.now(); pSave(); } });
-    try { var oc = 0; for (var i = 0; i < localStorage.length; i++) { var kk = localStorage.key(i); if (kk && kk.indexOf('thVEpunch:') === 0 && kk !== PK) { var o = JSON.parse(localStorage.getItem(kk) || 'null'); if (o && (o.st === 'run' || o.st === 'pause')) oc++; } } if (oc) setTimeout(function () { pToast('في ' + oc + ' جلسة مفتوحة عند طالب تاني'); }, 800); } catch (e) { }
+    /* "open sessions at another student": decided by the SERVER (session_live), never by old timers left in this browser; leftovers of closed sessions are cleaned */
+    (async function () { try {
+      var rows = await api('session_live?select=trainee_id,status&status=in.(running,pending)'); var open = {}; (rows || []).forEach(function (r) { open[String(r.trainee_id)] = 1; });
+      var oc = 0, dead = [];
+      for (var i = 0; i < localStorage.length; i++) { var kk = localStorage.key(i); if (kk && kk.indexOf('thVEpunch:') === 0 && kk !== PK) { var o = JSON.parse(localStorage.getItem(kk) || 'null'); if (o && (o.st === 'run' || o.st === 'pause')) { if (open[kk.slice(10)]) oc++; else dead.push(kk); } } }
+      dead.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { } });
+      var os = Object.keys(open).filter(function (k) { return k !== String(ID); }).length;
+      if (os) setTimeout(function () { pToast('في ' + os + ' جلسة مفتوحة عند طالب تاني (شوفها في تاب Open)'); }, 800);
+    } catch (e) { } })();
     try { if (S.getItem('thVEcol')) setCol(true); } catch (e) { }
     sync(); window.addEventListener('resize', sync); if (window.ResizeObserver) new ResizeObserver(sync).observe(bar);
   }
