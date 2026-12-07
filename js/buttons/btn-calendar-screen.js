@@ -328,7 +328,7 @@
         VE.rpc('admin_cal_mark', { p_tid: VE.id, p_days: l, p_mark: mk }).then(function () {
           var nm = { absent: 'غياب', leave: 'إجازة مخططة', clear: 'حضور / إزالة العلامة' }[mk];
           S.sel = {}; S.busy = false; S.vmsg = 'اتحفظ ✓'; load();
-          VE.notify('اتعدّل التقويم بتاعك: ' + nm + ' للأيام ' + l.map(function (d) { return d.slice(8) + '/' + d.slice(5, 7); }).join('، ') + '.');
+          if (VE.logAdd) VE.logAdd('تعديل التقويم', 'calendar', 1);
         }).catch(function (e) { S.busy = false; S.vmsg = '❌ ' + e.message; draw(); });
       }
       function onVE() { if (!S.dead) { S.sel = {}; S.vmsg = ''; draw(); } }
