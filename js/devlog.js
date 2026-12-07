@@ -103,7 +103,7 @@
     if (!ENG || ENG.d !== d) return; var E = ENG; E.stopped = true; clearInterval(E.tm); cancelAnimationFrame(E.raf);
     if (E.sr) { E.sr.__off = 1; try { E.sr.stop(); } catch (e) { } }
     try { E.mr.stop(); } catch (e) { } try { E.st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { } try { E.ac.close(); } catch (e) { }
-    d.rec = false; ENG = null; saveDrafts();
+    d.rec = false; ENG = null; saveDrafts(); if (!E.mr || E.dropped) { if (d.ui) d.ui.done(); paint(); }
   }
   function startEngine(d) {
     var E = ENG = { d: d, stopped: false, ch: [], t0: Date.now() }; d.rec = true; d.text = ''; d.blob = null; d.err = '';
@@ -113,10 +113,17 @@
     if (SR) {
       var sr = E.sr = new SR(); sr.lang = 'ar-EG'; sr.continuous = true; sr.interimResults = true; var fails = 0, t1 = Date.now();
       sr.onresult = function (e) { var fin = '', tmp = ''; for (var i = 0; i < e.results.length; i++) { if (e.results[i].isFinal) fin += e.results[i][0].transcript + ' '; else tmp += e.results[i][0].transcript; } fails = 0; say(''); d.text = (E.base + fin + tmp).replace(/\s+$/, ''); if (d.ui) d.ui.text(d.text); };
-      sr.onerror = function (e) { if (e.error === 'no-speech' || e.error === 'aborted') return; say(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'التفريغ مش مسموح (إذن الميكروفون/خدمة الكلام).' : e.error === 'network' ? 'التفريغ محتاج نت.' : 'مشكلة في التفريغ (' + e.error + ')'); };
-      sr.onend = function () { if (E.stopped || sr.__off) return; fails = Date.now() - t1 < 1500 ? fails + 1 : 0; if (fails > 3) return say('التفريغ وقف. دوس وقّف وجرّب تاني.'); setTimeout(function () { if (!E.stopped) { t1 = Date.now(); try { sr.start(); } catch (x) { } } }, 250); };
+      sr.onerror = function (e) { if (E.micAt && Date.now() - E.micAt < 4000 && (e.error === 'aborted' || e.error === 'audio-capture' || e.error === 'not-allowed')) { E.clash = 1; } if (e.error === 'no-speech') return say('مسمعتش صوت. اتكلم أقرب للميكروفون.'); if (e.error === 'aborted') return; say(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'التفريغ مش مسموح (إذن الميكروفون/خدمة الكلام).' : e.error === 'network' ? 'التفريغ محتاج نت.' : 'مشكلة في التفريغ (' + e.error + ')'); };
+      sr.onend = function () { if (E.stopped || sr.__off) return; if (E.micAt && !E.dropped && (E.clash || Date.now() - E.micAt < 2500)) { dropAudio(); return; } fails = Date.now() - t1 < 1500 ? fails + 1 : 0; if (fails > 3) return say('التفريغ وقف. دوس وقّف وجرّب تاني.'); setTimeout(function () { if (!E.stopped) { t1 = Date.now(); try { sr.start(); } catch (x) { } } }, 250); };
       E.base = ''; try { sr.start(); } catch (x) { }
     } else say('المتصفح ده مش بيدعم التفريغ النصي (جرّب Chrome أو Safari). هيتسجّل صوت بس.');
+    /* the device cannot give the mic to both: keep the transcript (the priority), drop the audio and say so */
+    function dropAudio() {
+      E.dropped = true; try { E.mr.onstop = null; E.mr.stop(); } catch (e) { } try { E.st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { } try { E.ac.close(); } catch (e) { } cancelAnimationFrame(E.raf); E.mr = null;
+      d.noAudio = 1; say('الجهاز ده مش بيسمح بالتسجيل والتفريغ مع بعض، فاتفرّغ النص بس (من غير صوت).'); if (d.ui) d.ui.cv = null;
+      if (E.sr) { try { E.sr.start(); } catch (x) { setTimeout(function () { try { E.sr.start(); } catch (y) { } }, 400); } }
+    }
+    setTimeout(function () { if (!E.stopped && !d.text && !d.err && E.sr) say('لسه ما سمعتش كلام… اتكلم، ولو فضل كده يبقى التفريغ مش شغال على الجهاز ده.'); }, 7000);
     /* 2) then the audio recording */
     setTimeout(async function () {
       if (E.stopped) return;
@@ -126,7 +133,7 @@
         var mr = E.mr = new MediaRecorder(st, mt ? { mimeType: mt } : undefined); mr.ondataavailable = function (e) { if (e.data && e.data.size) E.ch.push(e.data); };
         mr.onstop = function () { d.blob = new Blob(E.ch, { type: mr.mimeType || mt || 'audio/webm' }); if (d.ui) d.ui.done(); paint(); };
         if (E.stopped) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
-        mr.start(1000);
+        E.micAt = Date.now(); mr.start(1000);
         try { var ac = E.ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); var an = ac.createAnalyser(); an.fftSize = 256; ac.createMediaStreamSource(st).connect(an); var dd = new Uint8Array(an.frequencyBinCount);
           (function draw() { if (E.stopped) return; E.raf = requestAnimationFrame(draw); var cv = d.ui && d.ui.cv; if (!cv) return; an.getByteFrequencyData(dd); var c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); c.fillStyle = '#34d399'; var n = 52, w = cv.width / n; for (var i = 0; i < n; i++) { var v = dd[Math.floor(i * dd.length / n / 1.6)] / 255, h = Math.max(3, v * cv.height); c.fillRect(i * w + 1, (cv.height - h) / 2, w - 3, h); } })(); } catch (e) { }
       } catch (e) { say('مفيش إذن للميكروفون: ' + e.message); }
