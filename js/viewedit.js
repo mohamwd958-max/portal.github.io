@@ -506,11 +506,11 @@
     if (!r.ok) { var j = null; try { j = await r.json(); } catch (e) { } throw new Error((j && (j.message || j.error)) || ('رفع الصوت فشل ' + r.status)); }
     return SB + '/storage/v1/object/public/audio-files/' + path;
   }
-  VE.yesno = function (msg) {
+  VE.yesno = function (msg, yl, nl) {
     return new Promise(function (res) {
       var d = document.createElement('div');
       d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl;font-family:Cairo,Inter,sans-serif';
-      d.innerHTML = '<div style="background:#1b1f2b;color:#ece8df;border-radius:18px;padding:18px;max-width:340px;width:100%;text-align:center"><div style="font:700 15px/1.7 inherit;margin-bottom:14px">' + esc(msg) + '</div><div style="display:flex;gap:10px"><button data-y style="flex:1;padding:11px;border:0;border-radius:12px;background:#ef4444;color:#fff;font:800 14px inherit">أيوه، امسح</button><button data-n style="flex:1;padding:11px;border:0;border-radius:12px;background:#374151;color:#fff;font:800 14px inherit">لأ</button></div></div>';
+      d.innerHTML = '<div style="background:#1b1f2b;color:#ece8df;border-radius:18px;padding:18px;max-width:340px;width:100%;text-align:center"><div style="font:700 15px/1.7 inherit;margin-bottom:14px">' + esc(msg) + '</div><div style="display:flex;gap:10px"><button data-y style="flex:1;padding:11px;border:0;border-radius:12px;background:#ef4444;color:#fff;font:800 14px inherit">' + esc(yl || 'أيوه، امسح') + '</button><button data-n style="flex:1;padding:11px;border:0;border-radius:12px;background:#374151;color:#fff;font:800 14px inherit">' + esc(nl || 'لأ') + '</button></div></div>';
       host().appendChild(d); d.querySelector('[data-y]').onclick = function () { d.remove(); res(true); }; d.querySelector('[data-n]').onclick = function () { d.remove(); res(false); };
     });
   };
@@ -524,11 +524,19 @@
   };
   /* words & sounds: a cell = lines "English | Arabic". The 🎙 between the two fields: tap = recording goes to words_table (everyone), long-press = choose voice note (this cell only) */
   var wkey = function (w) { return String(w).toLowerCase().replace(/[.,\/#!$%^&*;:{}=\-_`~()?'"“”‘’]/g, '').replace(/\s+/g, ' ').trim(); };
+  /* insert-or-replace by the exact word OR its key (the primary key is the exact word, so a duplicate must update, never insert) */
+  async function putWord(word, url) {
+    word = String(word).trim(); var k = wkey(word);
+    var ex = await api('words_table?word=eq.' + encodeURIComponent(word) + '&select=word&limit=1');
+    if (!(ex && ex.length)) ex = await api('words_table?word_key=eq.' + encodeURIComponent(k) + '&select=word&limit=1');
+    if (ex && ex.length) await api('words_table?word=eq.' + encodeURIComponent(ex[0].word), 'PATCH', { audio_url: url });
+    else await api('words_table', 'POST', { word: word, audio_url: url });
+  }
+  VE.putWord = putWord;
   async function saveAudio(en, blob, mode, dte) {
     var k0 = wkey(en);
     if (mode === 'word') {
-      var url = await uploadAudio(blob, 'words'), ex = await api('words_table?word_key=eq.' + encodeURIComponent(k0) + '&select=word&limit=1');
-      if (ex && ex.length) await api('words_table?word_key=eq.' + encodeURIComponent(k0), 'PATCH', { audio_url: url }); else await api('words_table', 'POST', { word: en, audio_url: url });
+      await putWord(en, await uploadAudio(blob, 'words'));
       logAdd('نطق كلمة جديدة: ' + en, 'ydict'); return '✓ «' + en + '» اتحفظت في الـ Word table.';
     }
     var vu = await uploadAudio(blob, 'voice');
@@ -541,6 +549,11 @@
     if (cur) String(cur.text || '').replace(/<\s*br\s*\/?>|<\/(p|div|li)>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').split('\n').forEach(function (l) { l = l.trim(); if (!l) return; var k = l.indexOf('|'); lines.push(k < 0 ? [l, ''] : [l.slice(0, k).trim(), l.slice(k + 1).trim()]); });
     var ov = document.createElement('div');
     ov.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px 14px calc(var(--thVEh,0px) + 14px);direction:rtl;font-family:Cairo,Inter,sans-serif';
+    async function loadExisting() {
+      for (var q = 0; q < lines.length; q++) { var w = lines[q][0]; if (!w || lines[q][3]) continue;
+        try { var r = await api('words_table?word=eq.' + encodeURIComponent(w) + '&select=audio_url&limit=1'); if (!(r && r.length)) r = await api('words_table?word_key=eq.' + encodeURIComponent(wkey(w)) + '&select=audio_url&limit=1'); if (r && r[0] && r[0].audio_url) lines[q][3] = r[0].audio_url; } catch (e) { } }
+      if (ov.isConnected && !VR.rec) paint();
+    }
     function sync() {
       ov.querySelectorAll('[data-le]').forEach(function (e) { var i = e.dataset.le; if (i === 'n') nw[0] = e.value.trim(); else lines[+i][0] = e.value.trim(); });
       ov.querySelectorAll('[data-la]').forEach(function (e) { var i = e.dataset.la; if (i === 'n') nw[1] = e.value.trim(); else lines[+i][1] = e.value.trim(); });
@@ -553,6 +566,7 @@
         + '<button type="button" data-mic="' + i + '" ' + (dis && !on ? 'disabled ' : '') + 'style="width:32px;height:32px;min-width:32px;min-height:32px;aspect-ratio:1/1;box-sizing:border-box;flex:none;padding:0;display:grid;place-items:center;border-radius:50%;border:0;background:' + (on ? '#ef4444' : has ? '#34d399' : '#374151') + ';color:' + (has && !on ? '#06281b' : '#fff') + ';touch-action:none;-webkit-user-select:none;user-select:none;opacity:' + (dis && !on ? .4 : 1) + '">' + (on ? STP : MIC) + '</button>'
         + '<input data-la="' + i + '" dir="rtl" placeholder="عربي" value="' + esc(l[1]) + '" style="' + IN + '">'
         + (i === 'n' ? '<span></span><span></span>' : '<a href="#" data-del="' + i + '" style="color:#f87171;text-decoration:none;text-align:center">✕</a><span data-drag="' + i + '" title="اسحب للترتيب" style="touch-action:none;cursor:grab;display:flex;flex-direction:column;gap:3px;padding:6px 2px;-webkit-user-select:none;user-select:none"><i style="display:block;height:2px;width:12px;background:#94a3b8;border-radius:2px"></i><i style="display:block;height:2px;width:12px;background:#94a3b8;border-radius:2px"></i></span>') + '</div>'
+        + (l[3] && !has ? '<div style="display:flex;align-items:center;gap:6px;direction:ltr;margin:0 0 8px"><audio controls preload="metadata" src="' + esc(l[3]) + '" style="flex:1;min-width:0;height:34px"></audio><span style="font-size:11px;white-space:nowrap;opacity:.8">النطق الحالي</span></div>' : '')
         + (has ? '<div style="display:flex;align-items:center;gap:6px;direction:ltr;margin:0 0 8px"><audio controls preload="metadata" src="' + l[2].url + '" style="flex:1;min-width:0;height:34px"></audio><span style="font-size:11px;white-space:nowrap;opacity:.8">' + (l[2].mode === 'word' ? 'Word table' : 'Voice note') + '</span><a href="#" data-rx="' + i + '" style="color:#f87171;text-decoration:none;padding:4px">✕</a></div>' : '')
         + (String(ch) === String(i) ? '<div style="display:flex;gap:6px;margin:0 0 8px"><button type="button" data-cm="word" style="flex:1;padding:8px;border:0;border-radius:10px;background:#0f766e;color:#fff;font:800 12px inherit">Word table</button><button type="button" data-cm="voice" style="flex:1;padding:8px;border:0;border-radius:10px;background:#7c3aed;color:#fff;font:800 12px inherit">Voice note</button></div>' : '') + '</div>';
     }
@@ -563,6 +577,7 @@
       vStart({}, async function (blob) {
         var r = rec; rec = null; sync(); var tg = r.i === 'n' ? nw : lines[+r.i];
         if (tg) tg[2] = { blob: blob, mode: r.mode, url: URL.createObjectURL(blob) };
+        if (tg && tg[3] && r.mode === 'word') { paint(); var keepNew = await VE.yesno('تحفظ النطق الجديد بدل القديم؟', 'أيوه، احفظ الجديد', 'لأ، خلّي القديم'); if (!keepNew) { tg[2] = null; msg = 'فضل النطق القديم.'; paint(); return; } }
         msg = 'التسجيل جاهز (' + (r.mode === 'word' ? 'Word table' : 'Voice note') + ') — بيتحفظ لما تدوس حفظ.'; paint();
       }).then(function (ok) { if (!ok) { rec = null; paint(); } });
     }
@@ -592,7 +607,7 @@
         var i = b.dataset.mic, t = null, fired = false;
         b.oncontextmenu = function (e) { e.preventDefault(); };
         b.onpointerdown = function (e) { e.preventDefault(); fired = false; if (VR.rec) return; t = setTimeout(function () { fired = true; sync(); ch = i; paint(); }, 500); };
-        b.onpointerup = function () { clearTimeout(t); if (!fired) startRec(i, 'word'); };
+        b.onpointerup = function () { clearTimeout(t); if (fired) return; var tg = i === 'n' ? nw : lines[+i]; if (tg && tg[3] && !VR.rec) VE.yesno('الكلمة دي ليها نطق موجود. متأكد إنك عايز تعدّل نطقها؟', 'أيوه، أعدّل', 'لأ').then(function (ok) { if (ok) startRec(i, 'word'); }); else startRec(i, 'word'); };
         b.onpointercancel = b.onpointerleave = function () { clearTimeout(t); };
       });
       ov.querySelector('[data-ok]').onclick = async function () {
@@ -611,7 +626,7 @@
         } catch (e) { st.textContent = '❌ ' + e.message; }
       };
     }
-    host().appendChild(ov); paint();
+    host().appendChild(ov); paint(); loadExisting();
   };
   document.addEventListener('click', async function (e) {
     var t = (e.composedPath && e.composedPath()[0]) || e.target, b = t && t.closest && t.closest('[data-vea]'); if (!b) return;
@@ -750,7 +765,7 @@
       d.firstChild.querySelector('[data-ok]').onclick = async function () {
         var m = d.firstChild.querySelector('[data-m]'); if (!it.blob) { m.textContent = 'سجّل الصوت الأول.'; return; } m.textContent = 'جاري الرفع…';
         try { var url = await uploadAudio(it.blob, 'words');
-          if (cur) { await api('words_table?word_key=eq.' + encodeURIComponent(k), 'PATCH', { audio_url: url }); } else { await api('words_table', 'POST', { word: String(word).trim(), audio_url: url }); }
+          await putWord(word, url);
           try { window.__thWiReset && window.__thWiReset(); } catch (e) { } logAdd('تعديل صوت كلمة: ' + word, 'ydict'); VE.refresh(); d.remove();
         } catch (e) { m.textContent = '❌ ' + e.message; }
       };
@@ -786,7 +801,7 @@
           var m = d.firstChild.querySelector('[data-m]'), x = sel(); m.textContent = 'جاري الحفظ…';
           try {
             var url = await uploadAudio(blob, kind === 'word' ? 'words' : 'voice');
-            if (kind === 'word') { var k3 = x.text.toLowerCase().replace(/[.,\/#!$%^&*;:{}=\-_`~()?'"“”‘’]/g, '').replace(/\s+/g, ' ').trim(); await api('words_table', 'POST', { word: x.text, audio_url: url }); }
+            if (kind === 'word') { var k3 = x.text.toLowerCase().replace(/[.,\/#!$%^&*;:{}=\-_`~()?'"“”‘’]/g, '').replace(/\s+/g, ' ').trim(); await putWord(x.text, url); }
             else await api('voice_notes', 'POST', { trainee_id: ID, scope: date + '|' + key, word: x.text, occ: x.occ, start_idx: x.s, audio_url: url, status: 'active', trainee_name: S.getItem('thVWname') || null });
             logAdd(kind === 'word' ? 'نطق كلمة جديدة: ' + x.text : 'رسالة صوتية جديدة', 'ydict'); VE.refresh(); blob = null; paint('✓ اتحفظت' + (kind === 'word' ? ' في الـ Word table.' : ' وبتظهر للطالب على الكلمة (لو زرار السمّاعة شغّال عنده).'));
           } catch (e) { m.textContent = '❌ ' + e.message; }
@@ -815,9 +830,7 @@
           try {
             var url = await uploadAudio(blob, kind === 'word' ? 'words' : 'voice');
             if (kind === 'word') {
-              var ex = await api('words_table?word_key=eq.' + encodeURIComponent(k0) + '&select=word&limit=1');
-              if (ex && ex.length) await api('words_table?word_key=eq.' + encodeURIComponent(k0), 'PATCH', { audio_url: url });
-              else await api('words_table', 'POST', { word: word, audio_url: url });
+              await putWord(word, url);
             } else await api('voice_notes', 'POST', { trainee_id: ID, scope: String(date).slice(0, 10) + '|' + key, word: word, occ: 0, start_idx: -1, audio_url: url, status: 'active', trainee_name: S.getItem('thVWname') || null });
             logAdd(kind === 'word' ? 'نطق كلمة جديدة: ' + word : 'رسالة صوتية جديدة', 'ydict'); VE.refresh(); blob = null;
             paint('✓ اتحفظت' + (kind === 'word' ? ' في الـ Word table، وبتشتغل لأي طالب عنده الكلمة دي.' : ' للكلمة دي في الخانة دي بس.'));
