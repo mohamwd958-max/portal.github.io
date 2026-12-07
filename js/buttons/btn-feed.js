@@ -362,6 +362,7 @@ body.light-theme .fmenu{background:rgba(255,255,255,.98);border-color:rgba(15,23
 .pc.nf .nfm{flex:1;min-width:0}
 .pc.nf .nfc,.pc.nf .nft2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pc.nf .nft2{margin-top:5px}
+.pc.nf.open{overflow:visible!important;max-height:none!important}.pc.nf.open .nfc{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}.pc.nf.open .nft2{display:none}.pc.nf .nfb .rich{white-space:pre-wrap;overflow:visible;max-height:none;overflow-wrap:anywhere;line-height:1.7}
 .pc.nf.unread{background:rgba(59,130,246,.17)!important;border-color:rgba(96,165,250,.38)!important}
 body.light-theme .pc.nf.unread{background:rgba(59,130,246,.1)!important;border-color:rgba(59,130,246,.3)!important}
 /* the page never grows wider than the screen: long one-line titles are cut with … instead of pushing the cells out */
