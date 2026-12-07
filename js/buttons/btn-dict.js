@@ -26,7 +26,7 @@ const DT = {
   };
 const dictLoad = () => { try { return JSON.parse(localStorage.getItem(DICT.key) || 'null'); } catch (e) { return null; } };
 function setBd(k, on) { const it = thx.R.querySelector('.sdi[data-k="' + k + '"]'); if (!it) return; let bd = it.querySelector('.sdbd'); if (on && !bd) { bd = document.createElement('b'); bd.className = 'sdbd'; bd.textContent = '1'; it.appendChild(bd); } else if (!on && bd) bd.remove(); }
-function updBadge() { const t = dictLoad(), a = !!(t && !t.done), m = thx.MOD.mirror.mirIsOpen(); setBd('dict', a); setBd('mirror', m); thx.sbDot.base = a || m; thx.sbDot(); }
+function updBadge() { setBd('dict', false); setBd('mirror', false); thx.sbDot.base = false; thx.sbDot(); }   /* no automatic "1": a number shows only when the trainer creates something (meta.badge) */
 function dictSave(t) { try { t ? localStorage.setItem(DICT.key, JSON.stringify(t)) : localStorage.removeItem(DICT.key); } catch (e) { } updBadge(); }
 /* audio: every word is preloaded when the text is made, so a tap plays at once. Only our own recordings from words_table: no computer voice, ever */
   const aud = {};

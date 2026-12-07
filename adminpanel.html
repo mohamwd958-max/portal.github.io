@@ -1505,7 +1505,7 @@ function acStatsLoad(){rpcA('admin_timeline_stats').then(d=>{AC.stats=d&&d.act?d
 function acInit(){AC.edH=null;AC.pop=null;acStatsLoad();const id=ST[cur][2].id;if(AC.id!==id||!AC.ym){AC.id=id;AC.ym=cairoDate().slice(0,7);AC.sel=cairoDate()}AC.data=null;AC.msg='';acLoad()}
 async function acLoad(){
   const seq=++AC.seq,[a,b]=acBounds(AC.ym);acPaint();
-  try{const d=await rpcA('admin_calendar',{p_tid:AC.id,p_from:a,p_to:b});if(seq!==AC.seq)return;AC.data=d;try{const pl=await getJ('day_plan?select=day,hour,text&day=gte.'+a+'&day=lte.'+b+'&order=hour.asc');AC.plan=Array.isArray(pl)?pl:[]}catch(e){AC.plan=[]}try{const pe=await getJ('session_live?select=id,day&trainee_id=eq.'+AC.id+'&status=eq.pending&day=gte.'+a+'&day=lte.'+b);AC.pend=Array.isArray(pe)?pe:[]}catch(e){AC.pend=[]}if(seq!==AC.seq)return}
+  try{const d=await rpcA('admin_calendar',{p_tid:AC.id,p_from:a,p_to:b});if(seq!==AC.seq)return;AC.data=d;try{const pl=await getJ('day_plan?select=day,hour,text&day=gte.'+a+'&day=lte.'+b+'&order=hour.asc');AC.plan=Array.isArray(pl)?pl:[]}catch(e){AC.plan=[]}try{const pe=await getJ('session_live?select=id,day&trainee_id=eq.'+AC.id+'&status=eq.pending&day=gte.'+a+'&day=lte.'+b);AC.pend=Array.isArray(pe)?pe:[]}catch(e){AC.pend=[]}try{const lg=await getJ('session_live?select=id,day,summary&trainee_id=eq.'+AC.id+'&status=eq.done&day=gte.'+a+'&day=lte.'+b+'&order=id.asc');AC.logs=Array.isArray(lg)?lg:[]}catch(e){AC.logs=[]}if(seq!==AC.seq)return}
   catch(x){if(seq!==AC.seq)return;AC.data={err:x.message}}
   acPaint();
 }
@@ -1527,7 +1527,7 @@ function acPaint(){
     cells+='<button class="acd'+c+(q.pnd?' pnd':'')+(q.hol?' hol':'')+(d===AC.data.today?' today':'')+((AC.multi?AC.multi.includes(d):d===AC.sel)?' sel':'')+'" data-acd="'+d+'">'+k+((AC.pend||[]).some(p=>p.day===d)?'<em style="color:#f59e0b;font-style:normal;font-size:10px;margin-inline-start:2px">❗</em>':'')+(nos.length?'<small>#'+nos.join(' #')+'</small>':'')+'</button>';
   }
   const leg=[['att','حضر'],['abs','ما جاش'],['lv','Planned leave'],['pnd','طلب مستني'],['off','إجازة أكيدة'],['hol','أجازة رسمية']].map(x=>'<span><i class="ack '+x[0]+'"></i>'+x[1]+'</span>').join('');
-  e.innerHTML='<div class="wrap">'+acStats()+(AC.multi&&AC.multi.length>1?'':acPlan())+'<div class="card">'+nav+'<div class="acg">'+cells+'</div><div class="acleg" dir="rtl">'+leg+'</div><p class="hint">الشهر ده: حضر '+na+' · ما جاش '+nx+'</p><p class="hint">اسحب صباعك على الأيام علشان تحدّد كذا يوم مرة واحدة.</p></div>'+(AC.multi&&AC.multi.length>1?acMulti():acPanel())+'</div>';
+  e.innerHTML='<div class="wrap">'+acStats()+''+'<div class="card">'+nav+'<div class="acg">'+cells+'</div><div class="acleg" dir="rtl">'+leg+'</div><p class="hint">الشهر ده: حضر '+na+' · ما جاش '+nx+'</p><p class="hint">اسحب صباعك على الأيام علشان تحدّد كذا يوم مرة واحدة.</p></div>'+(AC.multi&&AC.multi.length>1?acMulti():acPanel())+'</div>';
 }
 const egp=n=>Math.round(+n||0).toLocaleString('en-US')+' ج';
 const f1=n=>(Math.round((+n||0)*10)/10).toString();
@@ -1587,6 +1587,7 @@ async function apSave(h,val){
     else await sb('day_plan?day=eq.'+d+'&hour=eq.'+h,{method:'DELETE'})}
   catch(x){AC.msg='ما اتحفظش: '+x.message;acLoad()}
 }
+document.addEventListener('focusout',async e=>{const i=e.target.closest&&e.target.closest('#ac_ui [data-aclog]');if(!i)return;const l=(AC.logs||[]).find(x=>String(x.id)===i.dataset.aclog);if(!l)return;const cells=i.value.split('\n').map(t=>t.trim()).filter(Boolean);l.summary=Object.assign({},l.summary||{},{cells});try{await write('session_live?id=eq.'+l.id,'PATCH',{summary:l.summary,updated_at:new Date().toISOString()})}catch(x){alert('ما اتحفظش: '+x.message)}});
 document.addEventListener('keydown',e=>{const i=e.target.closest&&e.target.closest('#ac_ui [data-apin]');if(!i)return;if(e.key==='Enter'){e.preventDefault();i.blur()}else if(e.key==='Escape'){i.dataset.esc=1;AC.edH=null;apRepaint()}});
 document.addEventListener('focusout',e=>{const i=e.target.closest&&e.target.closest('#ac_ui [data-apin]');if(!i||i.dataset.esc||page!=='cal')return;apSave(+i.dataset.apin,i.value)});
 function acMulti(){
@@ -1604,7 +1605,7 @@ function acPanel(){
   if(tags.length)h+='<div class="chips">'+tags.map(x=>'<span>'+x+'</span>').join('')+'</div>';
   {const pp=(AC.pend||[]).filter(p=>p.day===d);if(pp.length)h+='<div class="chips"><span>❗ لا زالت هذه الجلسة قيد المراجعة</span></div><button class="btn ghost" data-swrv="'+pp[0].id+'" style="width:100%;margin-top:6px">راجع الجلسة</button>'}
   h+=q.ses.map(s=>'<div class="acs" dir="auto"><b>'+(s.no!=null?'Session #'+esc(s.no):'Session')+'</b> '+esc(s.title||'')+(s.sub?' · '+esc(s.sub):'')+'<br><small>'+(s.start?t5(s.start)+(s.end?' – '+t5(s.end):''):s.attended?'':'مفيش وقت بداية متسجل')+'</small></div>').join('');
-  if(q.ses.length)h+='<button class="btn ghost" data-acds style="width:100%;margin-top:6px">تفاصيل اليوم في Daily supply</button>';
+  (AC.logs||[]).filter(l=>l.day===d).forEach(l=>{const c=((l.summary&&l.summary.cells)||[]).join('\n');h+='<label class="hint" style="display:block;margin-top:8px">اللي اتعمل (ليك بس، مش بيتبعت للطالب)</label><textarea class="in" dir="auto" rows="4" data-aclog="'+l.id+'" style="width:100%" placeholder="اكتب اللي عملتوه…">'+esc(c)+'</textarea>'});
   h+='<button class="btn '+(q.lv?'ghost':'ac')+'" data-acmk1="'+(q.lv?'clear':'leave')+'" dir="rtl" style="width:100%;margin-top:10px"'+dis+'>'+(q.lv?'إلغاء الإجازة':'🌴 إدّيته إجازة (Planned leave)')+'</button><p class="hint" style="margin:4px 0 0">الإجازة دي محسوبة ومخطّط لها، مش غياب.</p>';
   if(past)h+='<button class="btn '+(q.abs?'ghost':'ac')+'" data-acabs dir="rtl" style="width:100%;margin-top:10px"'+dis+'>'+(q.abs?'إلغاء علامة «ما جاش»':'❌ ما جاش اليوم ده')+'</button>';
   const o=q.hol;
@@ -1759,7 +1760,6 @@ async function swReview(id){
    +'<label class="hint" style="display:block;margin-top:8px">العنوان الفرعي</label><input class="in" dir="auto" id="swv_u" value="'+esc(x.sub_title||'')+'">'
    +'<label class="hint" style="display:block;margin-top:10px">Metrics (من 10)</label><div class="g2" id="swv_mt">'+[['attendance','Attendance',10],['attitude','Compliance',Math.max(0,10-((x.summary&&x.summary.review&&x.summary.review.miss)||0))],['soft_skills','Soft skills',''],['performance','Performance',''],['revision','Revision','']].map(f=>'<div><label class="hint">'+f[1]+'</label><input class="in" type="number" min="0" max="10" step="0.5" data-mt="'+f[0]+'" value="'+f[2]+'"></div>').join('')+'</div>'
    +'<label class="hint" style="display:block;margin-top:10px">اللي حصل في الجلسة (خلايا: عدّل/امسح/ضيف)</label><div id="swv_c"></div><button class="btn ghost" data-swv="add" style="height:34px;margin-top:4px">+ ضيف خلية</button>'
-   +'<label class="row" style="gap:6px;margin-top:8px"><input type="checkbox" id="swv_send" checked> ابعت للطالب إشعار واحد بعد الاعتماد</label>'
    +'<p class="hint" id="swv_m" role="status"></p><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn ac" data-swv="ok">اعتمد الجلسة</button><button class="btn ghost" data-swv="drop" style="color:#ef4444">امسح الجلسة</button><button class="btn ghost" data-swv="later">بعدين</button></div></div>';
   let cells=(x.summary&&x.summary.cells)||[];
   if(!cells.length){try{const pj=JSON.parse(localStorage.getItem('thVEpend:'+r.id)||'null');cells=((pj&&pj.cards)||[]).map(c=>c.t).filter(Boolean)}catch(er){}}
@@ -1782,7 +1782,7 @@ async function swReview(id){
       const mt={};o.querySelectorAll('[data-mt]').forEach(q=>{if(q.value!=='')mt[q.dataset.mt]=Math.max(0,Math.min(10,+q.value))});
       if(Object.keys(mt).length){const ex2=await getJ('daily_supply?select=id&trainee_id=eq.'+r.id+'&supply_date=eq.'+day+'&limit=1');if(ex2[0])await write('daily_supply?id=eq.'+ex2[0].id,'PATCH',mt)}
       await write('session_live?id=eq.'+id,'PATCH',{status:'done',session_number:no,title:v('t'),sub_title:v('u'),summary:Object.assign({},x.summary||{},{cells:fin,metrics:mt}),updated_at:new Date().toISOString()});
-      if(fin.length&&o.querySelector('#swv_send').checked){await write('notifications','POST',[{trainee_id:r.id,kind:'message',title:'🔔 جلسة '+no+(v('t')?' · '+v('t'):'')+' — المطلوب منك',body:fin.join('، '),meta:{category:'general',persist:'ack',cards:fin.map(t=>({k:null,t}))}}]);try{localStorage.removeItem('thVEpend:'+r.id)}catch(er){}}
+      try{localStorage.removeItem('thVEpend:'+r.id)}catch(er){}
       try{await rpcA('admin_session_sync',{p_tid:r.id})}catch(e3){}
       o.remove();swRunLoad();if(page==='cal')acLoad()}catch(er){b.disabled=false;m.textContent='❌ '+er.message}};
   document.body.appendChild(o);
@@ -1929,7 +1929,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-pend
   if(!o){dashPaint();return}
   if(b.dataset.pend==='drop'){if(confirm('تمسح الإشعار المؤجّل ده من غير ما يتبعت؟')){localStorage.removeItem(k);dashPaint()}return}
   if(b.dataset.pend==='open'){const i=ST.findIndex(r=>r[2]&&r[2].id===id);if(i>=0)dashOpen(i);return}
-  if(b.dataset.pend==='send'){b.disabled=true;b.textContent='جاري الإرسال…';try{await write('notifications','POST',[{trainee_id:id,kind:'message',title:'رسالة من مدرّبك',body:'',meta:Object.assign({category:'general',persist:'ack',cards:(o.cards||o.items.map(t=>({k:null,t}))).map(c=>({k:c.k||null,t:c.t}))},o.keys&&Object.keys(o.keys).length?{badge:o.keys}:{})}]);localStorage.removeItem(k)}catch(x){alert('❌ '+x.message)}dashPaint()}
+  if(b.dataset.pend==='send'){b.disabled=true;b.textContent='جاري الإرسال…';try{if(o.keys&&Object.keys(o.keys).length)await write('notifications','POST',[{trainee_id:id,kind:'badge',title:'badge',body:'',meta:{category:'general',persist:'24h',silent:true,badge:o.keys}}]);localStorage.removeItem(k)}catch(x){alert('❌ '+x.message)}dashPaint()}
 });
 /* small floating 🧩: students who still have unsent / unfinished basket items. Tap = brief list, each row opens that student's View page. Reminds every ~5h. */
 (function(){

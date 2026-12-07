@@ -2123,6 +2123,7 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
     if (sb && total) { var t2 = document.createElement('i'); t2.className = 'thbd'; t2.textContent = total; sb.style.position = sb.style.position || 'fixed'; sb.appendChild(t2); }
   }
   if (side) side.addEventListener('click', function (e) {
+    var b0 = e.target.closest('.sdi[data-k]'); if (b0 && (b0.dataset.k === 'ydict' || b0.dataset.k === 'res')) { var k0 = b0.dataset.k; SEENA[k0 + new Date().toDateString()] = NEWT.filter(function (x) { return (x.source === 'tefl' || x.source === 'dictation') ? k0 === 'res' : k0 === 'ydict'; }).length; stSet('thCdSeenA', JSON.stringify(SEENA)); }
     var b = e.target.closest('.sdi[data-k]'); if (!b) return; var k = b.dataset.k, ch = false;
     nots.forEach(function (n) { if (n.meta && n.meta.badge && n.meta.badge[k] != null && !bdSeen[n.id + ':' + k]) { bdSeen[n.id + ':' + k] = 1; ch = true; } });
     if (ch) { bdSave(); paintBadges(); }
@@ -2132,7 +2133,7 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
   var MEM = {}; function stGet(k, sess) { if (VWM) return MEM[k] || null; try { return (sess ? sessionStorage : localStorage).getItem(k); } catch (e) { return MEM[k] || null; } }
   function stSet(k, v, sess) { if (VWM) { MEM[k] = v; return; } try { (sess ? sessionStorage : localStorage).setItem(k, v); } catch (e) { MEM[k] = v; } }
   function jget(k, sess) { try { return JSON.parse(stGet(k, sess) || '{}'); } catch (e) { return {}; } }
-  var DONE = jget('thCdDone'), LATER = jget('thCdLater'), SHOWN = jget('thCdShown', true);
+  var SEENA = jget('thCdSeenA'), DONE = jget('thCdDone'), LATER = jget('thCdLater'), SHOWN = jget('thCdShown', true);
   function cardsOf(n) {
     var m = n.meta || {}, out = [];
     if (m.cards && m.cards.length) { if (n.body) out.push({ t: n.body, k: null, i: 'b' }); m.cards.forEach(function (c, i) { out.push({ t: c.t, k: c.k || null, i: i }); }); }
@@ -2140,9 +2141,14 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
     return out.map(function (c) { c.nid = n.id; c.id = n.id + ':' + c.i; c.n = n; return c; });
   }
   function liveCards() {
-    var o = []; nots.forEach(function (n) { if (n.meta && n.meta.persist === 'ack' && !n.read_at && fresh24(n)) cardsOf(n).forEach(function (c) { if (!DONE[c.id]) o.push(c); }); });
+    var o = [];   /* the Compass holds only to-dos from قاموسك and الموارد (no trainer messages any more) */
     if (REV.length) { var rid = 'rev:' + new Date().toDateString() + ':' + REV.length; if (!DONE[rid]) { var d0 = new Date(); d0.setHours(0, 0, 0, 0); o.unshift({ t: (ar() ? 'مراجعة النهارده: ' + REV.length + ' عنصر' : 'Today\'s revision: ' + REV.length + ' items'), k: null, rev: 1, i: 'r', nid: 'rev', id: rid, n: { id: 'rev', created_at: d0.toISOString(), meta: { persist: 'ack' } } }); } }
-    if (NEWT.length) { var nid = 'new:' + new Date().toDateString() + ':' + NEWT.length; if (!DONE[nid]) { var d1 = new Date(); d1.setHours(0, 0, 0, 0); o.unshift({ t: (ar() ? 'جديد النهارده: ' + NEWT.length + ' عنصر' : 'New today: ' + NEWT.length + ' items'), k: null, rev: 2, i: 'n', nid: 'new', id: nid, n: { id: 'new', created_at: d1.toISOString(), meta: { persist: 'ack' } } }); } }
+    ['ydict', 'res'].forEach(function (ar_) {
+      var its = NEWT.filter(function (x) { return (x.source === 'tefl' || x.source === 'dictation') ? ar_ === 'res' : ar_ === 'ydict'; }), td = new Date().toDateString();
+      if (!its.length || its.length <= (SEENA[ar_ + td] || 0)) return;
+      var d1 = new Date(); d1.setHours(0, 0, 0, 0);
+      o.unshift({ t: (ar() ? (ar_ === 'ydict' ? 'جديد في قاموسك النهارده: ' : 'جديد في الموارد النهارده: ') + its.length : (ar_ === 'ydict' ? 'New in your dictionary today: ' : 'New in Resources today: ') + its.length), k: ar_, rev: 2, i: 'n' + ar_, nid: 'new' + ar_, id: 'new:' + ar_ + ':' + td + ':' + its.length, n: { id: 'new' + ar_, created_at: d1.toISOString(), meta: { persist: 'ack' } } });
+    });
     return o;
   }
   var REV = [], NEWT = [];

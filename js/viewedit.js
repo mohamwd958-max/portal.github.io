@@ -214,12 +214,10 @@
     d.querySelector('[data-n]').onclick = function () { pendSave(true); d.remove(); pToast && pToast(VE.log.length ? 'اتأجّل · في ' + VE.log.length + ' حاجة مستنية، هتتبعت مع بعض' : 'تمام'); };
     d.querySelector('[data-drop]').onclick = function (e) { e.preventDefault(); if (!VE.log.length || confirm('تمسح ' + VE.log.length + ' حاجة معلّقة من غير ما تبعتها؟')) { logClear(); d.remove(); } };
     d.querySelector('[data-s]').onclick = async function () {
-      var big = !hasK || chk.checked, t = ta.value.trim(), m = d.querySelector('[data-m]'), bdg = hasK ? JSON.parse(JSON.stringify(VE.keys)) : null;
-      if (big && !t && !mv.blob && !VE.cards.length) { d.remove(); return; }
-      m.textContent = 'جاري الإرسال…';
+      var m = d.querySelector('[data-m]'), bdg = hasK ? JSON.parse(JSON.stringify(VE.keys)) : null;
+      m.textContent = 'جاري الحفظ…';
       try {
-        if (big) { var vu = mv.blob ? await vUpload(mv.blob, 'n') : null, mt = { category: 'general', persist: 'ack', voice: vu, cards: VE.cards.map(function (c) { return { k: c.k, t: c.t }; }) }; if (bdg) mt.badge = bdg; await api('notifications', 'POST', [{ trainee_id: ID, kind: 'message', title: 'رسالة من مدرّبك', body: t, meta: mt }]); }
-        else await api('notifications', 'POST', [{ trainee_id: ID, kind: 'message', title: '🔔 فيه جديد عندك', body: VE.log.join('، '), meta: { category: 'general', group: 'badge', persist: '24h', badge: bdg } }]);
+        if (bdg) await api('notifications', 'POST', [{ trainee_id: ID, kind: 'badge', title: 'badge', body: '', meta: { category: 'general', persist: '24h', silent: true, badge: bdg } }]);
         logClear(); d.remove(); }
       catch (e) { m.textContent = '❌ ' + e.message; }
     };
