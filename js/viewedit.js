@@ -532,7 +532,7 @@
     var ex = await api('words_table?word=eq.' + encodeURIComponent(word) + '&select=word&limit=1');
     if (!(ex && ex.length)) ex = await api('words_table?word_key=eq.' + encodeURIComponent(k) + '&select=word&limit=1');
     if (ex && ex.length) await api('words_table?word=eq.' + encodeURIComponent(ex[0].word), 'PATCH', { audio_url: url });
-    else await api('words_table', 'POST', { word: word, audio_url: url });
+    else { try { await api('words_table', 'POST', { word: word, audio_url: url }); } catch (e) { if (/409|duplicate|unique/i.test(String(e && e.message))) await api('words_table?word=eq.' + encodeURIComponent(word), 'PATCH', { audio_url: url }); else throw e; } }
   }
   VE.putWord = putWord;
   async function saveAudio(en, blob, mode, dte) {
@@ -757,7 +757,7 @@
   VE.wordVoice = async function (word) {
     var k = String(word || '').toLowerCase().replace(/[.,\/#!$%^&*;:{}=\-_`~()?'"“”‘’]/g, '').replace(/\s+/g, ' ').trim(); if (!k) return;
     var it = {}, cur = null, d = modal('');
-    try { var j = await api('words_table?word_key=eq.' + encodeURIComponent(k) + '&select=id,audio_url&order=id.asc'); cur = j && j.length ? j : null; } catch (e) { }
+    try { var j = await api('words_table?word_key=eq.' + encodeURIComponent(k) + '&select=word,audio_url&order=word.asc'); cur = j && j.length ? j : null; } catch (e) { }
     function paint(msg) {
       d.firstChild.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b dir="ltr">🎙 ' + esc(word) + '</b><button data-x style="border:0;background:#e5e7eb;border-radius:50%;width:30px;height:30px">✕</button></div><p style="font-size:12px;margin:8px 0">' + (cur ? 'الصوت الحالي (' + cur.length + '):' : 'الكلمة دي مالهاش صوت لسه.') + '</p>'
         + (cur ? cur.map(function (r) { return '<audio controls src="' + r.audio_url + '" style="height:30px;width:100%;margin:2px 0"></audio>'; }).join('') : '') + '<div>' + micHtml('wv', it) + '</div>'
