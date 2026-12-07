@@ -864,7 +864,7 @@
 
   function btn() {
     if (document.getElementById('thVEbar') || !document.body) return;
-    derive();
+    try { if (typeof derive === "function") derive(); } catch (e) { }
     var bar = document.createElement('div'); bar.id = 'thVEbar';
     bar.style.cssText = 'position:fixed;right:10px;left:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:2147483647;display:flex;flex-direction:column;align-items:flex-end;gap:10px;width:auto;box-sizing:border-box;padding:0;background:none;border:0;box-shadow:none';
     var row = document.createElement('div'); row.style.cssText = 'display:flex;flex-direction:column;align-items:flex-end;gap:10px;width:auto'; bar.appendChild(row);
