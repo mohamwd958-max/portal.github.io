@@ -18,14 +18,14 @@
     en: { dow: ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'], ses: 'Sessions', wk: 'Weekly off', end: 'Month-end break', day: 'Session day',
           today: 'Today', run: 'Longest break', to: 'to', days: 'days', prev: 'Previous month', next: 'Next month',
           att: 'Attended', abs: 'Did not attend', lv: 'Planned leave', pnd: 'Waiting for approval', hol: 'Official holiday', off: 'Holiday (off)', hols: 'Official holidays this month', expected: 'expected date',
-          sesN: 'Session', res: 'Open Resources', none: 'Nothing recorded for this day.', hint: 'Tap a coming day to select it, or press and hold, then drag over several days.',
+          sesN: 'Session', res: 'Open Resources', none: 'Nothing recorded for this day.', hint: 'Tap a coming day to select it, or press and hold, then drag over several days.', more: 'More details',
           picked: 'Selected days', why: 'Short reason', send: "I can't attend — send to my trainer", clear: 'Clear', sending: 'Sending…', sent: 'Sent. Waiting for your trainer.', loading: 'Loading…', retry: 'Try again',
           fail: 'Could not load your days.', e_session: 'Please sign in again.', e_details: 'Write a short reason first.', e_dates: 'Only coming days can be sent.', e_already: 'One of these days already has a request or approved leave. Reload and try again.',
           e_limit: 'Too many requests. Try again later.', e_holiday: 'One of these days is a holiday.', e_net: 'Not sent. Check your connection and try again.', e_max: 'You can select up to 60 days at once.' },
     ar: { dow: ['سبت', 'أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة'], ses: 'جلسات', wk: 'إجازة أسبوعية', end: 'إجازة نهاية الشهر', day: 'يوم جلسة',
           today: 'اليوم', run: 'أطول إجازة متصلة', to: 'إلى', days: 'أيام', prev: 'الشهر السابق', next: 'الشهر التالي',
           att: 'حضرت', abs: 'لم تحضر', lv: 'إجازة مخططة', pnd: 'في انتظار الموافقة', hol: 'إجازة رسمية', off: 'إجازة', hols: 'الإجازات الرسمية هذا الشهر', expected: 'موعد متوقع',
-          sesN: 'جلسة رقم', res: 'فتح الموارد', none: 'لا يوجد شيء مسجل في هذا اليوم.', hint: 'اضغط على يوم قادم لاختياره، أو اضغط مطولًا ثم اسحب على عدة أيام.',
+          sesN: 'جلسة رقم', res: 'فتح الموارد', none: 'لا يوجد شيء مسجل في هذا اليوم.', hint: 'اضغط على يوم قادم لاختياره، أو اضغط مطولًا ثم اسحب على عدة أيام.', more: 'مزيد من التفاصيل',
           picked: 'الأيام المختارة', why: 'سبب مختصر', send: 'لن أستطيع الحضور — إرسال للمدرب', clear: 'مسح الاختيار', sending: 'جارٍ الإرسال…', sent: 'تم الإرسال، في انتظار رد المدرب.', loading: 'جارٍ التحميل…', retry: 'إعادة المحاولة',
           fail: 'تعذر تحميل أيامك.', e_session: 'سجّل الدخول من جديد.', e_details: 'اكتب سببًا مختصرًا أولًا.', e_dates: 'يمكن إرسال الأيام القادمة فقط.', e_already: 'يوم من هذه الأيام عليه طلب أو إجازة مقبولة. أعد التحميل وحاول مرة أخرى.',
           e_limit: 'طلبات كثيرة، حاول لاحقًا.', e_holiday: 'يوم من هذه الأيام إجازة.', e_net: 'لم يتم الإرسال. تأكد من الاتصال وحاول مرة أخرى.', e_max: 'يمكنك اختيار 60 يومًا بحد أقصى في المرة الواحدة.' }
@@ -60,11 +60,11 @@
   var CSS = '' +
     '.tcal-card{box-sizing:border-box;width:100%;min-height:100%;padding:24px 18px 28px;border-radius:28px;background:var(--pcard);border:1px solid var(--sbd);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);color:var(--ink);font-family:Cairo,Inter,sans-serif}' +
     '.tcal{max-width:560px;margin:0 auto}' +
-    '.tcal-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:20px}' +
+    '.tcal-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:30px!important}' +
     '.tcal-t{flex:1;text-align:center;font:800 19px Cairo,Inter,sans-serif}' +
     '.tcal-n{width:40px;height:40px;border-radius:50%;border:1px solid var(--sbd);background:var(--chip);color:var(--ink);font:700 20px/1 Inter,sans-serif;cursor:pointer}' +
     '.tcal-dow,.tcal-row{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}' +
-    '.tcal-dow{margin-bottom:10px;text-align:center;font:700 11.5px Cairo,Inter,sans-serif;color:var(--ink2)}' +
+    '.tcal-dow{margin-bottom:20px!important;text-align:center;font:700 11.5px Cairo,Inter,sans-serif;color:var(--ink2)}' +
     '.tcal-rows{display:flex;flex-direction:column;gap:14px}' +
     '.tcal-d{box-sizing:border-box;aspect-ratio:1;border-radius:14px;display:flex;align-items:center;justify-content:center;border:1px solid var(--sbd);background:var(--chip);color:var(--ink);font:700 14px Inter,Cairo,sans-serif}' +
     '.tcal-x{border:0;background:none}' +
@@ -75,7 +75,7 @@
     '.tcal-s b{color:var(--ink)}' +
     '.tcal-lg{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 18px;margin-top:16px;font:600 12px Cairo,Inter,sans-serif;color:var(--ink2)}' +
     '.tcal-sw{display:inline-block;width:14px;height:14px;border-radius:5px;vertical-align:-2px;margin-inline-end:6px;border:1px solid var(--sbd)}' +
-    '.tcal-td{display:block;margin:16px auto 0;padding:8px 18px;border-radius:999px;border:1px solid var(--sbd);background:var(--chip);color:var(--ink);font:700 12.5px Cairo,Inter,sans-serif;cursor:pointer}' +
+    '.tcal-ft{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:16px!important}.tcal-i{width:38px;height:38px;border-radius:50%;border:1px solid var(--sbd);background:var(--chip);color:var(--ink);font:800 17px/1 Inter,sans-serif;cursor:pointer}.tcal-ov{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(6,8,14,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}.tcal-pop{position:relative;width:min(100%,380px);max-height:80vh;overflow:auto;box-sizing:border-box;padding:20px 18px;border-radius:22px;background:var(--pcard);border:1px solid var(--sbd);color:var(--ink);font:600 13.5px/1.7 Cairo,Inter,sans-serif;text-align:start}.tcal-pop h4{margin:0 0 14px!important;padding-inline-end:34px;font:800 16px Cairo,Inter,sans-serif}.tcal-pop>div{margin-bottom:10px!important}.tcal-pop .tcal-x2{position:absolute;top:12px;inset-inline-end:12px;width:30px;height:30px;border-radius:50%;border:0;background:var(--chip);color:var(--ink);font-size:14px;cursor:pointer}.tcal-pop .tcal-lg{flex-direction:column;align-items:flex-start;gap:10px;margin-top:6px!important;justify-content:flex-start}.tcal-pop .tcal-sw{margin-inline-end:12px!important}.tcal-td{display:block;margin:0!important;padding:8px 18px;border-radius:999px;border:1px solid var(--sbd);background:var(--chip);color:var(--ink);font:700 12.5px Cairo,Inter,sans-serif;cursor:pointer}' +
     'button.tcal-d{position:relative;flex-direction:column;padding:0;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}' +
     '.tcal-d small{font:700 9px/1.2 Inter,Cairo,sans-serif;opacity:.9}' +
     '.tcal-rows.drag{cursor:grabbing}' +
@@ -233,21 +233,21 @@
           return '<div dir="auto">' + longDay(o.day) + ': <b>' + esc(o.name) + '</b>' + (o.definite_off ? ' — ' + t.off : '') + (o.tentative ? ' (' + t.expected + ')' : '') + '</div>';
         }).join('') + '</div>' : '';
         var status = S.err ? '<div class="tcal-msg">' + t.fail + '<button type="button" class="tcal-b" data-a="retry">' + t.retry + '</button></div>' :
-          !token() ? '<div class="tcal-msg">' + t.e_session + '</div>' : !S.data ? '<div class="tcal-msg">' + t.loading + '</div>' : '<div class="tcal-hint">' + t.hint + '</div>';
+          !token() ? '<div class="tcal-msg">' + t.e_session + '</div>' : !S.data ? '<div class="tcal-msg">' + t.loading + '</div>' : '';
         function sw(cls, label) { return '<span><i class="tcal-sw ' + cls + '"></i>' + label + '</span>'; }
+        var arrP = '<button type="button" class="tcal-n" data-a="p" aria-label="' + t.prev + '">‹</button>', arrN = '<button type="button" class="tcal-n" data-a="n" aria-label="' + t.next + '">›</button>';
+        var more = S.info ? '<div class="tcal-ov" data-a="ov"><div class="tcal-pop" dir="' + (ar ? 'rtl' : 'ltr') + '"><button type="button" class="tcal-x2" data-a="x" aria-label="Close">✕</button><h4>' + t.more + '</h4>' +
+          '<div>' + t.hint + '</div>' +
+          '<div><b>' + nf(P.sessions) + '</b> ' + t.ses + ' · <b>' + nf(P.wk) + '</b> ' + t.wk + ' · <b>' + nf(P.end) + '</b> ' + t.end + '</div>' +
+          '<div>' + t.run + ': <b>' + nf(P.run.from) + '</b> ' + t.to + ' <b>' + nf(P.run.to) + '</b> (' + nf(P.run.len) + ' ' + t.days + ')</div>' +
+          '<div class="tcal-lg">' + sw('', t.day) + sw('tcal-w', t.wk) + sw('tcal-e', t.end) + sw('tcal-lv', t.lv) + sw('tcal-pnd', t.pnd) + sw('tcal-h1', t.off) + '</div></div></div>' : '';
         b.innerHTML = '<section class="tcal-card"><div class="tcal">' +
-          '<div class="tcal-h"><button type="button" class="tcal-n" data-a="p" aria-label="' + t.prev + '">' + (ar ? '›' : '‹') + '</button>' +
-          '<div class="tcal-t">' + title + '</div>' +
-          '<button type="button" class="tcal-n" data-a="n" aria-label="' + t.next + '">' + (ar ? '‹' : '›') + '</button></div>' +
+          '<div class="tcal-h">' + (ar ? arrN : arrP) + '<div class="tcal-t">' + title + '</div>' + (ar ? arrP : arrN) + '</div>' +
           '<div class="tcal-dow">' + t.dow.map(function (n) { return '<span>' + n + '</span>'; }).join('') + '</div>' +
           '<div class="tcal-rows">' + h + '</div>' + status +
           '<div class="tcal-msg" role="status" aria-live="polite">' + (S.msg ? t[S.msg] : '') + '</div>' +
-          sendPanel(t) + dayPanel(t) +
-          '<div class="tcal-s"><div><b>' + nf(P.sessions) + '</b> ' + t.ses + ' · <b>' + nf(P.wk) + '</b> ' + t.wk + ' · <b>' + nf(P.end) + '</b> ' + t.end + '</div>' +
-          '<div>' + t.run + ': <b>' + nf(P.run.from) + '</b> ' + t.to + ' <b>' + nf(P.run.to) + '</b> (' + nf(P.run.len) + ' ' + t.days + ')</div>' +
-          (S.data ? '<div>' + t.att + ': <b>' + nf(na) + '</b> · ' + t.abs + ': <b>' + nf(nx) + '</b></div>' : '') + '</div>' +
-          '<div class="tcal-lg">' + sw('', t.day) + sw('tcal-w', t.wk) + sw('tcal-e', t.end) + sw('tcal-att', t.att) + sw('tcal-abs', t.abs) + sw('tcal-lv', t.lv) + sw('tcal-pnd', t.pnd) + sw('tcal-h1', t.off) + '</div>' +
-          hols + '<button type="button" class="tcal-td" data-a="t">' + t.today + '</button></div></section>';
+          sendPanel(t) + dayPanel(t) + hols +
+          '<div class="tcal-ft"><button type="button" class="tcal-td" data-a="t">' + t.today + '</button><button type="button" class="tcal-i" data-a="i" aria-label="' + t.more + '">!</button></div>' + more + '</div></section>';
         wire();
       }
       /* ---- selecting days: tap toggles; long press (mouse: press) then drag paints the same change on every day the pointer passes over ---- */
@@ -339,6 +339,9 @@
         var q = function (s) { return b.querySelector(s); };
         q('[data-a="p"]').onclick = function () { var x = new Date(v.y, v.m - 1, 1); go(x.getFullYear(), x.getMonth()); };
         q('[data-a="n"]').onclick = function () { var x = new Date(v.y, v.m + 1, 1); go(x.getFullYear(), x.getMonth()); };
+        q('[data-a="i"]').onclick = function () { S.info = true; draw(); };
+        if (q('[data-a="x"]')) q('[data-a="x"]').onclick = function () { S.info = false; draw(); };
+        if (q('[data-a="ov"]')) q('[data-a="ov"]').onclick = function (e) { if (e.target === this) { S.info = false; draw(); } };
         q('[data-a="t"]').onclick = function () { var n = today(); go(+n.slice(0, 4), +n.slice(5, 7) - 1); };
         if (q('[data-a="retry"]')) q('[data-a="retry"]').onclick = load;
         var rows = q('.tcal-rows');
