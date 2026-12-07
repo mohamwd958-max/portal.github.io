@@ -678,17 +678,6 @@
     paint();
   }
   VE.dandanaSuggest = function () { dandanaSuggest().catch(function (e) { alert('❌ ' + e.message); }); };
-  /* once a day per student: a small card asking if there should be a Dandana today */
-  function dandanaAsk() {
-    try { if (localStorage.getItem(DNK) || document.getElementById('thVEdq')) return; } catch (e) { return; }
-    var c = document.createElement('div'); c.id = 'thVEdq';
-    c.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--thVEh,0px) + 12px);z-index:2147483645;width:calc(100vw - 24px);max-width:420px;box-sizing:border-box;background:#111827;color:#fff;border:1px solid #34d399;border-radius:16px;padding:12px;direction:rtl;font:700 13px Cairo,Inter,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.5)';
-    c.innerHTML = '🎵 تضيف دندنة النهارده لـ ' + esc(S.getItem('thVWname') || 'الطالب') + '؟<div style="display:flex;gap:8px;margin-top:8px"><button data-y style="flex:1;padding:8px;border:0;border-radius:10px;background:#34d399;color:#062;font:800 13px inherit">آه</button><button data-n style="flex:1;padding:8px;border:0;border-radius:10px;background:#374151;color:#fff;font:800 13px inherit">لأ النهارده</button></div>';
-    host().appendChild(c);
-    c.querySelector('[data-y]').onclick = function () { c.remove(); VE.dandanaSuggest(); };
-    c.querySelector('[data-n]').onclick = function () { try { localStorage.setItem(DNK, 'no'); } catch (e) { } c.remove(); };
-  }
-  setTimeout(dandanaAsk, 4000);
 
   /* ---------- 🎙 edit the recording of one word (words_table): yours or the system's ---------- */
   VE.wordVoice = async function (word) {
