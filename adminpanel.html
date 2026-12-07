@@ -1683,7 +1683,7 @@ async function swTick(){
 }
 async function swRunLoad(){
   if(!ST.length||!sess.get())return;
-  try{const [r,p]=await Promise.all([getJ('session_live?select=*&status=eq.running'),getJ('session_live?select=*&status=eq.pending&order=day.asc')]);SW.run=Array.isArray(r)?r:[];SW.pend=Array.isArray(p)?p:[];swRunPaint();swOpenPopup();if(window.__puzUpd)window.__puzUpd()}catch(e){}
+  try{const [r,p]=await Promise.all([getJ('session_live?select=*&status=eq.running'),getJ('session_live?select=*&status=eq.pending&order=day.asc')]);SW.run=Array.isArray(r)?r:[];SW.pend=Array.isArray(p)?p:[];swRunPaint();swOpenPopup();if(window.__puzUpd)window.__puzUpd();if(window.__opPaint)window.__opPaint()}catch(e){}
 }
 const swStu=id=>{const i=ST.findIndex(x=>x[2].id===id);return i<0?null:i};
 const swEl=r=>{const c=swNow(),st=new Date(r.day+'T'+r.start_time),el=Math.max(0,Math.floor((c-st)/1000));return pad(Math.floor(el/3600))+':'+pad(Math.floor(el%3600/60))+':'+pad(el%60)};
@@ -1933,7 +1933,14 @@ const DB={view:'list',open:null,prof:null,q:'',msg:'',busy:false};
 const rpcA=async(n,b)=>(await sb('rpc/'+n,{method:'POST',body:JSON.stringify(b||{})})).json();
 const attSeg=i=>{const t=ST[i][3];return '<div class="seg"><button data-dat="full" data-i="'+i+'" class="'+(t==='full'?'on':'')+'">Full-timer</button><button data-dat="part" data-i="'+i+'" class="'+(t==='part'?'on':'')+'">Part-timer</button></div>'};
 function dashReset(){DB.view='list';DB.open=null;DB.prof=null;DB.q='';DB.msg='';DB.tab=DB.tab||'all'}
-const dashSeg=()=>'<div class="seg utab" style="gap:10px">'+[['all','Overall'],['stu','Employees'],['wv','Waves'],['rv','Revision']].map(x=>'<button type="button" data-dtab="'+x[0]+'"'+(DB.tab===x[0]?' class="on"':'')+'>'+x[1]+'</button>').join('')+'</div>';
+const opList=()=>[].concat((typeof SW!=='undefined'&&SW.run)||[],(typeof SW!=='undefined'&&SW.pend)||[]);
+const opBadge=()=>{const n=opList().length;return n?' <i style="display:inline-block;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#ef4444;color:#fff;font:800 10px/17px Inter,sans-serif;text-align:center;font-style:normal;vertical-align:1px">'+n+'</i>':''};
+function opHtml(){const L=opList();if(!L.length)return'<p class="hint" style="margin-top:14px">مفيش حاجة مفتوحة. كل الجلسات اتقفلت ✅</p>';
+  return'<div style="margin:10px 0">'+L.map(x=>{const i=swStu(x.trainee_id),run=x.status==='running',late=!run&&Date.now()-new Date(x.updated_at||x.created_at).getTime()>864e5;
+    return'<div style="border:1px solid '+(run?'var(--ac)':late?'#f59e0b':'#374151')+';border-radius:14px;padding:10px;margin:8px 0"><b dir="auto">'+(run?'⏱ ':'')+esc(i==null?'—':ST[i][0])+' · #'+(x.session_number||'')+'</b> <span class="hint">'+esc(x.day)+' · '+t5s(x.start_time)+(x.end_time?' – '+t5s(x.end_time):'')+(x.auto_closed?' · اتقفلت تلقائي':'')+'</span><div class="hint" style="margin:3px 0 6px">'+(run?'الجلسة شغّالة دلوقتي.':'خلصت بس لسه ما اتقفلتش: راجع واعتمد، أو امسح.')+'</div>'
+    +(run?'':'<div class="row" style="gap:6px"><button class="btn ac" data-swrv="'+x.id+'" style="height:34px">راجع</button><button class="btn ghost" data-swdp="'+x.id+'" style="height:34px;color:#ef4444">امسح</button></div>')+'</div>'}).join('')+'</div>'}
+window.__opPaint=function(){try{if(typeof DB==='undefined')return;const bt=document.querySelector('[data-dtab="op"]');if(!bt)return;bt.innerHTML='Open'+opBadge();if(DB.tab==='op'){const u=document.getElementById('op_ui');if(u)u.innerHTML=opHtml()}}catch(e){}};
+const dashSeg=()=>'<div class="seg utab" style="gap:10px">'+[['op','Open'],['all','Overall'],['stu','Employees'],['wv','Waves'],['rv','Revision']].map(x=>'<button type="button" data-dtab="'+x[0]+'"'+(DB.tab===x[0]?' class="on"':'')+'>'+x[1]+(x[0]==='op'?opBadge():'')+'</button>').join('')+'</div>';
 const dashSub=()=>'<div class="seg utab" style="gap:10px;margin-top:10px">'+[['t','Trainees'],['r','Trainers']].map(x=>'<button type="button" data-dsub="'+x[0]+'"'+((DB.sub||'t')===x[0]?' class="on"':'')+'>'+x[1]+'</button>').join('')+'</div>';
 /* small floating 🧩: students who still have unsent / unfinished basket items. Tap = brief list, each row opens that student's View page. Reminds every ~5h. */
 (function(){
@@ -1972,7 +1979,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-rv]'
     RV.cfg=await rpcA('admin_revision_get',{})||{};
   }catch(x){RV.msg='❌ '+(x.message||x)}
   rvPaint()});
-const dashView=()=>'<div class="wrap">'+dashSeg()+(DB.tab==='stu'?dashSub():'')+(DB.tab==='rv'?'<div id="rv_ui">'+rvHtml()+'</div>':DB.tab==='wv'?'<div id="dw_ui">'+dwHtml()+'</div>':DB.tab==='stu'&&DB.sub==='r'?'<p class="hint" style="margin-top:14px">قسم المدرّبين لسه تحت التجهيز.</p>':DB.tab==='stu'?dwNewHtml()+'<input class="in" id="dq" placeholder="Search · بحث" dir="auto" value="'+esc(DB.q)+'"><p id="dmsg" class="hint" role="status"></p><div id="dlist">'+dashList()+'</div>':'<div id="st_body"></div>')+'</div>';
+const dashView=()=>'<div class="wrap">'+dashSeg()+(DB.tab==='stu'?dashSub():'')+(DB.tab==='op'?'<div id="op_ui">'+opHtml()+'</div>':DB.tab==='rv'?'<div id="rv_ui">'+rvHtml()+'</div>':DB.tab==='wv'?'<div id="dw_ui">'+dwHtml()+'</div>':DB.tab==='stu'&&DB.sub==='r'?'<p class="hint" style="margin-top:14px">قسم المدرّبين لسه تحت التجهيز.</p>':DB.tab==='stu'?dwNewHtml()+'<input class="in" id="dq" placeholder="Search · بحث" dir="auto" value="'+esc(DB.q)+'"><p id="dmsg" class="hint" role="status"></p><div id="dlist">'+dashList()+'</div>':'<div id="st_body"></div>')+'</div>';
 function dashRow(s,i){
   let h='<button class="st" data-di="'+i+'"><span class="av">'+esc(s[0].trim().charAt(0).toUpperCase())+'</span><span dir="auto">'+esc(s[0])+'</span>'+dwBadge(s[2])+'<i class="td" style="background:'+FL[s[3]||'all'][1]+'"></i></button>';
   if(DB.open===i)h+='<div class="card" style="margin:4px 0 10px;padding:10px">'+attSeg(i)+dwLoginBox(i)
@@ -2160,7 +2167,7 @@ $('lbody').onclick=e=>{
   }
   if(page==='dash'){
     const sb2=e.target.closest('[data-dsub]');if(sb2){DB.sub=sb2.dataset.dsub;$('lbody').innerHTML=dashView();return}
-    const t=e.target.closest('[data-dtab]');if(t){DB.tab=t.dataset.dtab;DB.view='list';DB.msg='';$('lbody').innerHTML=dashView();statPaint();if(DB.tab==='wv')dwInit();if(DB.tab==='rv')rvInit();return}
+    const t=e.target.closest('[data-dtab]');if(t){DB.tab=t.dataset.dtab;DB.view='list';DB.msg='';$('lbody').innerHTML=dashView();statPaint();if(DB.tab==='wv')dwInit();if(DB.tab==='rv')rvInit();if(DB.tab==='op')swRunLoad();return}
     if(e.target.closest('[data-sretry]')){statInit();return}
   }
   const ut=e.target.closest('[data-ut]');if(ut){if(ut.dataset.ut!==page){if(ut.dataset.ut==='ann'&&typeof annReset==='function')annReset();openPage(ut.dataset.ut)}return}
