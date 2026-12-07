@@ -409,14 +409,14 @@
       let x = el.querySelector('.prx'); if (!x) { x = document.createElement('div'); x.className = 'prx'; el.appendChild(x); }
       const ar = lg() === 'ar', has = !!PR.url && PR.word === WP.word, rec = !!PR.rec;
       x.innerHTML = '<div class="prr">' + (rec ? '<button type="button" class="prb rd" data-pr="rec">⏹ ' + (ar ? 'وقّف التسجيل' : 'Stop') + '</button>' : '<button type="button" class="prb" data-pr="rec"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg> ' + (ar ? 'اسمع نَفْسك' : 'Hear yourself') + '</button>')
-        + (has && !rec ? (PR.on ? '<button type="button" class="prb pulse" data-pr="stop">⏹ ' + (ar ? 'وقّف' : 'Stop') + '</button>' : '<button type="button" class="prb" data-pr="again">▶ ' + (ar ? 'تاني' : 'Again') + '</button>') + '<button type="button" class="prb" data-pr="dlo">⬇ ' + (ar ? 'الأصلي' : 'Original') + '</button><button type="button" class="prb" data-pr="dlm">⬇ ' + (ar ? 'المدرب وصوتك' : 'Mix') + '</button>' : '') + '</div>'
+        + (has && !rec ? (PR.on ? '<button type="button" class="prb pulse" data-pr="stop">⏹ ' + (ar ? 'وقّف' : 'Stop') + '</button>' : '<button type="button" class="prb" data-pr="again">▶ ' + (ar ? 'تاني' : 'Again') + '</button>') + '' : '') + '</div>'
         + (rec ? '<div class="prm">' + (ar ? 'سجّل نطقك للكلمة دي…' : 'Say the word…') + '</div>' : has && PR.msg ? '<div class="prm">' + (ar ? (PR.on ? 'هفضل أشغّل صوتي وصوتك ورا بعض لحد ما تدوس برّه الصندوق أو على ⏹ توقّف. ' : 'اتوقّف. دوس ▶ تاني لو عايز تسمعهم، أو اسمع نَفْسك لو التسجيل مش واضح. ') + 'ما تسيبش الكلمة دي إلا لما تتأكد إن نطقك زي نطق المدرب بالضبط.' : 'Playing the trainer, then you, on a loop until you tap outside the box. Don\'t leave this word until you sound exactly like the trainer.') + '</div>' : '');
     }
     function prMount(el) { prUi(el); }
     const prClick = (e, q) => {
       const b = q('[data-pr]'); if (!b) return false; e.stopPropagation(); const k = b.dataset.pr;
       if (k === 'rec') prRecord(); else if (k === 'stop') prStop(); else if (k === 'again') prLoop();
-      else if (k === 'dlo') { const d = wrap.querySelector('.wpd'); if (d) d.click(); } else if (k === 'dlm') prMixSave().catch(() => { });
+      else if (k === 'dlo') { const w = wrap.querySelector('.wp'); if (w && w._dlo) w._dlo(); } else if (k === 'dlm') prMixSave().catch(() => { });
       return true;
     };
     function wpMsg(m) { const el = wrap && wrap.querySelector('.wp'); if (!el) return; el.querySelector('.wpr').style.display = 'none'; const x = el.querySelector('.wpm'); x.textContent = m; x.hidden = false; }
@@ -435,7 +435,15 @@
       a.defaultPlaybackRate = a.playbackRate = WP.rate;
       const sp = el.querySelector('.wps'), dl = el.querySelector('.wpd');
       if (sp) sp.onclick = e => { e.stopPropagation(); WP.rate = WP.rate === 1 ? 1.5 : WP.rate === 1.5 ? 2 : 1; a.playbackRate = WP.rate; sp.textContent = WP.rate + '\u00d7'; };
-      if (dl) dl.onclick = async e => { e.stopPropagation(); const u = WP.urls[WP.i]; try { const r = await fetch(u), b = await r.blob(), k = document.createElement('a'); k.href = URL.createObjectURL(b); k.download = (WP.word || 'audio').replace(/[^\w\u0600-\u06FF -]+/g, '').slice(0, 40) + '.' + (/mp4|m4a/.test(b.type) ? 'm4a' : /mpeg|mp3/.test(b.type) ? 'mp3' : 'webm'); document.body.appendChild(k); k.click(); setTimeout(() => { k.remove(); URL.revokeObjectURL(k.href); }, 500); } catch (x) { window.open(u, '_blank'); } };
+      const dlOrig = async () => { const u = WP.urls[WP.i]; try { const r = await fetch(u), b = await r.blob(), k = document.createElement('a'); k.href = URL.createObjectURL(b); k.download = (WP.word || 'audio').replace(/[^\w\u0600-\u06FF -]+/g, '').slice(0, 40) + '.' + (/mp4|m4a/.test(b.type) ? 'm4a' : /mpeg|mp3/.test(b.type) ? 'mp3' : 'webm'); document.body.appendChild(k); k.click(); setTimeout(() => { k.remove(); URL.revokeObjectURL(k.href); }, 500); } catch (x) { window.open(u, '_blank'); } };
+      el._dlo = dlOrig;
+      if (dl) dl.onclick = e => {
+        e.stopPropagation(); const ar = lg() === 'ar'; let ch = el.querySelector('.wpdc'); if (ch) { ch.remove(); return; }
+        ch = document.createElement('div'); ch.className = 'wpdc'; const has = !!PR.blob && PR.word === WP.word;
+        ch.innerHTML = '<button type="button" class="prb" data-dl="o">⬇ ' + (ar ? 'صوت المدرب' : "Trainer's voice") + '</button><button type="button" class="prb"' + (has ? '' : ' style="opacity:.55"') + ' data-dl="m">⬇ ' + (ar ? 'صوتك أنت والمدرب' : 'You + trainer') + '</button>' + (has ? '' : '<div class="prm">' + (ar ? 'عشان تنزّل صوتك مع المدرب سجّل نطقك الأول (🎙).' : 'Record yourself first (🎙) to download your voice with the trainer.') + '</div>');
+        ch.onclick = ev => { ev.stopPropagation(); const b = ev.target.closest('[data-dl]'); if (!b) return; if (b.dataset.dl === 'o') dlOrig(); else if (has) prMixSave().catch(() => { }); };
+        el.querySelector('.wpr').after(ch);
+      };
       pb.onclick = () => { if (a.paused) a.play().catch(() => { }); else a.pause(); };
       sk.oninput = () => { drag = true; if (a.duration) { a.currentTime = sk.value / 1000 * a.duration; tm.textContent = fmtS(a.currentTime) + ' / ' + fmtS(a.duration); } };
       sk.onchange = () => { drag = false; };
@@ -462,13 +470,14 @@
     }
     async function wpOpen(word, url, anchor) {   /* url given (a marked area) = play exactly that row's recording; no url = look the word up by its text */
       word = String(word == null ? '' : word).trim(); if (!word || !wrap) return;
-      const hostC = anchor && anchor.closest ? anchor.closest('.ce,.dni') : null, same = hostC && hostC.querySelector('.wp') && WP.word === word;
+      const hostC = anchor && anchor.closest ? anchor.closest('.ce,.dni') : null, same = hostC && hostC.nextElementSibling && hostC.nextElementSibling.classList.contains('wp') && WP.word === word;
       wpClose();
       const my = ++WP.tk; WP.word = word; WP.urls = []; WP.i = 0;
       const el = document.createElement('div'); el.className = 'wp' + (hostC ? ' in' : '');
-      el.innerHTML = '<div class="wpw" dir="auto">' + esc(word) + '</div><div class="wpr" dir="ltr"><button type="button" class="wpb wpp" aria-label="Play/Pause">' + PLAY + '</button><input type="range" min="0" max="1000" value="0" aria-label="Seek"><span class="wpt">0:00 / 0:00</span><span class="wpn"></span><button type="button" class="wpb wps sm" aria-label="Speed">' + WP.rate + '×</button><button type="button" class="wpb wpd sm" aria-label="Download">⬇</button></div><div class="wpm" dir="auto" hidden></div>';
+      el.innerHTML = '<div class="wpw" dir="auto">' + esc(word) + '</div><div class="wpr" dir="ltr"><button type="button" class="wpb wpp" aria-label="Play/Pause">' + PLAY + '</button><input type="range" min="0" max="1000" value="0" aria-label="Seek"><span class="wpt">0:00 / 0:00</span><span class="wpn"></span><button type="button" class="wpb wps sm" aria-label="Speed">' + WP.rate + '×</button><button type="button" class="wpb wpd" aria-label="Download">⬇ ' + (lg() === 'ar' ? 'تحميل' : 'Download') + '</button></div><div class="wpm" dir="auto" hidden></div>';
       if (window.__VE && window.__VE.wordVoice) { const eb = document.createElement('button'); eb.type = 'button'; eb.textContent = '🎙✎'; eb.title = 'عدّل الصوت'; eb.style.cssText = 'margin:4px 0 0;border:1px dashed #f59e0b;background:rgba(245,158,11,.15);color:#f59e0b;border-radius:8px;padding:2px 10px;cursor:pointer'; eb.onclick = () => window.__VE.wordVoice(word); el.querySelector('.wpw').after(eb); }
-      (hostC || wrap).appendChild(el); prMount(el);
+      if (hostC) hostC.after(el); else wrap.appendChild(el);   /* the player sits right under its cell, outside it */
+      prMount(el);
       let urls; if (url) urls = [url]; else { try { urls = await wpResolve(word); } catch (e) { urls = undefined; } }
       if (my !== WP.tk) return;
       if (!urls) { wpMsg(urls === null ? tt().wmiss : tt().wfail); return; }
@@ -689,6 +698,13 @@
 .vsw .ear[data-ear=qol],.vsw .ear[data-ear=dandana]{display:none!important}
 .vsw .stabs,.vsw .stop{justify-content:center!important}
 .vsw .ce .wp,.vsw .dni .wp{margin-top:16px}
+.vsw .wp.in{position:static;transform:none;display:block;width:100%;box-sizing:border-box;margin:5px 0 14px!important;padding:8px 10px;border-radius:12px;background:rgba(148,163,184,.16);color:inherit;border:0;box-shadow:none;direction:ltr;left:auto;bottom:auto}
+.vsw .ce:has(+ .wp.in){margin-bottom:0!important}
+.vsw .dnl>.dni:has(+ .wp.in)+.wp.in{margin-top:-7px!important}
+.vsw .dnl>.wp.in{margin-bottom:0!important}
+.vsw .ce,.vsw .sl .ce{margin-bottom:14px!important}   /* #W * resets margins (id specificity), so the gap between cells needs !important */
+.vsw .wp .wpd{min-width:auto;height:38px;padding:0 14px;font:800 14px Cairo,Inter,sans-serif;border-radius:999px;white-space:nowrap}
+.vsw .wpdc{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}.vsw .wpdc .prb{font:800 13px Cairo,Inter,sans-serif;padding:8px 14px}
 .vsw .ce .wp .wpb,.vsw .dni .wp .wpb{border:1px solid #34d399;background:rgba(52,211,153,.18);color:#34d399}
 .vsw .wp .prx{margin-top:8px}.vsw .wp .prr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .vsw .wp .prb{display:inline-flex;align-items:center;gap:5px;border:1px solid #34d399;background:rgba(52,211,153,.16);color:#34d399;border-radius:999px;padding:6px 12px;font:800 12px Cairo,Inter,sans-serif;cursor:pointer}
