@@ -177,14 +177,14 @@
     });
     d.ui.fit = fitT; setTimeout(fitT, 0);
   }
-  function recModal() {
+  function recModal(quick) {
     if (ENG) { var cd = ENG.d; openDraft(cd); return; }
-    var d = { id: Date.now(), text: '', blob: null, rec: true }; DR.push(d); startEngine(d); openDraft(d); paint();
+    var d = { id: Date.now(), text: '', blob: null, rec: true, quick: !!quick }; DR.push(d); startEngine(d); openDraft(d); paint();
   }
   /* leaving the Development log (any other button) closes the pop-up and stops the recording, everything stays as a draft */
   setInterval(function () {
-    var here = typeof page !== 'undefined' && page === 'dlog'; if (here) return;
-    DR.forEach(function (d) { if (d.rec) stopEngine(d); if (d.ui && d.ui.el) { d.ui.el.remove(); d.ui = null; } });
+    var here = typeof page !== 'undefined' && page === 'dlog';
+    DR.forEach(function (d) { if (here || d.quick) return; if (d.rec) stopEngine(d); if (d.ui && d.ui.el) { d.ui.el.remove(); d.ui = null; } });
   }, 250);
 
   async function addImage(file) {
@@ -243,6 +243,43 @@
       arr.splice(k, 0, d); arr.forEach(function (x, n) { if (x.pos !== n + 1) { x.pos = n + 1; patch(x.id, { pos: n + 1 }); } }); S.rows = arr; dragId = null; paint();
     });
   }
+
+  /* ---- floating shortcut (top-right, on every admin screen): a small pop-up to report a problem fast ---- */
+  function ctxLine() {
+    try { var pg = typeof page !== 'undefined' ? page : ''; var nm = (typeof cur !== 'undefined' && cur != null && typeof ST !== 'undefined' && ST[cur]) ? ST[cur][0] : ''; return '— صفحة: ' + (pg || 'الرئيسية') + (nm ? ' · طالب: ' + nm : ''); } catch (e) { return ''; }
+  }
+  function quick() {
+    if (document.getElementById('dlq')) return;
+    var o = document.createElement('div'); o.id = 'dlq'; o.style.cssText = 'position:fixed;inset:0;z-index:99997;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;padding:70px 14px 14px';
+    o.innerHTML = '<div dir="rtl" style="background:#1b1f2b;color:#ece8df;border-radius:18px;width:min(460px,100%);padding:14px;border:1px solid rgba(255,255,255,.14)"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b>سجّل مشكلة / ملاحظة</b><span style="flex:1"></span><button data-q="open" style="border:0;background:transparent;color:#34d399;cursor:pointer;font:inherit">افتح الـ Dev log ›</button></div>' +
+      '<textarea data-qt dir="auto" placeholder="اكتب اللي حصل…" style="width:100%;box-sizing:border-box;min-height:80px;resize:none;overflow:hidden;border:1px solid rgba(255,255,255,.15);border-radius:12px;background:rgba(255,255,255,.05);color:inherit;font:inherit;padding:10px;outline:none"></textarea>' +
+      '<div style="font-size:11px;opacity:.6;margin:6px 0">' + esc(ctxLine()) + ' (بتتسجّل تلقائي)</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button data-q="save" style="height:40px;padding:0 18px;border:0;border-radius:12px;background:#34d399;color:#06281c;font:inherit;cursor:pointer">احفظ</button><button data-q="rec" style="height:40px;padding:0 14px;border-radius:12px;border:1px solid #555;background:transparent;color:inherit;font:inherit;cursor:pointer">🎙 صوت</button><button data-q="x" style="height:40px;padding:0 14px;border-radius:12px;border:1px solid #555;background:transparent;color:inherit;font:inherit;cursor:pointer">إغلاق</button></div><p data-qm class="hint" style="margin:8px 0 0"></p></div>';
+    document.body.appendChild(o);
+    var t = o.querySelector('[data-qt]'); t.addEventListener('input', function () { t.style.height = '80px'; t.style.height = Math.min(t.scrollHeight, 300) + 'px'; }); setTimeout(function () { t.focus(); }, 50);
+    var ctx = ctxLine();
+    o.addEventListener('click', async function (e) {
+      if (e.target === o) { o.remove(); return; }
+      var b = e.target.closest('[data-q]'); if (!b) return; var k = b.dataset.q;
+      if (k === 'x') o.remove();
+      else if (k === 'open') { o.remove(); if (typeof openPage === 'function') openPage('dlog'); }
+      else if (k === 'rec') { o.style.display = 'none'; recModal(true); var w = setInterval(function () { if (!DR.some(function (d) { return d.quick && d.ui && d.ui.el && d.ui.el.style.display !== 'none'; })) { clearInterval(w); o.style.display = 'flex'; } }, 400); }
+      else if (k === 'save') {
+        var v = t.value.trim(); if (!v) { o.querySelector('[data-qm]').textContent = 'اكتب حاجة الأول.'; return; }
+        b.disabled = true; try { await add('note', { body: v + '\n' + ctx }); o.remove(); toast0('اتسجّلت في الـ Dev log ✓'); } catch (er) { b.disabled = false; o.querySelector('[data-qm]').textContent = '❌ ' + er.message; }
+      }
+    });
+  }
+  function toast0(m) { var d = document.createElement('div'); d.textContent = m; d.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:99999;background:#111;color:#fff;padding:10px 16px;border-radius:12px;font:14px Cairo,sans-serif'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 1800); }
+  function floatBtn() {
+    if (!document.getElementById('layer') || document.getElementById('dlfab')) return;
+    var b = document.createElement('button'); b.id = 'dlfab'; b.type = 'button'; b.setAttribute('aria-label', 'Dev log'); b.title = 'Dev log';
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+    b.style.cssText = 'position:fixed;z-index:9990;top:calc(8px + env(safe-area-inset-top,0px));right:10px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(27,31,43,.92);color:#34d399;display:none;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);padding:0';
+    b.onclick = quick; document.body.appendChild(b);
+    setInterval(function () { var lg = document.getElementById('login'); b.style.display = (lg && lg.classList.contains('on')) || !(typeof sess !== 'undefined' && sess.get && sess.get()) ? 'none' : 'flex'; }, 500);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', floatBtn); else floatBtn();
 
   window.ThabitDevLog = { mount: function () { css(); wire(); paint(); load(); } };
 })();
