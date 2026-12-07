@@ -87,71 +87,98 @@
       '</div>' + ''  +
       (S.msg ? '<p class="hint" role="status">' + esc(S.msg) + '</p>' : '') +
       '<p class="hint" style="margin:-6px 0 12px">الصق Screenshot بـ Ctrl+V في أي مكان، وهيسألك قبل ما يحطه.</p>' +
-      '<div class="grid">' + (rows.map(cell).join('') || '<p class="hint">مفيش حاجة لسه. ابدأ بملاحظة.</p>') + '</div></div>';
+      (DR.length ? '<div class="bar" style="margin-top:-4px">' + DR.map(function (d) { return '<button data-a="dr" data-did="' + d.id + '" style="' + (d.rec ? 'border-color:#ef4444;color:#ef4444' : '') + '">' + (d.rec ? '● بيسجّل' : '📝 مسودة') + (d.text ? ' · ' + esc(d.text.slice(0, 18)) : '') + '</button>'; }).join('') + '</div>' : '') + '<div class="grid">' + (rows.map(cell).join('') || '<p class="hint">مفيش حاجة لسه. ابدأ بملاحظة.</p>') + '</div></div>';
     e.scrollTop = scr; fit(e);
     e.querySelectorAll('[data-v]').forEach(function (a) { signed(a.dataset.v).then(function (u) { if (u) a.src = u; }); });
     e.querySelectorAll('[data-i]').forEach(function (a) { signed(a.dataset.i).then(function (u) { if (u) a.src = u; }); });
   }
 
-  /* ---- recording pop-up: top = recorder + wave, bottom = live transcription (editable) ---- */
-  function recModal() {
-    if (S.modal) return; S.modal = true;
+  /* ---- recording: pop-up (top = recorder + wave, bottom = live transcription). Click outside = it goes down as a draft tab. Leaving the page keeps drafts. ---- */
+  var DR = []; S.drafts = DR;
+  function saveDrafts() { try { localStorage.setItem('thDlDrafts', JSON.stringify(DR.filter(function (d) { return d.text; }).map(function (d) { return { id: d.id, text: d.text }; }))); } catch (e) { } }
+  try { (JSON.parse(localStorage.getItem('thDlDrafts') || '[]') || []).forEach(function (x) { DR.push({ id: x.id, text: x.text, blob: null, rec: false }); }); } catch (e) { }
+  var ENG = null;   /* the one live recorder */
+
+  function stopEngine(d) {
+    if (!ENG || ENG.d !== d) return; var E = ENG; E.stopped = true; clearInterval(E.tm); cancelAnimationFrame(E.raf);
+    if (E.sr) { E.sr.__off = 1; try { E.sr.stop(); } catch (e) { } }
+    try { E.mr.stop(); } catch (e) { } try { E.st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { } try { E.ac.close(); } catch (e) { }
+    d.rec = false; ENG = null; saveDrafts();
+  }
+  function startEngine(d) {
+    var E = ENG = { d: d, stopped: false, ch: [], t0: Date.now() }; d.rec = true; d.text = ''; d.blob = null; d.err = '';
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    function say(m) { d.err = m; if (d.ui) d.ui.err(m); }
+    /* 1) the speech recogniser FIRST (the same way the home search bar does it): on phones two things fighting for the mic would silence it */
+    if (SR) {
+      var sr = E.sr = new SR(); sr.lang = 'ar-EG'; sr.continuous = true; sr.interimResults = true; var fails = 0, t1 = Date.now();
+      sr.onresult = function (e) { var fin = '', tmp = ''; for (var i = 0; i < e.results.length; i++) { if (e.results[i].isFinal) fin += e.results[i][0].transcript + ' '; else tmp += e.results[i][0].transcript; } fails = 0; say(''); d.text = (E.base + fin + tmp).replace(/\s+$/, ''); if (d.ui) d.ui.text(d.text); };
+      sr.onerror = function (e) { if (e.error === 'no-speech' || e.error === 'aborted') return; say(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'التفريغ مش مسموح (إذن الميكروفون/خدمة الكلام).' : e.error === 'network' ? 'التفريغ محتاج نت.' : 'مشكلة في التفريغ (' + e.error + ')'); };
+      sr.onend = function () { if (E.stopped || sr.__off) return; fails = Date.now() - t1 < 1500 ? fails + 1 : 0; if (fails > 3) return say('التفريغ وقف. دوس وقّف وجرّب تاني.'); setTimeout(function () { if (!E.stopped) { t1 = Date.now(); try { sr.start(); } catch (x) { } } }, 250); };
+      E.base = ''; try { sr.start(); } catch (x) { }
+    } else say('المتصفح ده مش بيدعم التفريغ النصي (جرّب Chrome أو Safari). هيتسجّل صوت بس.');
+    /* 2) then the audio recording */
+    setTimeout(async function () {
+      if (E.stopped) return;
+      try {
+        var st = E.st = await navigator.mediaDevices.getUserMedia({ audio: true }), mt = '';
+        ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].some(function (m) { if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) { mt = m; return true; } });
+        var mr = E.mr = new MediaRecorder(st, mt ? { mimeType: mt } : undefined); mr.ondataavailable = function (e) { if (e.data && e.data.size) E.ch.push(e.data); };
+        mr.onstop = function () { d.blob = new Blob(E.ch, { type: mr.mimeType || mt || 'audio/webm' }); if (d.ui) d.ui.done(); paint(); };
+        if (E.stopped) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
+        mr.start(1000);
+        try { var ac = E.ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); var an = ac.createAnalyser(); an.fftSize = 256; ac.createMediaStreamSource(st).connect(an); var dd = new Uint8Array(an.frequencyBinCount);
+          (function draw() { if (E.stopped) return; E.raf = requestAnimationFrame(draw); var cv = d.ui && d.ui.cv; if (!cv) return; an.getByteFrequencyData(dd); var c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); c.fillStyle = '#34d399'; var n = 52, w = cv.width / n; for (var i = 0; i < n; i++) { var v = dd[Math.floor(i * dd.length / n / 1.6)] / 255, h = Math.max(3, v * cv.height); c.fillRect(i * w + 1, (cv.height - h) / 2, w - 3, h); } })(); } catch (e) { }
+      } catch (e) { say('مفيش إذن للميكروفون: ' + e.message); }
+    }, 350);
+    E.tm = setInterval(function () { if (d.ui) d.ui.time(Math.floor((Date.now() - E.t0) / 1000)); }, 500);
+  }
+
+  function openDraft(d) {
+    if (d.ui) { d.ui.el.style.display = 'flex'; return; }
     var o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:14px';
-    o.innerHTML = '<div dir="rtl" style="background:#1b1f2b;color:#ece8df;border-radius:20px;width:min(560px,100%);max-height:92vh;display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(255,255,255,.14)">' +
-      '<div style="padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.1)"><div style="display:flex;align-items:center;gap:10px"><span data-dot style="width:11px;height:11px;border-radius:50%;background:#ef4444;animation:dlp 1s infinite"></span><b data-st>بيسجّل</b><span data-tm dir="ltr" style="opacity:.8">0:00</span><span style="flex:1"></span><button data-b="lang" style="height:30px;padding:0 10px;border-radius:9px;border:1px solid #555;background:transparent;color:inherit;cursor:pointer">' + (S.lang === 'en-US' ? 'EN' : 'ع') + '</button></div>' +
+    o.innerHTML = '<div data-box dir="rtl" style="background:#1b1f2b;color:#ece8df;border-radius:20px;width:min(560px,100%);max-height:92vh;display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(255,255,255,.14)">' +
+      '<div style="padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.1)"><div style="display:flex;align-items:center;gap:10px"><span data-dot style="width:11px;height:11px;border-radius:50%;background:#ef4444;animation:dlp 1s infinite"></span><b data-st>بيسجّل</b><span data-tm dir="ltr" style="opacity:.8">0:00</span><span style="flex:1"></span><span style="font-size:11px;opacity:.6">دوس بره = ينزل تحت كمسودة</span></div>' +
       '<canvas data-wv width="520" height="56" style="width:100%;height:56px;margin-top:10px;border-radius:10px;background:rgba(255,255,255,.05)"></canvas><audio data-au controls style="display:none;width:100%;height:38px;margin-top:10px"></audio>' +
       '<div style="display:flex;justify-content:center;margin-top:10px"><button data-b="stop" style="height:40px;padding:0 22px;border:0;border-radius:12px;background:#ef4444;color:#fff;font:inherit;cursor:pointer">⏹ وقّف</button></div></div>' +
-      '<div style="padding:14px 16px;overflow:auto;flex:1"><div style="font-size:12px;opacity:.7;margin-bottom:6px">النص (تقدر تعدّله بعد ما توقّف)</div><textarea data-tx dir="auto" readonly placeholder="اتكلم… الكلام هيتكتب هنا" style="width:100%;box-sizing:border-box;min-height:70px;height:70px;resize:none;overflow:hidden;border:1px solid rgba(255,255,255,.15);border-radius:12px;background:rgba(255,255,255,.05);color:inherit;font:inherit;padding:10px;outline:none"></textarea></div>' +
+      '<div style="padding:14px 16px;overflow:auto;flex:1"><div data-er style="font-size:12px;color:#fbbf24;margin-bottom:6px"></div><div style="font-size:12px;opacity:.7;margin-bottom:6px">النص (تقدر تعدّله)</div><textarea data-tx dir="auto" placeholder="اتكلم… الكلام هيتكتب هنا" style="width:100%;box-sizing:border-box;min-height:70px;height:70px;resize:none;overflow:hidden;border:1px solid rgba(255,255,255,.15);border-radius:12px;background:rgba(255,255,255,.05);color:inherit;font:inherit;padding:10px;outline:none"></textarea></div>' +
       '<div data-act style="display:none;padding:12px 16px;border-top:1px solid rgba(255,255,255,.1);gap:8px;flex-wrap:wrap;justify-content:center"></div></div>';
     document.body.appendChild(o);
-    var q = function (x) { return o.querySelector(x); }, tx = q('[data-tx]'), mr, st, sr, ch = [], text = '', tm, ac, raf, blob = null, stopped = false, mt = '';
+    var q = function (x) { return o.querySelector(x); }, tx = q('[data-tx]');
     var fitT = function () { tx.style.height = '70px'; tx.style.height = Math.min(Math.max(tx.scrollHeight, 70), 380) + 'px'; };
-    function close() { clearInterval(tm); cancelAnimationFrame(raf); try { if (st) st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { } try { if (ac) ac.close(); } catch (e) { } if (sr) { sr.__off = 1; try { sr.stop(); } catch (e) { } } o.remove(); S.modal = false; }
-    function startSR() {
-      var SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) { tx.placeholder = 'المتصفح ده مش بيدعم التفريغ النصي. هيتسجّل صوت بس، وتقدر تكتب النص بإيدك بعد التوقف.'; return; }
-      sr = new SR(); sr.lang = S.lang || 'ar-EG'; sr.continuous = true; sr.interimResults = true;
-      sr.onresult = function (e) { var fin = '', tmp = ''; for (var i = 0; i < e.results.length; i++) { if (e.results[i].isFinal) fin += e.results[i][0].transcript + ' '; else tmp += e.results[i][0].transcript; } text = fin; tx.value = (fin + tmp).trim(); fitT(); };
-      sr.onend = function () { if (!stopped && !sr.__off) { try { sr.start(); } catch (x) { } } };
-      try { sr.start(); } catch (x) { }
-    }
-    function wave() {
-      var cv = q('[data-wv]'), c = cv.getContext('2d'), an = ac.createAnalyser(), d; an.fftSize = 256; ac.createMediaStreamSource(st).connect(an); d = new Uint8Array(an.frequencyBinCount);
-      (function draw() { if (stopped) return; raf = requestAnimationFrame(draw); an.getByteFrequencyData(d); c.clearRect(0, 0, cv.width, cv.height); c.fillStyle = '#34d399'; var n = 52, w = cv.width / n; for (var i = 0; i < n; i++) { var v = d[Math.floor(i * d.length / n / 1.6)] / 255, h = Math.max(3, v * cv.height); c.fillRect(i * w + 1, (cv.height - h) / 2, w - 3, h); } })();
-    }
-    (async function () {
-      try {
-        st = await navigator.mediaDevices.getUserMedia({ audio: true });
-        ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].some(function (m) { if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) { mt = m; return true; } });
-        mr = new MediaRecorder(st, mt ? { mimeType: mt } : undefined); mr.ondataavailable = function (e) { if (e.data && e.data.size) ch.push(e.data); };
-        mr.onstop = function () { blob = new Blob(ch, { type: mr.mimeType || mt || 'audio/webm' }); var a = q('[data-au]'); a.src = URL.createObjectURL(blob); a.style.display = 'block'; q('[data-wv]').style.display = 'none'; };
-        try { ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); wave(); } catch (e) { }
-        var t0 = Date.now(); tm = setInterval(function () { var d = Math.floor((Date.now() - t0) / 1000); q('[data-tm]').textContent = Math.floor(d / 60) + ':' + ('0' + d % 60).slice(-2); }, 500);
-        mr.start(1000); startSR();
-      } catch (e) { q('[data-st]').textContent = '❌ مفيش إذن للميكروفون'; q('[data-dot]').style.animation = 'none'; q('[data-b=stop]').style.display = 'none'; var ac2 = q('[data-act]'); ac2.style.display = 'flex'; ac2.innerHTML = '<button data-b="x" style="height:40px;padding:0 18px;border:1px solid #555;border-radius:12px;background:transparent;color:inherit;cursor:pointer">قفل</button>'; }
-    })();
-    function finish() {
-      if (stopped) return; stopped = true; clearInterval(tm); cancelAnimationFrame(raf); q('[data-st]').textContent = 'اتوقّف'; q('[data-dot]').style.animation = 'none'; q('[data-b=stop]').style.display = 'none';
-      if (sr) { sr.__off = 1; try { sr.stop(); } catch (e) { } }
-      try { mr.stop(); } catch (e) { } try { st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { }
-      setTimeout(function () { tx.readOnly = false; tx.placeholder = 'اكتب النص بإيدك لو التفريغ ما اشتغلش'; fitT(); }, 600);
-      var bs = 'height:40px;padding:0 14px;border-radius:12px;border:1px solid #555;background:transparent;color:inherit;font:inherit;cursor:pointer', pr = 'height:40px;padding:0 14px;border-radius:12px;border:0;background:#34d399;color:#06281c;font:inherit;cursor:pointer';
-      var ac2 = q('[data-act]'); ac2.style.display = 'flex';
-      ac2.innerHTML = '<button data-b="both" style="' + pr + '">احفظ الاتنين</button><button data-b="aud" style="' + bs + '">الصوت بس</button><button data-b="txt" style="' + bs + '">النص بس</button><button data-b="copy" style="' + bs + '">نسخ النص</button><button data-b="x" style="' + bs + ';color:#f87171">امسح الاتنين</button>';
-    }
-    tx.addEventListener('input', fitT);
+    var U = d.ui = { el: o, cv: q('[data-wv]'),
+      text: function (t) { tx.value = t; fitT(); }, err: function (m) { q('[data-er]').textContent = m || ''; },
+      time: function (n) { q('[data-tm]').textContent = Math.floor(n / 60) + ':' + ('0' + n % 60).slice(-2); },
+      done: function () { q('[data-st]').textContent = 'اتوقّف'; q('[data-dot]').style.animation = 'none'; q('[data-b=stop]').style.display = 'none'; var a = q('[data-au]'); if (d.blob) { a.src = URL.createObjectURL(d.blob); a.style.display = 'block'; } q('[data-wv]').style.display = 'none'; U.cv = null;
+        var bs = 'height:40px;padding:0 14px;border-radius:12px;border:1px solid #555;background:transparent;color:inherit;font:inherit;cursor:pointer', pr = 'height:40px;padding:0 14px;border-radius:12px;border:0;background:#34d399;color:#06281c;font:inherit;cursor:pointer', ac = q('[data-act]'); ac.style.display = 'flex';
+        ac.innerHTML = (d.blob ? '<button data-b="both" style="' + pr + '">احفظ الاتنين</button><button data-b="aud" style="' + bs + '">الصوت بس</button>' : '') + '<button data-b="txt" style="' + (d.blob ? bs : pr) + '">النص بس</button><button data-b="copy" style="' + bs + '">نسخ النص</button><button data-b="x" style="' + bs + ';color:#f87171">امسح</button>'; } };
+    U.text(d.text || ''); if (d.err) U.err(d.err);
+    if (!d.rec) { if (!d.blob) { q('[data-wv]').style.display = 'none'; q('[data-st]').textContent = 'مسودة'; q('[data-dot]').style.animation = 'none'; q('[data-b=stop]').style.display = 'none'; var ac0 = q('[data-act]'); ac0.style.display = 'flex'; U.cv = null; U.done(); q('[data-st]').textContent = 'مسودة'; } else U.done(); }
+    tx.addEventListener('input', function () { d.text = tx.value; if (ENG && ENG.d === d) ENG.base = tx.value ? tx.value.replace(/\s+$/, '') + ' ' : ''; fitT(); saveDrafts(); });
+    function drop() { stopEngine(d); if (d.ui && d.ui.el) d.ui.el.remove(); d.ui = null; var i = DR.indexOf(d); if (i >= 0) DR.splice(i, 1); saveDrafts(); paint(); }
     o.addEventListener('click', async function (e) {
+      if (e.target === o) { o.style.display = 'none'; paint(); return; }   /* outside = down as a draft tab */
       var b = e.target.closest('[data-b]'); if (!b) return; var k = b.dataset.b;
-      if (k === 'stop') finish();
-      else if (k === 'lang') { S.lang = S.lang === 'en-US' ? 'ar-EG' : 'en-US'; b.textContent = S.lang === 'en-US' ? 'EN' : 'ع'; if (sr) { sr.__off = 1; try { sr.stop(); } catch (x) { } } if (!stopped) { text = ''; startSR(); } }
-      else if (k === 'copy') { try { await navigator.clipboard.writeText(tx.value); b.textContent = 'اتنسخ ✓'; } catch (x) { tx.select(); document.execCommand('copy'); b.textContent = 'اتنسخ ✓'; } }
-      else if (k === 'x') { if (!stopped && !(await ask('تقفل وتمسح التسجيل؟', 'امسح'))) return; stopped = true; close(); }
+      if (k === 'stop') stopEngine(d);
+      else if (k === 'copy') { try { await navigator.clipboard.writeText(tx.value); } catch (x) { tx.select(); try { document.execCommand('copy'); } catch (y) { } } b.textContent = 'اتنسخ ✓'; }
+      else if (k === 'x') { if (!(await ask('تمسح المسودة دي؟', 'امسح'))) return; drop(); }
       else if (k === 'both' || k === 'aud' || k === 'txt') {
         b.disabled = true; var body = k === 'aud' ? '' : tx.value.trim(), vp = null;
-        try { if (k !== 'txt') { if (!blob || !blob.size) throw new Error('التسجيل طلع فاضي'); vp = await upload(blob, /mp4/.test(blob.type) ? 'm4a' : 'webm'); } if (!body && !vp) throw new Error('مفيش حاجة تتحفظ'); await add('note', { voice_path: vp, body: body }); close(); }
+        try { if (k !== 'txt') { if (!d.blob || !d.blob.size) throw new Error('التسجيل طلع فاضي'); vp = await upload(d.blob, /mp4/.test(d.blob.type) ? 'm4a' : 'webm'); } if (!body && !vp) throw new Error('مفيش حاجة تتحفظ'); await add('note', { voice_path: vp, body: body }); drop(); }
         catch (er) { b.disabled = false; S.msg = '❌ ' + er.message; paint(); }
       }
     });
+    d.ui.fit = fitT; setTimeout(fitT, 0);
   }
+  function recModal() {
+    if (ENG) { var cd = ENG.d; openDraft(cd); return; }
+    var d = { id: Date.now(), text: '', blob: null, rec: true }; DR.push(d); startEngine(d); openDraft(d); paint();
+  }
+  /* leaving the Development log (any other button) closes the pop-up and stops the recording, everything stays as a draft */
+  setInterval(function () {
+    var here = typeof page !== 'undefined' && page === 'dlog'; if (here) return;
+    DR.forEach(function (d) { if (d.rec) stopEngine(d); if (d.ui && d.ui.el) { d.ui.el.remove(); d.ui = null; } });
+  }, 250);
 
   async function addImage(file) {
     try { S.msg = 'جاري رفع الصورة…'; paint(); var ext = (file.type.split('/')[1] || 'png').replace('jpeg', 'jpg'), p = await upload(file, ext); await add('note', { image_path: p, img_w: 100 }); S.msg = ''; }
@@ -173,6 +200,7 @@
       var b = e.target.closest('[data-a]'); if (!b) return; var a = b.dataset.a, c = b.closest('.c'), id = c ? +c.dataset.id : null;
       if (a === 'new') add(b.dataset.k);
       else if (a === 'rec') recModal();
+      else if (a === 'dr') { var dd = DR.find(function (x) { return String(x.id) === b.dataset.did; }); if (dd) openDraft(dd); }
       else if (a === 'img') root.querySelector('[data-file]').click();
       else if (a === 'ord') { S.order = !S.order; paint(); }
       else if (a === 'x') del(id);
