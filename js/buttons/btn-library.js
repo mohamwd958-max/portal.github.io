@@ -82,7 +82,7 @@ function libSync() {
         if (!lTok()) return;
         await dbLoad(true);
         /* passages written here and not on the server yet */
-        for (const p of passList()) if (!p.sy) { try { await dbAdd({ kind: 'passage', source: 'dictation', n: p.n, body: p.text, answer: p.answer, meta: { manual: !!p.manual, photo: !!p.photo }, ext_key: null }); const a = passList(); const q = a.find(x => x.n === p.n); if (q) { q.sy = 1; localStorage.setItem(PASS_KEY, JSON.stringify(a)); } } catch (e) { } }
+        for (const p of passList()) if (!p.sy && String(p.answer || '').trim()) { try { await dbAdd({ kind: 'passage', source: 'dictation', n: p.n, body: p.text, answer: p.answer, meta: { manual: !!p.manual, photo: !!p.photo }, ext_key: null }); const a = passList(); const q = a.find(x => x.n === p.n); if (q) { q.sy = 1; localStorage.setItem(PASS_KEY, JSON.stringify(a)); } } catch (e) { } }
         /* photos that waited on this device */
         const keep = [];
         for (const p of localPhotos()) { try { await dbAdd({ kind: 'photo', source: 'dictation', n: p.n, blob: dataUrlToBlob(p.d), meta: p.s ? { s: 1 } : {}, ext_key: 'ph-' + p.at }); } catch (e) { keep.push(p); } }

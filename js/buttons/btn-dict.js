@@ -119,14 +119,7 @@ async function renderDict0(b) {
   }
 function drawDict(b, t) {
     const T = DT[thx.L], card = el => { b.innerHTML = '<div class="pcard dpc">' + el + '</div>'; addPlus(b); const first = b.firstChild; if (b._hist) b.appendChild(b._hist); return first; };
-    if (t.stage === 'photo') {
-      const c = card('<div class="dmsg big">' + T.photoT + '</div><label class="btn dup">' + T.photoB + '<input type="file" accept="image/*" hidden></label>');
-      c.querySelector('input').onchange = e => {
-        const f = e.target.files && e.target.files[0]; if (!f) return;
-        t.done = true; t.stage = 'thanks'; thx.MOD.library.passSave(t, true); dictSave(t); drawDict(b, t);   /* thanks at once, the saving happens quietly */
-        savePhoto(f).then(ok => { if (!ok) toast(T.bad); });
-      }; return;
-    }
+    if (t.stage === 'photo') t.stage = 'work';   /* no photos any more: the student has to write it by hand */
     if (t.stage === 'thanks') {
       const real = (t.tokens || []).map(x => x.w + (x.p || '')).join(' '), c = card('<div class="dmsg big">' + T.thanks + '</div>' + (real ? '<div class="dmsg" dir="ltr" style="font-weight:700;opacity:.9">' + thx.esc(real) + '</div>' : '') + '<div class="dmsg">' + T.thanks2 + '</div><button class="btn dmore" type="button">' + T.more + '</button>');
       c.querySelector('.dmore').onclick = async () => { await startTask(true); if (thx.cur === 'dict' && b.isConnected) drawDict(b, dictLoad()); }; return;
@@ -162,8 +155,8 @@ function drawDict(b, t) {
     const wb = c.querySelector('.dwb');
     if (wb) { let x0 = null; wb.addEventListener('pointerdown', e => { x0 = e.clientX; c._drag = false; }); wb.addEventListener('pointerup', e => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 40) { c._drag = true; go(dx < 0 ? 1 : -1); } }); wb.addEventListener('pointercancel', () => { x0 = null; }); }   /* swipe right-to-left = next */
     c.querySelector('.dfin').onclick = () => {
-      if ((t.text || '').trim()) { t.done = true; t.stage = 'thanks'; thx.MOD.library.passSave(t, false); }   /* wrote it: no photo needed */
-      else t.stage = 'photo';                                                                   /* wrote nothing: a photo is a must */
+      if (!(t.text || '').trim()) { toast(thx.L === 'ar' ? 'اكتب كلمة واحدة على الأقل قبل ما تنهي.' : 'Write at least one word before you finish.'); return; }   /* nothing (or only spaces) is never sent */
+      t.done = true; t.stage = 'thanks'; thx.MOD.library.passSave(t, false);
       dictSave(t); drawDict(b, t);
     };
     const ms = c.querySelector('.dmis'); if (ms) ms.onclick = () => { dictSave(null); drawDict(b, { stage: 'nomind' }); };
@@ -220,13 +213,12 @@ function toast(m) { const d = document.createElement('div'); d.className = 'dtoa
       if (thx.W.querySelector('.dsov')) return;
       const T = DT[thx.L], n = sessNext(), name = sessName(n), ov = document.createElement('div'); ov.className = 'ov dsov on';
       ov.innerHTML = '<div class="pop dsp" role="dialog" aria-modal="true"><h3>' + thx.esc(name) + '</h3><p>' + T.dsSub + '</p>' +
-        '<div class="dtabs"><button type="button" data-m="photo" class="on">' + T.dsPhoto + '</button><button type="button" data-m="write">' + T.dsWrite + '</button></div>' +
-        '<label class="dsdrop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5"/><path d="M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15"/></svg><span>' + T.dsPick + '</span><img alt=""><input type="file" accept="image/*" hidden></label>' +
+        '<div style="display:none"><label class="dsdrop"><img alt=""><input type="file" hidden></label></div>' +
         '<textarea class="dta" rows="6" placeholder="' + T.dsWph + '" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false"></textarea>' +
         '<div class="dsact"><button class="btn dsave" type="button" disabled>' + T.dsSave + '</button><button class="btn ghost dscan" type="button">' + T.dsCancel + '</button></div></div>';
       thx.W.appendChild(ov);
       const q = s => ov.querySelector(s), drop = q('.dsdrop'), im = q('.dsdrop img'), inp = q('input'), ta = q('.dta'), sv = q('.dsave');
-      let mode = 'photo', file = null, url = null;
+      let mode = 'write', file = null, url = null;
       const ready = () => { sv.disabled = !(mode === 'photo' ? file : ta.value.trim()); };
       const show = () => {
         drop.style.display = mode === 'photo' ? '' : 'none'; ta.style.display = mode === 'write' ? '' : 'none';
@@ -251,11 +243,10 @@ function toast(m) { const d = document.createElement('div'); d.className = 'dtoa
       ta.addEventListener('input', ready);
       sv.onclick = async () => {
         sv.disabled = true;
-        if (mode === 'photo') { const ok = await savePhoto(file, { n, s: 1 }); if (!ok) { toast(T.bad); ready(); return; } }   /* photo -> Media Library > Photos (with its name) */
         thx.MOD.library.passAdd(n, mode === 'write' ? ta.value.trim() : '', mode === 'photo');                               /* every session -> Media Library > Passages (with its name) */
         close(); toast(T.dsSaved + ' ' + name);
       };
-      show();
+      show(); ta.focus();
     }
 
     /* ---- اللي index.html والملفات التانية بتستخدمه من الزرار ده ---- */

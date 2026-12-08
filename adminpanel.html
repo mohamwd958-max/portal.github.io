@@ -1431,7 +1431,7 @@ async function lbClick(e){
 const IB={list:null,revs:[],dic:[],tab:'open',err:'',msg:'',busy:0,draft:{},seq:0};
 const ibRepOpen=()=>(IB.list||[]).filter(r=>r.status==='open').length;
 const ibRevOpen=()=>IB.revs.filter(r=>r.status==='pending').length;
-const ibDicOpen=()=>(IB.dic||[]).filter(r=>!r.rated).length;
+const ibDicOpen=()=>(IB.dic||[]).filter(r=>!r.rated).length,ibDicDone=()=>(IB.dic||[]).filter(r=>r.rated).length;
 const ibOpen=()=>ibRepOpen()+ibRevOpen()+ibDicOpen();
 const ibWhen=v=>v?new Date(v).toLocaleString('en-GB',{timeZone:'Africa/Cairo',weekday:'short',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
 const dayLbl=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{timeZone:'UTC',weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'});
@@ -1452,7 +1452,7 @@ function ibCard(r){
 function dicCard(r){
   const k=r.trainee_id+':'+r.n,d=IB.draft['d'+k]||{};
   return '<div class="card ibc"><h4><span dir="auto">'+esc(r.trainee)+'</span><small>Passage #'+r.n+'</small></h4><small>'+ibWhen(r.at)+' · '+(r.rated?'اتقيّمت '+r.score+'/10':'مستني تقييمك')+'</small>'
-   +(r.text?'<div class="ibtx" dir="ltr"><b>الصح:</b>\n'+esc(r.text)+'</div>':'')+(r.answer?'<div class="ibtx" dir="auto"><b>كتب:</b>\n'+esc(r.answer)+'</div>':'')
+   +(r.text?'<div class="ibtx" dir="ltr"><b>الصح:</b>\n'+esc(r.text)+'</div>':'')+(()=>{const a=r.answer==null?'':String(r.answer);if(!a.length)return'<div class="ibtx" style="border:1px solid #ef4444;color:#fca5a5">⚠ <b>الطالب ما كتبش حاجة</b> (التسليم فاضي).</div>';if(!a.trim())return'<div class="ibtx" style="border:1px solid #ef4444;color:#fca5a5">⚠ <b>كتب مسافات بس</b> ('+a.length+' مسافة/سطر فاضي) من غير أي حرف.</div>';return'<div class="ibtx" dir="auto"><b>كتب ('+a.trim().split(/\s+/).length+' كلمة):</b>\n'+esc(a)+'</div>'})()
    +((r.photos||[]).length?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">'+r.photos.map(u=>'<a href="'+esc(u)+'" target="_blank" rel="noopener"><img alt="" loading="lazy" src="'+esc(u)+'" style="width:96px;height:96px;object-fit:cover;border-radius:10px"></a>').join('')+'</div>':'')
    +'<div class="row" style="margin-top:8px;gap:8px"><select class="in" style="width:90px" data-dsc="'+esc(k)+'">'+[0,1,2,3,4,5,6,7,8,9,10].map(n=>'<option'+((d.s!=null?String(d.s)===String(n):r.rated&&r.score===n)?' selected':'')+'>'+n+'</option>').join('')+'</select><textarea class="in" dir="auto" data-dfc="'+esc(k)+'" placeholder="ركّز على… (اختياري)" style="flex:1;min-height:44px">'+esc(d.f!=null?d.f:(r.focus||''))+'</textarea></div>'
    +'<div class="row" style="margin-top:8px"><button class="btn ac" data-dsend="'+esc(k)+'"'+(IB.busy?' disabled':'')+'>'+(r.rated?'عدّل التقييم وابعته':'قيّم وابعت للطالب')+'</button></div></div>'}
@@ -1467,8 +1467,8 @@ function ibPaint(){
   const e=$('ib_ui');if(!e)return;
   if(IB.err){e.innerHTML='<div class="pcard">'+esc(IB.err)+'<br><button class="btn ghost" data-ibretry>حاول تاني</button></div>';return}
   if(!IB.list){e.innerHTML='<div class="pcard">جاري التحميل…</div>';return}
-  const rv=IB.tab==='rev',dc=IB.tab==='dic',l=dc?IB.dic:rv?IB.revs:IB.list.filter(r=>(r.status==='open')===(IB.tab==='open'));
-  e.innerHTML='<div class="wrap"><div class="tkg">Reports</div><div class="seg" style="margin-bottom:12px"><button data-ibtab="open" class="'+(IB.tab==='open'?'on':'')+'">Open · '+ibRepOpen()+'</button><button data-ibtab="done" class="'+(IB.tab==='done'?'on':'')+'">Decided · '+(IB.list.length-ibRepOpen())+'</button><button data-ibtab="rev" class="'+(rv?'on':'')+'">Reviews · '+ibRevOpen()+'</button><button data-ibtab="dic" class="'+(dc?'on':'')+'">Dictation · '+ibDicOpen()+'</button></div><p class="hint" role="status" dir="auto">'+esc(IB.msg)+'</p>'+(l.length?l.map(dc?dicCard:rv?revCard:ibCard).join(''):'<div class="pcard">مفيش حاجة هنا.</div>')+'</div>';
+  const rv=IB.tab==='rev',dc=IB.tab==='dic'||IB.tab==='dicd',l=dc?(IB.dic||[]).filter(r=>!!r.rated===(IB.tab==='dicd')):rv?IB.revs:IB.list.filter(r=>(r.status==='open')===(IB.tab==='open'));
+  e.innerHTML='<div class="wrap"><div class="tkg">Reports</div><div class="seg" style="margin-bottom:12px"><button data-ibtab="open" class="'+(IB.tab==='open'?'on':'')+'">Open · '+ibRepOpen()+'</button><button data-ibtab="done" class="'+(IB.tab==='done'?'on':'')+'">Decided · '+(IB.list.length-ibRepOpen())+'</button><button data-ibtab="rev" class="'+(rv?'on':'')+'">Reviews · '+ibRevOpen()+'</button><button data-ibtab="dic" class="'+(IB.tab==='dic'?'on':'')+'">Dictation · '+ibDicOpen()+'</button><button data-ibtab="dicd" class="'+(IB.tab==='dicd'?'on':'')+'">Dictation decided · '+ibDicDone()+'</button></div><p class="hint" role="status" dir="auto">'+esc(IB.msg)+'</p>'+(l.length?l.map(dc?dicCard:rv?revCard:ibCard).join(''):'<div class="pcard">مفيش حاجة هنا.</div>')+'</div>';
 }
 async function ibClick(e){
   const t=e.target.closest('[data-ibtab]');if(t){IB.tab=t.dataset.ibtab;IB.msg='';ibPaint();return}
