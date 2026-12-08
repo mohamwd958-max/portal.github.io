@@ -252,9 +252,9 @@
         }
         if (key === 'qol' && !wl && window.__VE && !x.own) h = wrapNw(h);
         const who = x.own ? ' <span class="who' + (x.own.author === 'trainer' ? ' tr' : '') + '">' + esc(WHO(x.own)) + '</span>' : '';
-        const del = window.__VE && key === 'qol' && x.own && x.own.author === 'trainer' ? ' <button type="button" class="cdel" data-id="' + esc(x.own.id) + '" aria-label="delete">\u2715</button>' : '';
+        const del = window.__VE && x.own ? ' <button type="button" class="cdel" data-id="' + esc(x.own.id) + '" aria-label="delete">\u2715</button>' : '';
         const fr = i === 0 && !sn.has(cid(key, x)) ? ' fresh' : '';
-        return '<div class="ce' + (x.own && !wl ? ' mine' : '') + (wl && x.own ? ' wown' : '') + fr + '" data-n="' + i + '" data-cid="' + esc(cid(key, x)) + '"><div class="dt">' + esc(x.date) + who + del + '</div>' + h + '</div>';
+        return '<div class="ce' + (x.own && !wl ? ' mine' : '') + (wl && x.own ? ' wown' : '') + fr + '" data-n="' + i + '" data-cid="' + esc(cid(key, x)) + '"><div class="dt">' + esc(x.date) + who + del + (window.__VE && window.__VE.pickWords && !d.body && (x.own ? x.own.text : x.text) ? ' <button type="button" class="vepick" data-k="' + key + '" data-n="' + i + '" style="border:1px dashed #f59e0b;background:rgba(245,158,11,.15);color:#f59e0b;border-radius:8px;padding:1px 8px;font-size:12px">\uD83C\uDF99 صوت</button>' : '') + '</div>' + h + '</div>';
       }).join('') || '<div class="sm none">' + esc((d.none && (d.none[lg()] || d.none.en)) || t.none) + '</div>';
     }
     /* remember the scroll of every scrolling ancestor (the page scrolls outside this box) and put it back after a repaint */
@@ -263,6 +263,73 @@
       while (e) { if (e.scrollTop > 0) sv.push([e, e.scrollTop]); e = e.parentElement || (e.getRootNode && e.getRootNode().host) || null; }
       const back = () => sv.forEach(x => { x[0].scrollTop = x[1]; });
       return () => { back(); requestAnimationFrame(back); setTimeout(back, 120); };
+    }
+    /* ---- "play all": the chosen words (or all of them) glued together, silence trimmed off every recording ---- */
+    const MX = { ctx: null, buf: new Map(), src: [], tm: [], on: null };
+    const MXP = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M4 6l8 6-8 6zM12 6l8 6-8 6z"/></svg>';
+    const MXS = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 12l3 3 5-6"/></svg>';
+    const mxCtx = () => { if (!MX.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; MX.ctx = new C(); } if (MX.ctx.state === 'suspended') MX.ctx.resume().catch(() => { }); return MX.ctx; };
+    function mxStop() { MX.tm.forEach(clearTimeout); MX.tm = []; MX.src.forEach(s => { try { s.onended = null; s.stop(); } catch (e) { } }); MX.src = []; if (wrap) wrap.querySelectorAll('.mhl').forEach(x => x.classList.remove('mhl')); }
+    function mxWrap(c) {
+      if (c._mw) return; c._mw = 1;
+      c.querySelectorAll('.wh .e').forEach(e => {
+        const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), L = []; let n; while ((n = w.nextNode())) L.push(n);
+        L.forEach(t => { if (t.parentNode.classList && t.parentNode.classList.contains('mw')) return; const parts = t.nodeValue.split(/(\s+)/); if (parts.length < 2 && !/\S/.test(t.nodeValue)) return; const f = document.createDocumentFragment(); parts.forEach(p => { if (/\S/.test(p)) { const s = document.createElement('span'); s.className = 'mw'; s.textContent = p; f.appendChild(s); } else f.appendChild(document.createTextNode(p)); }); t.parentNode.replaceChild(f, t); });
+      });
+    }
+    const mxToks = c => { mxWrap(c); return [...c.querySelectorAll('.e .w, .e .mw')]; };
+    function mxTrim(b) {
+      const d = b.getChannelData(0), th = 0.02, sr = b.sampleRate; let s = 0, e = d.length - 1;
+      while (s < e && Math.abs(d[s]) < th) s++; while (e > s && Math.abs(d[e]) < th) e--;
+      s = Math.max(0, s - Math.round(sr * 0.012)); e = Math.min(d.length - 1, e + Math.round(sr * 0.02));
+      const o = MX.ctx.createBuffer(b.numberOfChannels, e - s + 1, sr); for (let ch = 0; ch < b.numberOfChannels; ch++) o.getChannelData(ch).set(b.getChannelData(ch).subarray(s, e + 1)); return o;
+    }
+    async function mxBuf(url) {
+      if (MX.buf.has(url)) return MX.buf.get(url);
+      const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status);
+      const ab = await r.arrayBuffer(); const b = await new Promise((ok, no) => MX.ctx.decodeAudioData(ab, ok, no)); const t = mxTrim(b); MX.buf.set(url, t); return t;
+    }
+    async function mxPlay(c, onlySel) {
+      mxStop(); const cx = mxCtx(); if (!cx) return false;
+      const all = mxToks(c), sel = all.filter(x => x.classList.contains('msel')), toks = onlySel && sel.length ? sel : all;
+      const ix = await wiGet().catch(() => null); if (!ix) return false;
+      const items = []; let i = 0;
+      while (i < toks.length) {
+        let hit = null; for (let L = Math.min(ix.max, toks.length - i); L >= 1 && !hit; L--) { const ent = ix.map.get(toks.slice(i, i + L).map(t => wpClean(t.textContent)).join(' ')); if (ent) hit = { L: L, url: ent.url }; }
+        if (hit) { items.push({ url: hit.url, els: toks.slice(i, i + hit.L) }); i += hit.L; } else i++;
+      }
+      if (!items.length) return false;
+      let bufs; try { bufs = await Promise.all(items.map(x => mxBuf(x.url))); } catch (e) { return false; }
+      mxStop(); let at = cx.currentTime + 0.06;
+      bufs.forEach((b, k) => {
+        const s = cx.createBufferSource(); s.buffer = b; s.connect(cx.destination); s.start(at); MX.src.push(s);
+        const st = (at - cx.currentTime) * 1000, du = b.duration * 1000, els = items[k].els;
+        MX.tm.push(setTimeout(() => els.forEach(x => x.classList.add('mhl')), st)); MX.tm.push(setTimeout(() => els.forEach(x => x.classList.remove('mhl')), st + du));
+        at += b.duration;
+      });
+      return true;
+    }
+    function mxToast(m) { let t = wrap && wrap.querySelector('.ltoast'); if (!t) return; t.textContent = m; t.classList.remove('on'); void t.offsetWidth; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 3000); }
+    function mxAttach() {
+      if (!root) return;
+      root.querySelectorAll('.sl .dni, .sl .ce:has(.wh)').forEach(c => {
+        if (c.querySelector(':scope > .mixbar')) return;
+        const n = c.querySelectorAll('.e').length ? c.querySelectorAll('.dni .e, .wh .e, .e').length : 0; if (!n) return;
+        const bar = document.createElement('div'); bar.className = 'mixbar';
+        bar.innerHTML = '<button type="button" class="mixs" aria-label="اختار كلمات" title="اختار كلمات">' + MXS + '</button><button type="button" class="mixb" aria-label="شغّل الكل" title="شغّل الكل">' + MXP + '</button>';
+        c.appendChild(bar);
+      });
+      if (!window.__VE) mxIntro();
+    }
+    function mxIntro() {
+      let seen = false; try { seen = !!localStorage.getItem('thMixIntro'); } catch (e) { } if (seen || !root || MX.intro) return;
+      const c = root.querySelector('.sl .dni:has(.mixbar), .sl .ce:has(.mixbar)'); if (!c) return; MX.intro = 1;
+      setTimeout(() => {
+        if (!wrap || !c.isConnected) { MX.intro = 0; return; }
+        const o = document.createElement('div'); o.className = 'mixpop'; o.innerHTML = '<div class="mixpb" dir="rtl"><div class="mixpi">' + MXP + '</div><p>تستطيع أن تضغط على هذا الزر لتشغيل الكلمات المنفصلة دفعة واحدة. إليك تجربة.</p><button type="button" class="mixok">تمام</button></div>';
+        wrap.appendChild(o);
+        o.querySelector('.mixok').onclick = () => { try { localStorage.setItem('thMixIntro', '1'); } catch (e) { } o.remove(); c.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => mxPlay(c, false), 350); };
+      }, 900);
     }
     function paint() {
       if (!root || !D) return;
@@ -278,10 +345,10 @@
       const act = on && !d.body && !window.ThabitRich, tid = act ? recTid(D && D.profile) : null;
       const hadV = tid && REC.tid === tid ? REC.by : null, hadW = act ? WI.ix : null;
       root.innerHTML = '<div class="show"><div class="stop">' + '<div class="searb">' + ear + '</div>' + tabs + '</div><div class="cml sl">' + cells(TAB, hadV, hadW) + '</div></div>';
-      root.scrollTop = keep; fabVis(); requestAnimationFrame(fitOwn);
+      root.scrollTop = keep; fabVis(); requestAnimationFrame(fitOwn); mxAttach();
       if (act) Promise.all([tid ? recGet(tid).catch(() => null) : null, wiGet().catch(() => null)]).then(r => {
         const by = r[0] || hadV, wx = r[1] || hadW; if ((by === hadV && wx === hadW) || my !== cmTk || !root) return;
-        const cl = root.querySelector('.sl'); if (cl) { const rs = snapScroll(); cl.innerHTML = cells(TAB, by, wx); rs(); }
+        const cl = root.querySelector('.sl'); if (cl) { const rs = snapScroll(); cl.innerHTML = cells(TAB, by, wx); rs(); mxAttach(); }
       });
     }
     function fab() {
@@ -714,6 +781,7 @@
 .vsw .wp .prb.rd{background:rgba(239,68,68,.2);border-color:#ef4444;color:#f87171}
 .vsw .wp .prb.pulse{animation:prp 1.2s ease-in-out infinite}@keyframes prp{0%,100%{box-shadow:0 0 0 0 rgba(52,211,153,.6)}50%{box-shadow:0 0 0 7px rgba(52,211,153,0)}}
 .vsw .wp .prm{margin-top:8px;font:600 11.5px/1.7 Cairo,Inter,sans-serif;text-align:center;opacity:.85}
+.vsw .mixbar{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;margin-top:6px}.vsw .mixbar button{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;padding:0;border:1px solid rgba(52,211,153,.6);background:rgba(52,211,153,.14);color:#34d399}.vsw .mixbar .mixs.on{background:#facc15;color:#111;border-color:#facc15}.vsw .mhl{background:rgba(52,211,153,.4);border-radius:5px}.vsw .msel{background:rgba(250,204,21,.45);border-radius:5px;outline:1px solid #facc15}.vsw .msm .e .w,.vsw .msm .e .mw{cursor:pointer}.vsw .mixpop{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:18px}.vsw .mixpb{background:#1b1f2b;color:#ece8df;border-radius:20px;padding:20px;max-width:320px;text-align:center;font:700 15px/1.8 Cairo,sans-serif}.vsw .mixpi{width:46px;height:46px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;background:rgba(52,211,153,.18);color:#34d399;animation:mxp 1.2s ease-in-out infinite}.vsw .mixok{margin-top:8px;padding:10px 26px;border:0;border-radius:12px;background:#34d399;color:#06281b;font:800 14px inherit}@keyframes mxp{50%{transform:scale(1.15)}}
 @media(max-width:640px){.vsw .show{padding-inline:0}.vsw .sl .ce{margin-inline:auto}}`;
 
     function render(b) {
@@ -721,6 +789,13 @@
       b.innerHTML = '<style>' + CSS + (window.ThabitNoteEditor ? ThabitNoteEditor.VCSS : '') + defs().map(d => d.css || '').join('') + '</style><div class="vsw"><div class="vs"></div></div>';
       wrap = b.querySelector('.vsw'); root = b.querySelector('.vs'); lastLang = lg();
       fab();   /* one "+" near the thumb on every list */
+      wrap.addEventListener('click', e => {
+        const t = e.target.closest ? e.target.closest('.mixb, .mixs, .msm .e .w, .msm .e .mw') : null; if (!t) return;
+        e.stopPropagation(); e.preventDefault(); const c = t.closest('.dni, .ce');
+        if (t.classList.contains('mixb')) { const onlySel = c.classList.contains('msm'); mxPlay(c, onlySel).then(ok => { if (!ok) mxToast('مفيش نطق مسجّل للكلمات دي'); }); }
+        else if (t.classList.contains('mixs')) { const on = c.classList.toggle('msm'); t.classList.toggle('on', on); if (!on) c.querySelectorAll('.msel').forEach(x => x.classList.remove('msel')); else mxToks(c); }
+        else t.classList.toggle('msel');
+      }, true);
       wrap.addEventListener('click', e => {
         const q = s => (e.target.closest ? e.target.closest(s) : null);
         let x;
@@ -735,7 +810,7 @@
         if (q('.wp') || q('.nw')) return;
         if ((x = q('.admc'))) { e.stopPropagation(); admAdd(); return; }
         if ((x = q('.stab'))) { if (TAB !== x.dataset.tab) { TAB = x.dataset.tab; SEEN.add(TAB); wpClose(); paint(); if (root) root.scrollTop = 0; } return; }
-        if ((x = q('.cdel'))) { e.stopPropagation(); const V = window.__VE, id = x.dataset.id; if (V && V.yesno) V.yesno('تمسح الخانة دي من عند الطالب؟').then(ok => { if (ok) V.api('trainee_notes?id=eq.' + id, 'PATCH', { deleted_at: new Date().toISOString() }).then(() => load(true)).catch(er => alert('❌ ' + er.message)); }); return; }
+        if ((x = q('.cdel'))) { e.stopPropagation(); const V = window.__VE, id = x.dataset.id; if (V && V.yesno) V.yesno('تمسح الخانة دي من عند الطالب؟').then(async ok => { if (!ok) return; try { await V.api('trainee_notes?id=eq.' + id, 'PATCH', { deleted_at: new Date().toISOString() }); const chk = await V.api('trainee_notes?id=eq.' + id + '&select=deleted_at'); if (chk && chk[0] && !chk[0].deleted_at) throw new Error('الحذف ما اتنفّذش'); OWN = OWN.filter(n => String(n.id) !== String(id)); paint(); load(true); } catch (er) { alert('❌ ' + er.message); } }); return; }
         if ((x = q('.sl .ce'))) { if (x.dataset.cid) { markSeen(x.dataset.cid); x.classList.remove('fresh'); } if (x.classList.contains('wown') && window.__VE && window.__VE.wordsAdd) { const it = (LISTS[TAB] || [])[+x.dataset.n]; window.__VE.wordsAdd(it && it.own); return; } }
         if ((x = q('.sl .ce.mine'))) { const it = (LISTS[TAB] || [])[+x.dataset.n]; if (it && it.own) { if (it.own.locked && !window.__VE) lockMsg(x); else editCell(it.own); } return; }
         if ((x = q('.scrv'))) { x.classList.toggle('scrz'); return; }
@@ -759,7 +834,7 @@
       if (D) { paint(); load(true); } else load();   /* cached data shows at once, fresh data replaces it quietly */
     }
     function stop() {
-      closeCm(); wpClose();
+      closeCm(); wpClose(); mxStop();
       if (onResize) { window.removeEventListener('resize', onResize); onResize = null; } if (onVR) { window.removeEventListener('thve-refresh', onVR); onVR = null; }
       if (mo) { mo.disconnect(); mo = null; } wrap = null; root = null; loadId++;
     }
