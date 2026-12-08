@@ -1767,7 +1767,7 @@ async function swChk(tid){
   paint();document.body.appendChild(o);
 }
 /* current Compass station name = the first station of his level that isn't "done" */
-async function swStation(r){try{const cur=(await getJ('thabit_curriculum?id=eq.1&select=data'))[0],lv=((cur&&cur.data&&cur.data.levels)||[]).find(l=>l.key===(r.level||'wood')),ms=((lv&&lv.milestones)||[]).filter(m=>!m.removed),d=(r.path&&r.path.milestones)||{},m=ms.find(m=>d[m.id]!=='done');return m?m.name:''}catch(e){return''}}
+async function swStation(r){try{const cur=(await getJ('thabit_curriculum?id=eq.1&select=data'))[0],lv=((cur&&cur.data&&cur.data.levels)||[]).find(l=>l.key===(r.level||'wood')),ps=((lv&&((r.path&&r.path.track==='practical'&&lv.alt)||lv.parts))||[]),it=(r.path&&r.path.items)||{},od=((r.path&&r.path.order)||{})[r.level||'wood']||[],so=ps.map((p,n)=>[od.indexOf(p.id)<0?1000+n:od.indexOf(p.id),p]).sort((a,b)=>a[0]-b[0]).map(z=>z[1]),pp=so.find(p=>(p.items||[]).some(i=>it[i.id]!=='done')),ii=pp&&pp.items.find(i=>it[i.id]!=='done');return pp?pp.name+(ii?' · '+ii.t:''):''}catch(e){return''}}
 const t5s=v=>String(v||'').slice(0,5);
 async function swReview(id){
   const [x]=await getJ('session_live?select=*&id=eq.'+id);if(!x)return;const i=swStu(x.trainee_id);if(i==null)return;const r=ST[i][2];

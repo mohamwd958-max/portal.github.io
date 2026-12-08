@@ -251,14 +251,17 @@
       var st = { level: row.level || 'wood', note: row.level_note || '', path: JSON.parse(JSON.stringify(row.path || {})), skills: JSON.parse(JSON.stringify(row.skills || {})) };
       st.path.milestones = st.path.milestones || {};
       var oldLevel = st.level, inp = 'width:100%;box-sizing:border-box;background:#111827;color:#fff;border:1px solid #374151;border-radius:10px;padding:8px;font:inherit', box = 'background:#111827;border:1px solid #1f2937;border-radius:14px;padding:12px;margin-bottom:12px', lab = 'display:block;font-size:12px;opacity:.7;margin:10px 0 3px';
-      function calcPct() { var lv = levels.filter(function (l) { return l.key === st.level; })[0], t = 0; ((lv && lv.milestones) || []).forEach(function (m) { if (!m.removed && st.path.milestones[m.id] === 'done') t += +m.weight || 0; }); return Math.min(100, t); }
+      function partsOf() { var lv = levels.filter(function (l) { return l.key === st.level; })[0] || {}, ps = (st.path.track === 'practical' && lv.alt ? lv.alt : lv.parts) || [], od = (st.path.order || {})[st.level] || [];
+        return ps.map(function (p, n) { var k = od.indexOf(p.id); return [k < 0 ? 1000 + n : k, p]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (z) { return z[1]; }); }
+      function ie(i) { return 1 + (i.commit || []).length; }
+      function calcPct() { var T = 0, D = 0, it = st.path.items || {}; partsOf().forEach(function (p) { var all = true; (p.items || []).forEach(function (i) { T += ie(i); if (it[i.id] === 'done') D += ie(i); else all = false; }); var c = (p.commit || []).length; T += c; if (all && (p.items || []).length) D += c; }); return T ? Math.round(D * 100 / T) : 0; }
       function paint() {
         var lv = levels.filter(function (l) { return l.key === st.level; })[0], ms = ((lv && lv.milestones) || []).filter(function (m) { return !m.removed; });
         o.querySelector('[data-body]').innerHTML =
           '<div style="' + box + '"><b>المستوى</b><label style="' + lab + '">المستوى الحالي</label><select data-f="level" style="' + inp + '">' + LV.map(function (k) { return '<option value="' + k + '"' + (k === st.level ? ' selected' : '') + '>' + LVN[k] + ' (' + k + ')</option>'; }).join('') + '</select>'
-          + '<label style="' + lab + '">نسبة التقدّم في المستوى (%) — بتتحسب لوحدها من أوزان المحطات اللي ثبتت: <b data-calc>' + calcPct() + '%</b>. اكتب رقم بس لو عايز تغيّرها بإيدك</label><input data-f="percent" type="number" min="0" max="100" value="' + (st.path.manual == null ? '' : st.path.manual) + '" placeholder="' + calcPct() + '" style="' + inp + '">'
+          + '<label style="' + lab + '">نسبة التقدّم في المستوى (%) — بتتحسب لوحدها من جهد العناصر اللي ثبتت: <b data-calc>' + calcPct() + '%</b>. اكتب رقم بس لو عايز تغيّرها بإيدك</label><input data-f="percent" type="number" min="0" max="100" value="' + (st.path.manual == null ? '' : st.path.manual) + '" placeholder="' + calcPct() + '" style="' + inp + '">'
           + '<label style="' + lab + '">ملاحظة على المستوى (بتظهر للطالب)</label><textarea dir="auto" data-f="note" style="' + inp + ';min-height:56px">' + esc(st.note) + '</textarea></div>'
-          + '<div style="' + box + '"><b>المحطات · ' + esc(lv ? lv.name.ar : st.level) + '</b>' + (ms.length ? ms.map(function (m) { var v = st.path.milestones[m.id] || ''; return '<label style="' + lab + '">' + esc(m.name) + '</label><select data-ms="' + esc(m.id) + '" style="' + inp + '">' + [['', 'لسه'], ['doing', 'شغالين عليها'], ['done', 'ثبتت ✓']].map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === v ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>'; }).join('') : '<p style="font-size:12px;opacity:.7">مفيش محطات للمستوى ده.</p>') + '</div>'
+          + partsOf().map(function (p, pn, arr) { var it = st.path.items || {}; return '<div style="' + box + '"><div style="display:flex;gap:6px;align-items:center"><b style="flex:1">' + esc(p.name) + '</b><button data-up="' + esc(p.id) + '" style="border:0;background:#1f2937;color:#fff;border-radius:8px;width:34px;height:30px"' + (pn === 0 ? ' disabled' : '') + '>▲</button><button data-dn="' + esc(p.id) + '" style="border:0;background:#1f2937;color:#fff;border-radius:8px;width:34px;height:30px"' + (pn === arr.length - 1 ? ' disabled' : '') + '>▼</button></div>' + (p.items || []).map(function (m) { var v = it[m.id] || ''; return '<label style="' + lab + ';margin-inline-start:18px">' + esc(m.t) + '</label><select data-it="' + esc(m.id) + '" style="' + inp + ';margin-inline-start:18px;width:calc(100% - 18px)">' + [['', 'لسه'], ['doing', 'شغالين عليه'], ['done', 'ثبت ✓']].map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === v ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>'; }).join('') + '</div>'; }).join('')
           + '<div style="' + box + '"><b>الوتيرة والنصيحة</b><label style="' + lab + '">الوتيرة</label><select data-f="pace" style="' + inp + '">' + [['', '— من غير —'], ['slow', 'محتاجين نزوّد الخطوة'], ['steady', 'ماشي بمعدل كويس'], ['fast', 'ماشي بسرعة حلوة']].map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === (st.path.pace || '') ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>'
           + '<label style="' + lab + '">نصيحة المدرّب</label><textarea dir="auto" data-f="tip" style="' + inp + ';min-height:56px">' + esc(st.path.tip || '') + '</textarea></div>'
           + '<div style="' + box + '"><b>المهارات</b>' + Object.keys(st.skills).map(function (k) { return '<div style="display:flex;gap:6px;align-items:end"><div style="flex:1"><label style="' + lab + '">' + esc(SKN[k] || k) + '</label><input dir="auto" data-sk="' + esc(k) + '" value="' + esc(st.skills[k]) + '" style="' + inp + '"></div><button data-skx="' + esc(k) + '" style="background:#7f1d1d;color:#fff;border:0;border-radius:10px;padding:9px 11px">✕</button></div>'; }).join('')
@@ -274,14 +277,17 @@
         if ((v = g('[data-f=note]'))) st.note = v.value.trim();
         if ((v = g('[data-f=pace]'))) { if (v.value) st.path.pace = v.value; else delete st.path.pace; }
         if ((v = g('[data-f=tip]'))) { if (v.value.trim()) st.path.tip = v.value.trim(); else delete st.path.tip; }
-        var md = st.path.mdates = st.path.mdates || {}, td0 = new Date().toLocaleDateString('en-CA');
-        o.querySelectorAll('[data-ms]').forEach(function (e) { if (e.value) st.path.milestones[e.dataset.ms] = e.value; else delete st.path.milestones[e.dataset.ms]; if (e.value === 'done') { if (!md[e.dataset.ms]) md[e.dataset.ms] = td0; } else delete md[e.dataset.ms]; });
+        var md = st.path.idates = st.path.idates || {}, td0 = new Date().toLocaleDateString('en-CA'); st.path.items = st.path.items || {};
+        o.querySelectorAll('[data-it]').forEach(function (e) { var k = e.dataset.it; if (e.value) st.path.items[k] = e.value; else delete st.path.items[k]; if (e.value === 'done') { if (!md[k]) md[k] = td0; } else delete md[k]; });
         o.querySelectorAll('[data-sk]').forEach(function (e) { st.skills[e.dataset.sk] = e.value; });
       }
       function wire() {
         o.querySelector('[data-f=level]').onchange = function () { pull(); dirty = true; paint(); };
         o.querySelectorAll('input,select,textarea').forEach(function (e) { e.addEventListener('input', function () { dirty = true; }); });
-        o.querySelectorAll('[data-ms]').forEach(function (e) { e.addEventListener('change', function () { pull(); var c = o.querySelector('[data-calc]'), f = o.querySelector('[data-f=percent]'); if (c) c.textContent = calcPct() + '%'; if (f) f.placeholder = calcPct(); }); });
+        o.querySelectorAll('[data-it]').forEach(function (e) { e.addEventListener('change', function () { pull(); var c = o.querySelector('[data-calc]'), f = o.querySelector('[data-f=percent]'); if (c) c.textContent = calcPct() + '%'; if (f) f.placeholder = calcPct(); }); });
+        function mv(id, d) { pull(); var ids = partsOf().map(function (p) { return p.id; }), k = ids.indexOf(id), t = k + d; if (k < 0 || t < 0 || t >= ids.length) return; ids.splice(t, 0, ids.splice(k, 1)[0]); (st.path.order = st.path.order || {})[st.level] = ids; dirty = true; paint(); }
+        o.querySelectorAll('[data-up]').forEach(function (b) { b.onclick = function () { mv(b.dataset.up, -1); }; });
+        o.querySelectorAll('[data-dn]').forEach(function (b) { b.onclick = function () { mv(b.dataset.dn, 1); }; });
         o.querySelector('[data-add]').onclick = function () { pull(); var n = o.querySelector('[data-nsk]').value.trim(); if (n && !(n in st.skills)) { st.skills[n] = ''; dirty = true; paint(); } };
         o.querySelectorAll('[data-skx]').forEach(function (b) { b.onclick = function () { pull(); delete st.skills[b.dataset.skx]; dirty = true; paint(); }; });
         o.querySelectorAll('[data-pre]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); pull(); if (!(a.dataset.pre in st.skills)) { st.skills[a.dataset.pre] = ''; dirty = true; paint(); } }; });
@@ -297,7 +303,7 @@
         }
         st.path.percent = st.path.manual != null ? st.path.manual : calcPct();
         if ((row.path || {}).percent !== st.path.percent) ch.push('نسبة التقدّم ' + st.path.percent + '%');
-        if (JSON.stringify((row.path || {}).milestones || {}) !== JSON.stringify(st.path.milestones)) ch.push('محطات المنهج');
+        if (JSON.stringify((row.path || {}).items || {}) !== JSON.stringify(st.path.items || {}) || JSON.stringify((row.path || {}).order || {}) !== JSON.stringify(st.path.order || {})) ch.push('عناصر المنهج وترتيبها');
         if ((row.path || {}).pace !== st.path.pace || (row.path || {}).tip !== st.path.tip) ch.push('الوتيرة والنصيحة');
         if (JSON.stringify(row.skills || {}) !== JSON.stringify(st.skills)) ch.push('المهارات');
         if ((row.level_note || '') !== st.note) ch.push('ملاحظة المستوى');
