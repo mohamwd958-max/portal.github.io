@@ -1502,8 +1502,8 @@ async function ibClick(e){
 const AC={id:null,ym:'',data:null,sel:null,multi:null,drag:null,noclick:0,msg:'',busy:0,seq:0};
 const pad=n=>String(n).padStart(2,'0');
 const acBounds=ym=>{const [y,m]=ym.split('-').map(Number);return[ym+'-01',ym+'-'+pad(new Date(Date.UTC(y,m,0)).getUTCDate())]};
-function acStatsLoad(){rpcA('admin_timeline_stats').then(d=>{AC.stats=d&&d.act?d:null;if(page==='cal')acPaint()}).catch(()=>{})}
-function acInit(){AC.edH=null;AC.pop=null;acStatsLoad();const id=ST[cur][2].id;if(AC.id!==id||!AC.ym){AC.id=id;AC.ym=cairoDate().slice(0,7);AC.sel=cairoDate()}AC.data=null;AC.msg='';acLoad()}
+function acStatsLoad(){rpcA('admin_timeline_stats').then(d=>{AC.stats=d&&d.act?d:null;if(page==='cal')acPaint();if(page==='dash')statPaint()}).catch(()=>{})}
+function acInit(){AC.edH=null;AC.pop=null;const id=ST[cur][2].id;if(AC.id!==id||!AC.ym){AC.id=id;AC.ym=cairoDate().slice(0,7);AC.sel=cairoDate()}AC.data=null;AC.msg='';acLoad()}
 async function acLoad(){
   const seq=++AC.seq,[a,b]=acBounds(AC.ym);acPaint();
   try{const d=await rpcA('admin_calendar',{p_tid:AC.id,p_from:a,p_to:b});if(seq!==AC.seq)return;AC.data=d;try{const pl=await getJ('day_plan?select=day,hour,text&day=gte.'+a+'&day=lte.'+b+'&order=hour.asc');AC.plan=Array.isArray(pl)?pl:[]}catch(e){AC.plan=[]}try{const lv=await getJ('session_live?select=*&trainee_id=eq.'+AC.id+'&status=neq.dropped&day=gte.'+a+'&day=lte.'+b+'&order=start_time.asc');AC.live=Array.isArray(lv)?lv:[]}catch(e){AC.live=[]}try{const sl=await getJ('session_log?select=day,items&trainee_id=eq.'+AC.id+'&day=gte.'+a+'&day=lte.'+b);AC.slog=Array.isArray(sl)?sl:[]}catch(e){AC.slog=[]}try{const rp=await getJ('revision_plan?select=*&trainee_id=eq.'+AC.id+'&order=id.desc&limit=80');AC.rplans=Array.isArray(rp)?rp:[]}catch(e){AC.rplans=[]}try{const pe=await getJ('session_live?select=id,day&trainee_id=eq.'+AC.id+'&status=eq.pending&day=gte.'+a+'&day=lte.'+b);AC.pend=Array.isArray(pe)?pe:[]}catch(e){AC.pend=[]}try{const lg=await getJ('session_live?select=id,day,summary&trainee_id=eq.'+AC.id+'&status=eq.done&day=gte.'+a+'&day=lte.'+b+'&order=id.asc');AC.logs=Array.isArray(lg)?lg:[]}catch(e){AC.logs=[]}if(seq!==AC.seq)return}
@@ -1528,7 +1528,7 @@ function acPaint(){
     cells+='<button class="acd'+c+(q.pnd?' pnd':'')+(q.hol?' hol':'')+(d===AC.data.today?' today':'')+((AC.multi?AC.multi.includes(d):d===AC.sel)?' sel':'')+'" data-acd="'+d+'">'+k+((AC.pend||[]).some(p=>p.day===d)?'<em style="color:#f59e0b;font-style:normal;font-size:10px;margin-inline-start:2px">❗</em>':'')+(nos.length?'<small>#'+nos.join(' #')+'</small>':((AC.live||[]).some(x=>x.day===d)?'<small>•</small>':''))+'</button>';
   }
   const leg=[['att','حضر'],['abs','ما جاش'],['lv','Planned leave'],['pnd','طلب مستني'],['off','إجازة أكيدة'],['hol','أجازة رسمية']].map(x=>'<span><i class="ack '+x[0]+'"></i>'+x[1]+'</span>').join('');
-  e.innerHTML='<div class="wrap">'+acStats()+''+'<div class="card">'+nav+'<div class="acg">'+cells+'</div><div class="acleg" dir="rtl">'+leg+'</div><p class="hint">الشهر ده: حضر '+na+' · ما جاش '+nx+'</p><p class="hint">اسحب صباعك على الأيام علشان تحدّد كذا يوم مرة واحدة.</p></div>'+(AC.multi&&AC.multi.length>1?acMulti():acPanel())+'</div>';
+  e.innerHTML='<div class="wrap">'+'<div class="card">'+nav+'<div class="acg">'+cells+'</div><div class="acleg" dir="rtl">'+leg+'</div><p class="hint">الشهر ده: حضر '+na+' · ما جاش '+nx+'</p><p class="hint">اسحب صباعك على الأيام علشان تحدّد كذا يوم مرة واحدة.</p></div>'+(AC.multi&&AC.multi.length>1?acMulti():acPanel())+'</div>';
 }
 const egp=n=>Math.round(+n||0).toLocaleString('en-US')+' ج';
 const f1=n=>(Math.round((+n||0)*10)/10).toString();
@@ -1642,7 +1642,7 @@ async function acWrite(fn){
 }
 function acClick(e){
   const t=s=>e.target.closest(s);let b;
-  {const tp=t('[data-tlcnt]');if(tp){AC.pop=AC.pop===tp.dataset.tlcnt?null:tp.dataset.tlcnt;acPaint();return}if(AC.pop&&!t('#tl_pop')){AC.pop=null;acPaint()}}
+  {const tp=t('[data-tlcnt]');if(tp){AC.pop=AC.pop===tp.dataset.tlcnt?null:tp.dataset.tlcnt;page==='dash'?statPaint():acPaint();return}if(AC.pop&&!t('#tl_pop')){AC.pop=null;page==='dash'?statPaint():acPaint()}}
   if(b=t('[data-acm]')){const [y,m]=AC.ym.split('-').map(Number),x=new Date(Date.UTC(y,m-1+ +b.dataset.acm,1));AC.ym=x.getUTCFullYear()+'-'+pad(x.getUTCMonth()+1);AC.sel=null;AC.data=null;AC.msg='';acLoad();return}
   if(t('[data-acretry]')){AC.data=null;acLoad();return}
   if(!AC.data||AC.data.err||AC.busy)return;
@@ -1858,7 +1858,7 @@ const kv=(k,v)=>'<div style="display:flex;justify-content:space-between;gap:10px
 const bar=p=>'<div style="height:6px;border-radius:3px;background:var(--gbd);margin-top:4px"><i style="display:block;height:100%;width:'+Math.min(100,p)+'%;background:var(--ac);border-radius:3px"></i></div>';
 const rpc=async n=>(await sb('rpc/'+n,{method:'POST',body:'{}'})).json();
 async function statInit(){
-  STS.busy=true;STS.err='';STS.open=false;statPaint();
+  acStatsLoad();STS.busy=true;STS.err='';STS.open=false;statPaint();
   try{
     const[a,b,c]=await Promise.all([rpc('admin_stats'),rpc('admin_stats_detail'),getJ('usage_snapshots?select=*&order=day.asc').catch(()=>[])]);
     STS.snaps=Array.isArray(c)?c:[];STS.at=new Date();
@@ -1882,7 +1882,7 @@ function statPaint(){
   if(STS.err){b.innerHTML='<div class="pcard">❌ '+esc(STS.err)+'<br><button class="btn ghost" data-sretry="1" style="margin-top:12px">حاول تاني</button></div>';return}
   if(!STS.rows){b.innerHTML='<div class="pcard">جاري التحميل…</div>';return}
   const upd='<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>آخر تحديث للبيانات: <b dir="ltr">'+(STS.at?STS.at.toLocaleString('en-GB',{timeZone:'Africa/Cairo',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'—')+'</b>'+(STS.snaps&&STS.snaps.length?' · آخر لقطة: <b dir="ltr">'+esc(String(STS.snaps[STS.snaps.length-1].day||'').slice(0,10))+'</b>':'')+'</span><button class="btn ghost" data-sretry="1">تحديث</button></div>';
-  b.innerHTML=upd+(statAll(STS.rows)+statGeneral());
+  b.innerHTML=acStats()+upd+(statAll(STS.rows)+statGeneral());
 }
 function ext(R,k){
   const a=R.filter(r=>r[k]>0),n=a.length,tot=a.reduce((s,r)=>s+r[k],0);
