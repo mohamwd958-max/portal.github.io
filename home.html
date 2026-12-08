@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" dir="ltr" id="htmlRoot">
 <head>
-<script src="js/viewguard.js?v=20261208a"></script><script src="js/viewedit.js?v=20261208d"></script>
+<script src="js/viewguard.js?v=20261208a"></script><script src="js/viewedit.js?v=20261208e"></script>
 <script>
 /* home.html is the member app. No member session -> back to index.html (the router). Same session test as index.html. */
 (function () {
@@ -2038,6 +2038,30 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
   window.thTopButtons = function (n) { return rpc('trainee_top_buttons', { p_token: token, p_limit: n || 4 }).then(function (r) { return Array.isArray(r) ? r : []; }); };
   if (side) side.addEventListener('click', function (e) { var b = e.target.closest('.sdi[data-k]'); if (b) window.thHit(b.dataset.k); });
 
+  /* ===== activity log: what the student opens / taps / plays and when (Supabase: student_events). The trainer reads it from the "!" under each box in view mode. ===== */
+  var EVQ = [], EVT = 0;
+  function evFlush() {
+    EVT = 0; if (!EVQ.length) return; var b = EVQ.splice(0, 50);
+    try { fetch(URL_ + '/rest/v1/rpc/trainee_events_batch', { method: 'POST', keepalive: true, headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: token, p_events: b }) }).catch(function () { }); } catch (e) { }
+  }
+  function evCur() { var W = R.getElementById('W'); if (!W || !W.classList.contains('lay')) return 'home'; var o = R.querySelector('#side .sdi.on'); return (o && o.dataset.k) || 'home'; }
+  window.thEv = function (b, a, l) { EVQ.push({ b: b || evCur(), a: a, l: String(l || '').replace(/\s+/g, ' ').trim().slice(0, 120), t: Date.now() }); if (!EVT) EVT = setTimeout(evFlush, 3000); if (EVQ.length >= 40) { clearTimeout(EVT); evFlush(); } };
+  var thHit0 = window.thHit; window.thHit = function (k) { if (k && k !== 'home') window.thEv(k, 'open', ''); thHit0(k); };
+  R.addEventListener('click', function (e) {
+    var t = e.target; if (!t || !t.closest || t.closest('#side .sdi')) return;
+    var el = t.closest('button,a,[role=button],summary,.card,li,label,[data-k],[onclick]'); if (!el) return;
+    var l = el.getAttribute('aria-label') || el.getAttribute('title') || el.textContent || el.id || el.className; if (typeof l !== 'string') l = '';
+    if (!String(l).trim()) return; window.thEv(null, 'tap', l);
+  }, true);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') evFlush(); });
+  window.addEventListener('pagehide', evFlush);
+  try {
+    if (!HTMLMediaElement.prototype.__thEv) {
+      var p0 = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.__thEv = 1;
+      HTMLMediaElement.prototype.play = function () { try { var u = this.currentSrc || this.src || '', n = decodeURIComponent(String(u).split('?')[0].split('/').pop() || ''); window.thEv(null, 'play', n || 'audio'); } catch (e) { } return p0.apply(this, arguments); };
+    }
+  } catch (e) { }
+
   /* feed notifications marked "important": stay (and keep the unread count) until the student says Got it */
   function nkClose() { var o = R.getElementById('nkov'); if (o) o.remove(); }
   /* ---- "look here": a notification from the trainer can carry a place on the page (meta.point); open that screen and put a glowing ring on it ---- */
@@ -2146,7 +2170,7 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
     var cnt = {}, total = 0;
     nots.forEach(function (n) {
       if (!n.meta || !n.meta.badge || !fresh24(n)) return;
-      Object.keys(n.meta.badge).forEach(function (k) { if (bdSeen[n.id + ':' + k]) return; cnt[k] = (cnt[k] || 0) + (+n.meta.badge[k] || 1); });
+      Object.keys(n.meta.badge).forEach(function (k) { if (bdSeen[n.id + ':' + k]) return; var op = window.__thOpened && window.__thOpened[k]; if (op && new Date(n.created_at).getTime() < op) return; cnt[k] = (cnt[k] || 0) + (+n.meta.badge[k] || 1); });
     });
     R.querySelectorAll('.thbd').forEach(function (e) { e.remove(); });
     Object.keys(cnt).forEach(function (k) {

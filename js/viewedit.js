@@ -1014,6 +1014,40 @@
     }
     paint();
   };
+
+  /* ===== "!" under every sidebar box: exactly what the student opened / tapped / played there, to the second ===== */
+  var OPENED = {};
+  async function openedLoad() { try { (await api('trainee_button_usage?select=button,last_at&trainee_id=eq.' + ID) || []).forEach(function (r) { OPENED[r.button] = Date.parse(r.last_at) || 0; }); window.__thOpened = OPENED; } catch (e) { } }
+  var EVL = { open: 'فتح', tap: 'ضغط على', play: 'شغّل' };
+  VE.boxLog = async function (k) {
+    var d = modal(''), box = d.firstChild; box.style.maxWidth = '480px'; box.innerHTML = '<p>جاري التحميل…</p>';
+    var ev = [], tp = [];
+    try { ev = await api('student_events?select=action,label,at&trainee_id=eq.' + ID + '&button=eq.' + encodeURIComponent(k) + '&order=at.desc&limit=400') || []; tp = await api('button_taps?select=at&trainee_id=eq.' + ID + '&button=eq.' + encodeURIComponent(k) + '&order=at.desc&limit=400') || []; } catch (e) { box.innerHTML = '<p>❌ ' + esc(e.message) + '</p>'; return; }
+    var first = ev.length ? Date.parse(ev[ev.length - 1].at) : Infinity;
+    tp.forEach(function (r) { if (Date.parse(r.at) < first - 2000) ev.push({ action: 'open', label: '', at: r.at, old: 1 }); });
+    ev.sort(function (a, b) { return Date.parse(b.at) - Date.parse(a.at); });
+    var opens = ev.filter(function (e) { return e.action === 'open'; }), plays = ev.filter(function (e) { return e.action === 'play'; }), taps = ev.filter(function (e) { return e.action === 'tap'; });
+    var fm = function (t) { return new Date(t).toLocaleString('en-GB', { timeZone: 'Africa/Cairo', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }); };
+    var nm = (function () { var a = APP(), b = a && a.querySelector('#side .sdi[data-k="' + k + '"] span'); return (b && b.textContent.trim()) || k; })();
+    box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b>❗ ' + esc(nm) + '</b><button data-x style="border:0;background:#e5e7eb;border-radius:50%;width:30px;height:30px">✕</button></div>'
+      + '<div style="display:flex;gap:6px;margin:10px 0;text-align:center">' + [['فتح', opens.length], ['ضغطات', taps.length], ['تشغيل', plays.length]].map(function (x) { return '<div style="flex:1;background:#f3f4f6;border-radius:10px;padding:8px"><div style="font:800 20px Inter,sans-serif">' + x[1] + '</div><div style="font-size:12px">' + x[0] + '</div></div>'; }).join('') + '</div>'
+      + (opens.length ? '<p style="font-size:13px;margin:4px 0">أول فتح: <b dir="ltr">' + fm(opens[opens.length - 1].at) + '</b> · آخر فتح: <b dir="ltr">' + fm(opens[0].at) + '</b></p>' : '<p style="font-size:13px;margin:4px 0"><b>لسه ما فتحش الزرار ده خالص.</b></p>')
+      + '<p style="font-size:11px;color:#6b7280;margin:2px 0 8px">التفاصيل (الضغط والتشغيل) بتتسجّل من الدلوقتي. الفتحات القديمة من قبل كده من غير تفاصيل.</p>'
+      + (ev.length ? '<div style="max-height:52vh;overflow:auto">' + ev.map(function (e) { return '<div style="display:flex;gap:8px;border-bottom:1px solid #e5e7eb;padding:6px 0;font-size:13px"><span dir="ltr" style="flex:none;color:#6b7280;font-variant-numeric:tabular-nums">' + fm(e.at) + '</span><span dir="auto" style="flex:1;min-width:0;overflow-wrap:anywhere"><b>' + (EVL[e.action] || e.action) + '</b> ' + esc(e.label || '') + (e.old ? ' <small style="color:#9ca3af">(قديم)</small>' : '') + '</span></div>'; }).join('') + '</div>' : '');
+    box.querySelector('[data-x]').onclick = function () { d.remove(); };
+  };
+  function infoPaint() {
+    var a = APP(); if (!a) return;
+    if (!a.__vei) { a.__vei = 1; a.addEventListener('click', function (e) { var i = e.target.closest && e.target.closest('.thVEi'); if (!i) return; e.stopPropagation(); e.preventDefault(); VE.boxLog(i.dataset.k); }, true); }
+    a.querySelectorAll('#side .sdi[data-k]').forEach(function (b) {
+      if (b.querySelector('.thVEi')) return; b.style.position = b.style.position || 'relative';
+      var i = document.createElement('i'); i.className = 'thVEi'; i.dataset.k = b.dataset.k; i.textContent = '!';
+      i.style.cssText = 'position:absolute;bottom:3px;inset-inline-end:6px;width:18px;height:18px;border-radius:50%;background:#f59e0b;color:#111;font:800 12px/18px Inter,sans-serif;text-align:center;font-style:normal;z-index:4;cursor:pointer';
+      b.appendChild(i);
+    });
+  }
+  openedLoad(); setInterval(openedLoad, 20000); setInterval(infoPaint, 1500);
+
   VE.vitals = vitals;
 
   function btn() {
