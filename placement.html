@@ -1372,7 +1372,7 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
       <li><b>الخصومات:</b> لا يُطبَّق نظام الخصومات إلا في حالات خاصة جدًا لغير القادرين، بشرط أن تتوافر فيهم ملكات قوية جدًا، وبحسب تقييم المدرب، ولا يُعدّ ذلك حقًا مكتسبًا.</li>
     </ul>
 
-    <h4 class="pol-clause">البند السادس: نظام القبول والافتتاح <small>(Batches &amp; Waves)</small></h4>
+    <h4 class="pol-clause">البند السادس: نظام القبول والافتتاح <small>(Batches)</small></h4>
     <ul class="pol-list">
       <li><b>فترة التصفية والقبول:</b> تُجرى اختبارات القبول والتصفية خلال شهري (11 و 12) من كل عام. وأفضل فرصة للطالب أن يكون من أوائل المتقدمين في هذين الشهرين قبل بداية السنة الجديدة.</li>
       <li><b>مدة إجراءات القبول:</b> لا يدخل الطالب البرنامج فور تقديمه، بل تمرّ بياناته بمرحلة الاختبارات والتقييم أولاً. وتستغرق هذه الإجراءات من أسبوع إلى ثلاثة أسابيع، تُحسب من بعد أن يرفع الطالب بياناته ويسدد الرسوم ويُجري اللقاء التعريفي معنا، ثم نُعلمه بقبوله أو عدم قبوله. فإن قُبل أنشأنا له حسابه.</li>
@@ -2876,12 +2876,12 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
         : 'إنت رقم ' + (r.position - r.seats) + ' في قائمة الانتظار لـ ' + r.wave + '.'; el.hidden = false;
     });
   }
-  /* public wave schedule (current / next / past), edited by hand from the admin panel -> Updates -> Wave */
+  /* public wave schedule (current / next / past), edited by hand from the admin panel -> Updates -> Batch */
   function waveSchedule() {
     rpcPub('wave_list', {}).then(function (a) {
       var box = document.getElementById('waves-pub'), l = document.getElementById('wp-list'); if (!box || !l || !Array.isArray(a)) return;
       var t = new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);
-      /* only the wave that is open for applications: the next one that has not ended (Wave 0 = current trainees and past waves never show) */
+      /* only the wave that is open for applications: the next one that has not ended (Batch 0 = current trainees and past Batches never show) */
       var w = a.filter(function (x) { return x.id > 0 && !(x.ends_on && x.ends_on < t); })[0]; if (!w) return;
       function esc(v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
       var seats = w.seats == null ? 11 : w.seats, free = Math.max(seats - (w.taken || 0), 0);
