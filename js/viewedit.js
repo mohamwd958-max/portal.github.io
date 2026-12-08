@@ -806,6 +806,8 @@
         try {
           if (cur._new) { var ex = SS.filter(function (x) { return String(x.supply_date) === dt && x.session_number === no; })[0]; if (ex) { m.textContent = 'الجلسة دي موجودة. اختارها من القايمة.'; return; } await api('daily_supply', 'POST', Object.assign({ trainee_id: ID, supply_date: dt, session_number: no }, row)); }
           else await api('daily_supply?id=eq.' + cur.id, 'PATCH', row);
+          /* saving the session's details closes its open (pending) session */
+          try { await api('session_live?trainee_id=eq.' + ID + '&day=eq.' + dt + '&session_number=eq.' + no + '&status=eq.pending', 'PATCH', { status: 'done', updated_at: new Date().toISOString() }); } catch (e) { }
           /* check it really reached the student: read it back the way the student's app does */
           var t = S.getItem('thVWtok'), ok = false;
           if (t) { var r = await RF(SB + '/rest/v1/rpc/trainee_dashboard', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: t }) }), j = await r.json(), hit = ((j && j.rows) || []).filter(function (x) { return String(x.supply_date).slice(0, 10) === dt && x.session_number === no; })[0];
