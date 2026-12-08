@@ -35,7 +35,7 @@
     try { if (AUD) AUD.pause(); AUD = new Audio(b.dataset.au); AUD.playbackRate = r; } catch (e) { return; }
     var a = AUD, p = document.createElement('div'); p.className = 'dpl';
     p.innerHTML = '<button type="button" class="dpp" style="min-width:36px;height:32px;border:0;border-radius:999px;background:rgba(148,163,184,.25);color:inherit">⏸</button><input class="dps" type="range" min="0" max="1000" value="0"><span class="tm">0:00</span><button type="button" class="dnr" onclick="thDndRate(this)" style="min-width:40px;height:32px;border:0;border-radius:999px;background:rgba(148,163,184,.25);color:inherit">' + r + '×</button>';
-    cell.appendChild(p);
+    cell.appendChild(p); dPrac(p, cell, b.dataset.au, (b.dataset.t || 'sentence').replace(/[^\w\u0600-\u06FF -]+/g, '').slice(0, 30) || 'sentence');
     var rg = p.querySelector('.dps'), tm = p.querySelector('.tm'), pp = p.querySelector('.dpp'), drag = false;
     var fmt = function (s) { s = Math.max(0, s | 0); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); };
     a.ontimeupdate = function () { if (!drag && a.duration) rg.value = a.currentTime / a.duration * 1000; tm.textContent = fmt(a.currentTime); };
@@ -45,6 +45,63 @@
     pp.onclick = function () { if (a.paused) a.play().catch(function () { }); else a.pause(); };
     a.play().catch(function () { });
   };
+
+  /* ---- "hear yourself" for a Dandana sentence: record, then trainer + you play back to back in a loop until you tap outside ---- */
+  var DP = { on: false, a: null, rec: null, stream: null, blob: null, url: null, tr: null, ctx: null };
+  var ICO_DL = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7.5 11 12 15.5 16.5 11"/><path d="M5 20h14"/></svg>';
+  var ICO_MIC = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
+  var DBTN = 'min-width:36px;height:34px;padding:0 12px;border:0;border-radius:999px;background:rgba(148,163,184,.25);color:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px;font:700 13px Cairo,Inter,sans-serif;cursor:pointer';
+  function dLang() { return (typeof thDetectLang === 'function' ? thDetectLang() : 'ar'); }
+  function dTone(f, d) { return new Promise(function (res) { try { var c = DP.ctx || (DP.ctx = new (window.AudioContext || window.webkitAudioContext)()), o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.value = .18; o.connect(g); g.connect(c.destination); o.start(); setTimeout(function () { try { o.stop(); } catch (e) { } res(); }, d * 1000); } catch (e) { res(); } }); }
+  function dStopLoop() { DP.on = false; if (DP.a) { try { DP.a.onended = null; DP.a.onerror = null; DP.a.pause(); } catch (e) { } DP.a = null; } }
+  function dStopAll() { dStopLoop(); if (DP.rec && DP.rec.state !== 'inactive') { try { DP.rec.onstop = null; DP.rec.stop(); } catch (e) { } } DP.rec = null; if (DP.stream) { DP.stream.getTracks().forEach(function (t) { t.stop(); }); DP.stream = null; } DP.blob = null; DP.url = null; }
+  function dWav(bufs) {
+    var sr = bufs[0].sampleRate, n = 0; bufs.forEach(function (b) { n += b.length; });
+    var buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf), w = function (o, t) { for (var i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+    var o = 44; bufs.forEach(function (b) { var d = b.getChannelData(0); for (var i = 0; i < d.length; i++) { var x = Math.max(-1, Math.min(1, d[i])); v.setInt16(o, x < 0 ? x * 0x8000 : x * 0x7fff, true); o += 2; } });
+    return new Blob([v], { type: 'audio/wav' });
+  }
+  function dSave(blob, name) { var k = document.createElement('a'); k.href = URL.createObjectURL(blob); k.download = name; document.body.appendChild(k); k.click(); setTimeout(function () { k.remove(); URL.revokeObjectURL(k.href); }, 1500); }
+  async function dDlTrainer(u, name) { try { var r = await fetch(u), b = await r.blob(); dSave(b, name + '.' + (/mp4|m4a/.test(b.type) ? 'm4a' : /ogg/.test(b.type) ? 'ogg' : 'mp3')); } catch (e) { var k = document.createElement('a'); k.href = u; k.target = '_blank'; k.rel = 'noopener'; document.body.appendChild(k); k.click(); k.remove(); } }
+  async function dDlMix(u, name) { var c = DP.ctx || (DP.ctx = new (window.AudioContext || window.webkitAudioContext)()), a = await c.decodeAudioData(await (await fetch(u)).arrayBuffer()), b = await c.decodeAudioData(await DP.blob.arrayBuffer()); dSave(dWav([a, b]), name + '-trainer-then-you.wav'); }
+  function dPracUi(x, cell, au, nm) {
+    var ar = dLang() === 'ar', has = !!DP.url, rec = !!DP.rec;
+    x.innerHTML = '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center">'
+      + (rec ? '<button type="button" data-dp="rec" style="' + DBTN + ';background:#ef4444;color:#fff">⏹ ' + (ar ? 'وقّف التسجيل' : 'Stop') + '</button>' : '<button type="button" data-dp="rec" style="' + DBTN + '">' + ICO_MIC + (ar ? 'اسمع نَفْسك' : 'Hear yourself') + '</button>')
+      + (has && !rec ? (DP.on ? '<button type="button" data-dp="stop" style="' + DBTN + '">⏹ ' + (ar ? 'وقّف' : 'Stop') + '</button>' : '<button type="button" data-dp="again" style="' + DBTN + '">▶ ' + (ar ? 'تاني' : 'Again') + '</button>') : '')
+      + '<button type="button" data-dp="dlo" aria-label="Download" style="' + DBTN + ';min-width:34px;padding:0">' + ICO_DL + '</button>'
+      + (has && !rec ? '<button type="button" data-dp="dlm" aria-label="Download you + trainer" style="' + DBTN + '">' + ICO_DL + '<span>' + (ar ? 'صوتك + المدرب' : 'You + trainer') + '</span></button>' : '') + '</div>'
+      + (rec ? '<div style="text-align:center;font-size:13px;opacity:.8;margin-top:6px">' + (ar ? 'قول الجملة…' : 'Say the sentence…') + '</div>' : has && DP.on ? '<div style="text-align:center;font-size:13px;opacity:.8;margin-top:6px">' + (ar ? 'هشغّل صوتي وصوتك ورا بعض لحد ما تدوس برّه أو على وقّف.' : 'Trainer, then you, on repeat until you tap outside or Stop.') + '</div>' : '');
+  }
+  function dLoop(x, cell, au, nm) {
+    if (!DP.url) return; if (AUD) { try { AUD.pause(); } catch (e) { } } dStopLoop(); DP.on = true; var seq = [au, DP.url], i = 0; dPracUi(x, cell, au, nm);
+    (function play() { if (!DP.on) return; var a = DP.a = new Audio(seq[i]); a.onended = function () { i = (i + 1) % 2; play(); }; a.onerror = function () { i = (i + 1) % 2; setTimeout(play, 300); }; a.play().catch(function () { }); })();
+  }
+  async function dRecord(x, cell, au, nm) {
+    if (DP.rec) { DP.rec.stop(); return; }
+    dStopLoop(); if (AUD) { try { AUD.pause(); } catch (e) { } }
+    try { DP.stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { x.innerHTML = '<div style="text-align:center;font-size:13px">' + (dLang() === 'ar' ? 'مش قادر أوصل للميكروفون. اسمح له من إعدادات المتصفح.' : 'Cannot reach the microphone. Allow it in the browser settings.') + '</div>'; return; }
+    var mt = window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : ''), ch = [], r;
+    try { r = mt ? new MediaRecorder(DP.stream, { mimeType: mt }) : new MediaRecorder(DP.stream); } catch (e) { DP.stream.getTracks().forEach(function (t) { t.stop(); }); DP.stream = null; return; }
+    r.ondataavailable = function (e) { if (e.data && e.data.size) ch.push(e.data); };
+    r.onstop = async function () { DP.rec = null; if (DP.stream) { DP.stream.getTracks().forEach(function (t) { t.stop(); }); DP.stream = null; } await dTone(520, .14); var b = new Blob(ch, { type: r.mimeType || mt || 'audio/webm' }); if (b.size < 800) { dPracUi(x, cell, au, nm); return; } DP.blob = b; DP.url = URL.createObjectURL(b); dLoop(x, cell, au, nm); };
+    await dTone(880, .12); if (!DP.stream) return; DP.rec = r; r.start(); dPracUi(x, cell, au, nm);
+  }
+  function dPrac(p, cell, au, nm) {
+    var x = document.createElement('div'); x.className = 'dpx'; x.style.cssText = 'margin-top:8px;width:100%'; p.after(x); DP.cell = cell; DP.x = x; dStopAll(); dPracUi(x, cell, au, nm);
+    x.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-dp]'); if (!b) return; e.stopPropagation(); var k = b.dataset.dp;
+      if (k === 'rec') dRecord(x, cell, au, nm); else if (k === 'stop') { dStopLoop(); dPracUi(x, cell, au, nm); } else if (k === 'again') dLoop(x, cell, au, nm);
+      else if (k === 'dlo') dDlTrainer(au, nm); else if (k === 'dlm') dDlMix(au, nm).catch(function () { });
+    });
+  }
+  /* tapping outside the sentence cell closes its player and stops the loop */
+  document.addEventListener('click', function (e) {
+    if (!DP.cell || !DP.cell.isConnected) { if (DP.cell) { dStopAll(); DP.cell = null; } return; }
+    var path = e.composedPath ? e.composedPath() : []; if (path.indexOf(DP.cell) >= 0) return;
+    dStopAll(); var c = DP.cell; DP.cell = null; if (DP.x) { DP.x.remove(); DP.x = null; } var pl = c.querySelector('.dpl'); if (pl) pl.remove(); if (AUD) { try { AUD.pause(); } catch (er) { } }
+  }, true);
   window.thDndRate = function (b) { var n = window.__dndRate === 1 ? 1.5 : window.__dndRate === 1.5 ? 2 : 1; window.__dndRate = n; if (AUD) AUD.playbackRate = n; var R = b.getRootNode ? b.getRootNode() : document; R.querySelectorAll('.dnr').forEach(function (x) { x.textContent = n + '×'; }); };
   window.thDndWord = function (w) { speak(w.dataset.w || w.textContent, 0.8); };
   window.thDndHear = function (b) { b.textContent = '✓'; rpc('trainee_dandana_done', { p_token: tok(), p_id: +b.dataset.id }).catch(function () { }); };

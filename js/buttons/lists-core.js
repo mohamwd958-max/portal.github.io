@@ -443,7 +443,7 @@
       if (dl) dl.onclick = e => {
         e.stopPropagation(); const ar = lg() === 'ar'; let ch = el.querySelector('.wpdc'); if (ch) { ch.remove(); return; }
         ch = document.createElement('div'); ch.className = 'wpdc'; const has = !!PR.blob && PR.word === WP.word;
-        ch.innerHTML = '<button type="button" class="prb" data-dl="o">⬇ ' + (ar ? 'صوت المدرب' : "Trainer's voice") + '</button><button type="button" class="prb"' + (has ? '' : ' style="opacity:.55"') + ' data-dl="m">⬇ ' + (ar ? 'صوتك أنت والمدرب' : 'You + trainer') + '</button>' + (has ? '' : '<div class="prm">' + (ar ? 'عشان تنزّل صوتك مع المدرب سجّل نطقك الأول (🎙).' : 'Record yourself first (🎙) to download your voice with the trainer.') + '</div>');
+        ch.innerHTML = '<button type="button" class="prb" data-dl="o"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7.5 11 12 15.5 16.5 11"/><path d="M5 20h14"/></svg> ' + (ar ? 'صوت المدرب' : "Trainer's voice") + '</button><button type="button" class="prb"' + (has ? '' : ' style="opacity:.55"') + ' data-dl="m"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7.5 11 12 15.5 16.5 11"/><path d="M5 20h14"/></svg> ' + (ar ? 'صوتك أنت والمدرب' : 'You + trainer') + '</button>' + (has ? '' : '<div class="prm">' + (ar ? 'عشان تنزّل صوتك مع المدرب سجّل نطقك الأول (🎙).' : 'Record yourself first (🎙) to download your voice with the trainer.') + '</div>');
         ch.onclick = ev => { ev.stopPropagation(); const b = ev.target.closest('[data-dl]'); if (!b) return; if (b.dataset.dl === 'o') dlOrig(); else if (has) prMixSave().catch(() => { }); };
         el.querySelector('.wpr').after(ch);
       };
@@ -477,7 +477,7 @@
       wpClose();
       const my = ++WP.tk; WP.word = word; WP.urls = []; WP.i = 0;
       const el = document.createElement('div'); el.className = 'wp' + (hostC ? ' in' : '');
-      el.innerHTML = '<div class="wpw" dir="auto">' + esc(word) + '</div><div class="wpr" dir="ltr"><button type="button" class="wpb wpp" aria-label="Play/Pause">' + PLAY + '</button><input type="range" min="0" max="1000" value="0" aria-label="Seek"><span class="wpt">0:00 / 0:00</span><span class="wpn"></span><button type="button" class="wpb wps sm" aria-label="Speed">' + WP.rate + '×</button><button type="button" class="wpb wpd" aria-label="Download">⬇ ' + (lg() === 'ar' ? 'تحميل' : 'Download') + '</button></div><div class="wpm" dir="auto" hidden></div>';
+      el.innerHTML = '<div class="wpw" dir="auto">' + esc(word) + '</div><div class="wpr" dir="ltr"><button type="button" class="wpb wpp" aria-label="Play/Pause">' + PLAY + '</button><input type="range" min="0" max="1000" value="0" aria-label="Seek"><span class="wpt">0:00 / 0:00</span><span class="wpn"></span><button type="button" class="wpb wps sm" aria-label="Speed">' + WP.rate + '×</button><button type="button" class="wpb wpd" aria-label="Download"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7.5 11 12 15.5 16.5 11"/><path d="M5 20h14"/></svg></button></div><div class="wpm" dir="auto" hidden></div>';
       if (window.__VE && window.__VE.wordVoice) { const eb = document.createElement('button'); eb.type = 'button'; eb.textContent = '🎙✎'; eb.title = 'عدّل الصوت'; eb.style.cssText = 'margin:4px 0 0;border:1px dashed #f59e0b;background:rgba(245,158,11,.15);color:#f59e0b;border-radius:8px;padding:2px 10px;cursor:pointer'; eb.onclick = () => window.__VE.wordVoice(word); el.querySelector('.wpw').after(eb); }
       if (hostC) hostC.after(el); else wrap.appendChild(el);   /* the player sits right under its cell, outside it */
       prMount(el);
@@ -706,7 +706,7 @@
 .vsw .dnl>.dni:has(+ .wp.in)+.wp.in{margin-top:-7px!important}
 .vsw .dnl>.wp.in{margin-bottom:0!important}
 .vsw .ce,.vsw .sl .ce{margin-bottom:14px!important}   /* #W * resets margins (id specificity), so the gap between cells needs !important */
-.vsw .wp .wpd{min-width:auto;height:38px;padding:0 14px;font:800 14px Cairo,Inter,sans-serif;border-radius:999px;white-space:nowrap}
+.vsw .wp .wpd{min-width:38px;width:38px;height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:50%}
 .vsw .wpdc{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}.vsw .wpdc .prb{font:800 13px Cairo,Inter,sans-serif;padding:8px 14px}
 .vsw .ce .wp .wpb,.vsw .dni .wp .wpb{border:1px solid #34d399;background:rgba(52,211,153,.18);color:#34d399}
 .vsw .wp .prx{margin-top:8px}.vsw .wp .prr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
