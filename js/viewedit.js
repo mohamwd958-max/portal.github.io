@@ -218,7 +218,7 @@
     } catch (e) { ov.querySelector('[data-msg]').textContent = '❌ ' + e.message; }
   }
   /* a new thing added for the student only raises a silent number on his sidebar button (no message, no question to you) */
-  function logAdd(t, k, n) { if (!t || !k) return; var bd = {}; bd[k] = n || 1; api('notifications', 'POST', [{ trainee_id: ID, kind: 'badge', title: t, body: '', meta: { category: 'general', persist: '24h', silent: true, badge: bd } }]).catch(function () { }); }
+  function logAdd(t, k, n) { if (!t || !k) return; try { if (k !== 'dash' && k !== 'compass') VE.track('add', t, 'add:' + t); } catch (e) { } var bd = {}; bd[k] = n || 1; api('notifications', 'POST', [{ trainee_id: ID, kind: 'badge', title: t, body: '', meta: { category: 'general', persist: '24h', silent: true, badge: bd } }]).catch(function () { }); }
   var VE = window.__VE = { on: true, id: ID, dirtyFns: [], rpc: async function (fn, args) {
     var r = await RF(SB + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + tok(), 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
     var t = await r.text(), j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { }
@@ -361,8 +361,14 @@
       var en = cHms(); await api('session_live?id=eq.' + r.id, 'PATCH', { end_time: en, status: 'pending', ask_at: null, updated_at: new Date().toISOString() });
       var sm = /^(\d+):(\d+)/.exec(r.start_time), em = /^(\d+):(\d+)/.exec(en), mn = sm && em ? (+em[1] * 60 + +em[2]) - (+sm[1] * 60 + +sm[2]) : 0;
       if (mn > 0) {
-        var bd = { session_number: r.session_number, start_time: r.start_time.slice(0, 5), end_time: en.slice(0, 5), total_minutes: mn, parts_count: 1, session_type: 'mono' }, ex = await api('daily_supply?select=id&trainee_id=eq.' + ID + '&supply_date=eq.' + r.day + '&limit=1');
-        if (ex && ex[0]) await api('daily_supply?id=eq.' + ex[0].id, 'PATCH', bd); else await api('daily_supply', 'POST', Object.assign({ trainee_id: ID, supply_date: r.day }, bd));
+        var bd = { session_number: r.session_number, start_time: r.start_time.slice(0, 5), end_time: en.slice(0, 5), total_minutes: mn, parts_count: 1, session_type: 'mono' };
+        try { /* the Revision number (if the review was finished today) and Attendance (10 when we started on time) are filled in; both can be edited later */
+          var rp = await api('revision_plan?trainee_id=eq.' + ID + '&status=eq.reviewed&reviewed_day=eq.' + r.day + '&order=id.desc&limit=1'); if (rp && rp[0] && rp[0].score != null) bd.revision = String(rp[0].score);
+          var bi = await api('basic_info?select=session_time&id=eq.' + ID), mt = /(\d{1,2}):(\d{2})\s*([AP]M)?/i.exec(String((bi && bi[0] && bi[0].session_time) || ''));
+          if (mt) { var hh = +mt[1], ap = (mt[3] || '').toUpperCase(); if (ap === 'PM' && hh < 12) hh += 12; if (ap === 'AM' && hh === 12) hh = 0; var sch = hh * 60 + +mt[2], sm0 = /^(\d+):(\d+)/.exec(r.start_time), st0 = +sm0[1] * 60 + +sm0[2]; if (st0 <= sch + 15) bd.attendance = 10; }
+        } catch (e) { }
+        var ex = await api('daily_supply?select=id&trainee_id=eq.' + ID + '&supply_date=eq.' + r.day + '&limit=1');
+        if (ex && ex[0]) { delete bd.attendance; await api('daily_supply?id=eq.' + ex[0].id, 'PATCH', bd); } else await api('daily_supply', 'POST', Object.assign({ trainee_id: ID, supply_date: r.day }, bd));
       }
     } catch (e) { }
   }
@@ -395,7 +401,7 @@
     var ms = pEl(), rec = { startAt: P.startAt, endAt: Date.now(), ms: ms };
     try { localStorage.setItem(PL, JSON.stringify(rec)); } catch (e) { }
     P = { st: 'idle', startAt: 0, acc: 0, since: 0, next: HOUR, alertAt: 0, split: false }; pSave(); pAlertClose(); pPaint(); liveEnd();
-    pToast('الجلسة خلصت · ' + pFmt(ms) + ' (حفظها في الخطوة 3)');
+    pToast('الجلسة خلصت · ' + pFmt(ms)); setTimeout(function () { try { VE.nextRev(); } catch (e) { } }, 900);
   }
   function pAuto() { /* nobody answered: pause, and don't count the minutes nobody was there */
     var ms = Math.min(pEl(), P.next); pAlertClose(); P.acc = ms; P.st = 'pause'; P.alertAt = 0; P.split = false; pSave(); pPaint();
@@ -573,7 +579,7 @@
     e.preventDefault(); e.stopPropagation();
     var id = b.dataset.id, kind = b.dataset.vea;
     try {
-      if (kind === 'del') { if (!(await VE.yesno('متأكد إنك عايز تمسح الجملة دي من عند الطالب؟'))) return; await api('dandana_items?id=eq.' + id, 'DELETE'); VE.refresh(); }
+      if (kind === 'del') { if (!(await VE.yesno('متأكد إنك عايز تمسح الجملة دي من عند الطالب؟'))) return; var dtx = ((b.closest('.dni') || {}).textContent || '').replace(/[✎🗑]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 50); await api('dandana_items?id=eq.' + id, 'DELETE'); try { VE.track('del', 'مسحنا جملة: ' + dtx, 'dn:' + id); } catch (e) { } VE.refresh(); }
       else if (kind === 'ed') {
         var cur = (await api('dandana_items?id=eq.' + id + '&select=text,ar,audio_url'))[0] || {}, eit = {};
         var d = modal('<b>✎ تعديل الجملة</b><div style="display:flex;gap:6px;margin:8px 0;direction:ltr"><textarea data-en dir="ltr" style="flex:1;min-height:90px;border:1px solid #f59e0b;border-radius:8px;padding:6px;font:inherit"></textarea><textarea data-ar dir="rtl" style="flex:1;min-height:90px;border:1px solid #f59e0b;border-radius:8px;padding:6px;font:inherit"></textarea></div><div data-eaw style="margin:6px 0;font-size:12px"></div><div style="display:flex;gap:8px"><button data-ok style="flex:1;padding:10px;border:0;border-radius:10px;background:#f59e0b;font:800 14px inherit">حفظ</button><button data-x style="flex:1;padding:10px;border:0;border-radius:10px;background:#e5e7eb;font:800 14px inherit">إلغاء</button></div>');
@@ -821,45 +827,103 @@
     try { await load(); } catch (e) { box.textContent = '❌ ' + e.message; return; }
     list();
   }
-  /* ---------- 📚 Pre-session revision: what the student was sent to review; tick each one and give it a /10 (blank = no score). The average goes to the Revision metric. ---------- */
+  /* ---------- 📝 Activity log: what the trainer did in this student's page today (short, final results only) ---------- */
+  var LGK = 'thVElog:' + ID, LG = { day: cDay(), items: [], frozen: false };
+  try { var l0 = JSON.parse(localStorage.getItem(LGK) || 'null'); if (l0 && l0.day === cDay()) LG = l0; } catch (e) { }
+  var lgT = null;
+  function lgSave() { try { localStorage.setItem(LGK, JSON.stringify(LG)); } catch (e) { } clearTimeout(lgT); lgT = setTimeout(lgSync, 2500); }
+  async function lgSync() { try { var r = await api('session_log?trainee_id=eq.' + ID + '&day=eq.' + LG.day, 'PATCH', { items: LG.items, updated_at: new Date().toISOString() }); if (!r || !r.length) await api('session_log', 'POST', { trainee_id: ID, day: LG.day, items: LG.items }); } catch (e) { } }
+  function lgPush(kind, text, key) {
+    if (LG.frozen || !text) return; if (LG.day !== cDay()) { LG = { day: cDay(), items: [], frozen: false }; }
+    key = key || kind + ':' + text; var it = LG.items.filter(function (x) { return x.key === key; })[0];
+    if (kind === 'del') { if (it && (it.k === 'add' || it.k === 'gone')) { it.k = 'gone'; it.t = String(it.t).replace(/ \(اتعملت واتمسحت\)$/, '') + ' (اتعملت واتمسحت)'; } else if (it) { it.k = 'del'; it.t = text; } else LG.items.push({ key: key, k: 'del', t: text, n: 1 }); }
+    else if (it) { it.n = (it.n || 1) + 1; if (it.k !== 'add' && it.k !== 'gone') it.k = kind; if (kind !== 'add') it.t = text; }
+    else LG.items.push({ key: key, k: kind, t: text, n: 1 });
+    lgSave();
+  }
+  VE.track = lgPush;
+  function lgLabel(x) { return (x.k === 'add' && x.n > 1 ? x.t + ' (×' + x.n + ')' : x.t); }
+  (function lgHook() {
+    var R = APP(); if (!R) { setTimeout(lgHook, 700); return; } if (R.__lg) return; R.__lg = 1;
+    R.addEventListener('click', function (e) {
+      try {
+        var t = (e.composedPath && e.composedPath()[0]) || e.target; if (!t || !t.closest) return;
+        if (t.closest('#sbtn')) { lgPush('nav', 'ضغطنا على القائمة الرئيسية', 'nav:menu'); return; }
+        var sd = t.closest('.sdi[data-k]'); if (sd) { lgPush('nav', 'دخلنا على ' + (sd.textContent || '').replace(/\d+\s*$/, '').trim().slice(0, 30), 'nav:' + sd.dataset.k); return; }
+        if (t.closest('[data-vea]')) return;
+        var w = t.closest('.w,.vx,.dni,.ce'); if (w) { var x = (w.textContent || '').replace(/[✎🗑🎙⬇▶⏸]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60); if (x) lgPush('play', 'سمعنا: ' + x, 'play:' + x); }
+      } catch (err) { }
+    }, true);
+  })();
+
+  /* ---------- 📚 Revision (the trainer's, not the student's): ✓ reviewed / ✗ not reviewed, nothing in between. The share of ✓ is the session's Revision number. ---------- */
+  function rvBtn(on, ch, bg) { return 'border:0;border-radius:999px;width:56px;height:44px;font:800 18px inherit;' + (on ? 'background:' + bg + ';color:#fff' : 'background:#e5e7eb;color:#374151'); }
+  /* things typed before, most used first: offered while typing (any student) */
+  var SUG = null;
+  async function sugLoad() { if (SUG) return SUG; var c = {}; try { (await api('revision_plan?select=items,plan_text&order=id.desc&limit=150') || []).forEach(function (r) { ((r.items || []).map(function (x) { return x.t; }).concat(r.plan_text ? [r.plan_text] : [])).forEach(function (t) { t = String(t || '').trim(); if (t) c[t] = (c[t] || 0) + 1; }); }); } catch (e) { } SUG = Object.keys(c).sort(function (a, b) { return c[b] - c[a]; }).slice(0, 40); return SUG; }
+  function sugHtml() { return '<datalist id="thVEsug">' + (SUG || []).map(function (t) { return '<option value="' + esc(t).replace(/"/g, '&quot;') + '">'; }).join('') + '</datalist>'; }
   VE.revReview = async function () {
-    var d = modal(''), box = d.firstChild, today = cDay(), rows = [], note = '';
+    var d = modal(''), box = d.firstChild, plan = null, today = cDay();
     box.style.maxWidth = '480px';
+    async function load() {
+      var r = await api('revision_plan?trainee_id=eq.' + ID + '&order=id.desc&limit=3') || [];
+      plan = r.filter(function (x) { return x.status === 'planned'; })[0] || r.filter(function (x) { return x.status === 'reviewed' && String(x.reviewed_day) === today; })[0] || null;
+    }
+    function cnt() { var it = (plan && plan.items) || []; return { y: it.filter(function (x) { return x.res === 1; }).length, n: it.filter(function (x) { return x.res === 0; }).length, t: it.length }; }
     function paint(msg) {
-      box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b>📚 مراجعة قبل الجلسة · ' + esc(S.getItem('thVWname') || '') + '</b><button data-x style="border:0;background:#e5e7eb;border-radius:50%;width:30px;height:30px">✕</button></div>'
-        + (rows.length ? '<p style="font-size:12px;margin:6px 0">اسأله في كل حاجة. علّم ✔ على اللي راجعتوه، وادّي درجة من 10 (لو سبتها فاضية مفيش درجة).</p>' : '<p style="font-size:13px;margin:10px 0">مفيش حاجة مستنية مراجعة دلوقتي ✅</p>')
-        + rows.map(function (r, i) { return '<div style="display:flex;gap:8px;align-items:center;border:1px solid #e5e7eb;border-radius:12px;padding:8px;margin:6px 0"><input type="checkbox" data-c="' + i + '"' + (r.on ? ' checked' : '') + ' style="width:20px;height:20px"><div style="flex:1;min-width:0"><div dir="ltr" style="font-weight:700;font-size:13px;overflow-wrap:anywhere">' + esc(r.title) + '</div>' + (r.ar ? '<div style="font-size:12px;opacity:.75">' + esc(r.ar) + '</div>' : '') + '<div style="font-size:10px;opacity:.6">' + esc(r.source || '') + ' · ' + esc(r.kind || '') + '</div></div><select data-s="' + i + '" style="padding:6px;border-radius:8px;border:1px solid #f59e0b"><option value="">—</option>' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (n) { return '<option' + (String(r.score) === String(n) ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></div>'; }).join('')
-        + (rows.length ? '<button data-ok style="width:100%;margin-top:8px;padding:11px;border:0;border-radius:12px;background:#f59e0b;font:800 14px inherit">💾 حفظ المراجعة والدرجة</button>' : '') + '<p data-m style="font-size:12px;margin:6px 0 0">' + (msg || '') + '</p>';
+      var c = cnt(), it = (plan && plan.items) || [];
+      box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>📚 Revision · ' + esc(S.getItem('thVWname') || '') + ' · ✓ ' + c.y + ' · ✗ ' + c.n + '</b><button data-x style="border:0;background:#e5e7eb;border-radius:50%;width:30px;height:30px">✕</button></div>'
+        + (plan && (plan.plan_text || plan.plan_voice) ? '<details style="margin:8px 0;border:1px solid #ddd6fe;border-radius:12px;padding:8px 10px;background:#faf5ff"><summary style="font-weight:800;font-size:13px;cursor:pointer">🗒 خطتك من المرة اللي فاتت</summary><div dir="auto" style="margin-top:8px;font-size:14px">' + esc(plan.plan_text || '') + '</div>' + (plan.plan_voice ? '<audio controls src="' + plan.plan_voice + '" style="width:100%;height:34px;margin-top:6px"></audio>' : '') + '</details>' : '')
+        + (it.length ? '<p style="font-size:12px;margin:8px 0">اللي اتفقنا نراجعه النهارده. اسأله في كل واحدة: ✓ راجعها، أو ✗ ماراجعهاش.</p>' : '<p style="font-size:13px;margin:12px 0">مفيش حاجة متحددة للمراجعة دلوقتي. حدّد من آخر الجلسة اللي فاتت.</p>')
+        + it.map(function (x, i) { return '<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid #e5e7eb;padding:10px 0"><span dir="auto" style="flex:1;font-weight:700;font-size:14px;overflow-wrap:anywhere">' + esc(x.t) + '</span><span style="display:flex;gap:8px;direction:ltr"><button data-r="' + i + '" data-v="0" style="' + rvBtn(x.res === 0, '✗', '#dc2626') + '">✗</button><button data-r="' + i + '" data-v="1" style="' + rvBtn(x.res === 1, '✓', '#16a34a') + '">✓</button></span></div>'; }).join('')
+        + (it.length && c.y + c.n === c.t ? '<div style="margin-top:12px;padding:10px;border-radius:12px;background:rgba(22,163,74,.12);font-weight:800;text-align:center">Revision: ' + (Math.round(c.y / c.t * 100) / 10) + ' / 10</div>' : '')
+        + '<button data-next style="width:100%;margin-top:12px;padding:11px;border:1px dashed #7c3aed;border-radius:12px;background:rgba(124,58,237,.08);font:800 13px inherit">⏭ حدّد مراجعة الجلسة الجاية</button><p data-m style="font-size:12px;margin:6px 0 0">' + (msg || '') + '</p>';
       box.querySelector('[data-x]').onclick = function () { d.remove(); };
-      box.querySelectorAll('[data-c]').forEach(function (c) { c.onchange = function () { rows[+c.dataset.c].on = c.checked; }; });
-      box.querySelectorAll('[data-s]').forEach(function (c) { c.onchange = function () { var r = rows[+c.dataset.s]; r.score = c.value === '' ? '' : +c.value; if (c.value !== '') { r.on = true; c.parentNode.querySelector('[data-c]').checked = true; } }; });
-      var ok = box.querySelector('[data-ok]'); if (ok) ok.onclick = save;
+      box.querySelector('[data-next]').onclick = function () { d.remove(); VE.nextRev(); };
+      box.querySelectorAll('[data-r]').forEach(function (b) { b.onclick = async function () { plan.items[+b.dataset.r].res = +b.dataset.v; await save(); }; });
     }
     async function save() {
-      var m = box.querySelector('[data-m]'), sel = rows.filter(function (r) { return r.on; });
-      if (!sel.length) { m.textContent = 'علّم على حاجة الأول.'; return; }
-      m.textContent = 'جاري الحفظ…';
+      var c = cnt(), done = c.t > 0 && c.y + c.n === c.t, sc = done ? Math.round(c.y / c.t * 100) / 10 : null;
       try {
-        for (var i = 0; i < sel.length; i++) { var r = sel[i]; await api('revision_due?id=eq.' + r.id, 'PATCH', { done_at: new Date().toISOString(), result: 'ok', score: r.score === '' || r.score == null ? null : r.score, reviewed_by_admin: true }); }
-        var sc = sel.filter(function (r) { return r.score !== '' && r.score != null; }).map(function (r) { return +r.score; }), txt = '';
-        if (sc.length) {
-          var avg = Math.round(sc.reduce(function (a, b) { return a + b; }, 0) / sc.length * 10) / 10;
-          var ss = await api('daily_supply?select=id,session_number&trainee_id=eq.' + encodeURIComponent(ID) + '&supply_date=eq.' + today + '&order=session_number.desc&limit=1');
-          if (ss && ss[0]) { await api('daily_supply?id=eq.' + ss[0].id, 'PATCH', { revision: String(avg) }); txt = ' · متوسط ' + avg + '/10 اتحفظ في Revision (جلسة ' + ss[0].session_number + ')'; }
-          else txt = ' · متوسط ' + avg + '/10 — مفيش جلسة النهارده تتسجل عليها، افتح Vitals وحطّها.';
-        }
-        logAdd('مراجعة قبل الجلسة', 'compass', sel.length); VE.refresh();
-        rows = rows.filter(function (r) { return !r.on; }); paint('✅ اتحفظ ' + sel.length + txt);
-      } catch (e) { m.textContent = '❌ ' + e.message; }
+        var bd = { items: plan.items }; if (done) { bd.status = 'reviewed'; bd.score = sc; bd.reviewed_day = today; bd.reviewed_at = new Date().toISOString(); plan.status = 'reviewed'; plan.score = sc; } else if (plan.status === 'reviewed') { bd.status = 'planned'; bd.score = null; plan.status = 'planned'; }
+        await api('revision_plan?id=eq.' + plan.id, 'PATCH', bd); var msg = '';
+        if (done) { var ss = await api('daily_supply?select=id,session_number&trainee_id=eq.' + ID + '&supply_date=eq.' + today + '&order=session_number.desc&limit=1'); if (ss && ss[0]) { await api('daily_supply?id=eq.' + ss[0].id, 'PATCH', { revision: String(sc) }); msg = '✅ اتسجّل Revision ' + sc + '/10 في جلسة ' + ss[0].session_number; } else msg = '✅ الرقم ' + sc + '/10 اتحفظ وهيتسجّل مع الجلسة.'; }
+        paint(msg);
+      } catch (e) { paint('❌ ' + e.message); }
     }
     paint('جاري التحميل…');
-    try {
-      var due = await api('revision_due?trainee_id=eq.' + encodeURIComponent(ID) + '&done_at=is.null&due_on=lte.' + today + '&due_on=gte.' + new Date(Date.now() - 4 * 864e5).toISOString().slice(0, 10) + '&select=id,kind,item_id,due_on&order=due_on.desc&limit=60') || [];
-      var its = due.length ? await api('revision_items?id=in.(' + due.map(function (x) { return x.item_id; }).join(',') + ')&select=id,source,title,ar') : [], mp = {};
-      (its || []).forEach(function (x) { mp[x.id] = x; });
-      rows = due.map(function (x) { var i = mp[x.item_id] || {}; return { id: x.id, kind: x.kind, source: i.source, title: i.title || '(بدون عنوان)', ar: i.ar, on: false, score: '' }; });
-      paint('');
-    } catch (e) { paint('❌ ' + e.message); }
+    try { await load(); paint(''); } catch (e) { paint('❌ ' + e.message); }
+  };
+  /* what to revise NEXT session: today's log (nothing more is added once this opens) + anything typed by hand; saved as the next session's Revision list */
+  VE.nextRev = function () {
+    LG.frozen = true; lgSave();
+    var d = modal(''), box = d.firstChild, ptxt = '', pv = { blob: null }, rows = LG.items.filter(function (x) { return x.k !== 'del'; }).map(function (x) { return { t: lgLabel(x), on: x.k === 'play' || x.k === 'add' || x.k === 'edit' }; });
+    sugLoad().then(function () { var o = box.querySelector('datalist'); if (o) o.outerHTML = sugHtml(); });
+    box.style.maxWidth = '480px';
+    function paint(msg) {
+      box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b>⏭ هنراجع على إيه الجلسة الجاية؟</b><button data-x style="border:0;background:#e5e7eb;border-radius:50%;width:30px;height:30px">✕</button></div>'
+        + '<p style="font-size:12px;margin:8px 0">اللي عملناه النهارده. علّم على اللي هتسأله فيه، وعدّل الكلام لو عايز.</p>'
+        + (rows.length ? rows.map(function (r, i) { return '<div style="display:flex;gap:8px;align-items:center;border-bottom:1px solid #e5e7eb;padding:8px 0"><input type="checkbox" data-c="' + i + '"' + (r.on ? ' checked' : '') + ' style="width:22px;height:22px"><input data-t="' + i + '" dir="auto" value="' + esc(r.t).replace(/"/g, '&quot;') + '" style="flex:1;min-width:0;padding:8px;border:1px solid #e5e7eb;border-radius:8px;font:inherit"></div>'; }).join('') : '<p style="font-size:13px;margin:10px 0">مفيش حاجة متسجّلة النهارده. ضيف من تحت.</p>')
+ + sugHtml()
+        + '<div style="display:flex;gap:8px;margin-top:12px"><input data-add list="thVEsug" dir="auto" placeholder="ضيف حاجة بإيدك…" style="flex:1;min-width:0;padding:10px;border:1px solid #f59e0b;border-radius:10px;font:inherit"><button data-addb style="border:0;border-radius:10px;background:#f59e0b;padding:0 16px;font:800 16px inherit">＋</button></div>'
+        + '<div style="margin-top:14px;border-top:1px solid #e5e7eb;padding-top:10px"><b style="font-size:13px">🗒 هنعمل إيه الجلسة الجاية؟</b><input data-pt list="thVEsug" dir="auto" value="' + esc(ptxt).replace(/"/g, '&quot;') + '" placeholder="اكتب خطتك (أو سجّل صوت)…" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #e5e7eb;border-radius:10px;font:inherit">' + micHtml('p', pv) + '</div>'
+        + '<button data-ok style="width:100%;margin-top:12px;padding:12px;border:0;border-radius:12px;background:#7c3aed;color:#fff;font:800 14px inherit">💾 حفظ للجلسة الجاية</button><p data-m style="font-size:12px;margin:6px 0 0">' + (msg || '') + '</p>';
+      box.querySelector('[data-x]').onclick = function () { d.remove(); };
+      box.querySelectorAll('[data-c]').forEach(function (c) { c.onchange = function () { rows[+c.dataset.c].on = c.checked; }; });
+      box.querySelectorAll('[data-t]').forEach(function (c) { c.oninput = function () { rows[+c.dataset.t].t = c.value; }; });
+      box.querySelector('[data-pt]').oninput = function () { ptxt = this.value; };
+      micWire(box, function () { return pv; }, function () { var sc = d.scrollTop; paint(''); d.scrollTop = sc; });
+      var add = function () { var v = box.querySelector('[data-add]').value.trim(); if (!v) return; rows.push({ t: v, on: true }); paint(''); };
+      box.querySelector('[data-addb]').onclick = add; box.querySelector('[data-add]').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); add(); } };
+      box.querySelector('[data-ok]').onclick = async function () {
+        var sel = rows.filter(function (r) { return r.on && String(r.t).trim(); }); var m = box.querySelector('[data-m]');
+        if (!sel.length && !ptxt.trim() && !pv.blob) { m.textContent = 'علّم على حاجة أو اكتب خطتك.'; return; }
+        m.textContent = 'جاري الحفظ…'; ptxt = (box.querySelector('[data-pt]') || {}).value || ptxt;
+        try { var pvu = pv.blob ? await uploadAudio(pv.blob, 'guide-voice') : null; await api('revision_plan', 'POST', { trainee_id: ID, items: sel.map(function (r) { return { t: String(r.t).trim(), res: null }; }), planned_day: cDay(), plan_text: ptxt.trim() || null, plan_voice: pvu }); LG = { day: cDay(), items: [], frozen: false }; lgSave(); paint('✅ اتحفظ ' + sel.length + ' للجلسة الجاية'); setTimeout(function () { d.remove(); }, 1200); } catch (e) { m.textContent = '❌ ' + e.message; }
+      };
+    }
+    paint('');
+    d.querySelector('[data-x]').addEventListener('click', function () { LG.frozen = false; lgSave(); });
   };
 
   VE.vitals = vitals;
@@ -874,7 +938,7 @@
     mk('thVEbtn', '👤 Profile', '#0f766e', open);
     mk('thVEcpb', '🧭 Compass', '#b45309', compassEditor);
     mk('thVEvt', '📊 Vitals', '#be185d', vitals);
-    mk('thVErv', '📚 مراجعة', '#7c3aed', VE.revReview);
+    mk('thVErv', '📚 Revision', '#7c3aed', VE.revReview);
     mk('thVEgd', '🖱 Guide', '#7c3aed', guideToggle);
     var pw = document.createElement('div'); pw.id = 'thVEpw'; pw.style.cssText = 'display:flex;direction:ltr;width:auto;min-width:130px;border-radius:999px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.45)'; bar.insertBefore(pw, bar.firstChild);
     host().appendChild(bar);
