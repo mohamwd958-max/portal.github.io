@@ -394,7 +394,7 @@
       if (P.st === 'idle') { pIn(); pToast('بدأت الجلسة تلقائي ⏱'); }
     } catch (e) { }
   }
-  function pIn() { P = { st: 'run', startAt: Date.now(), acc: 0, since: Date.now(), next: HOUR, alertAt: 0, split: false, live: true }; pSave(); pPaint(); liveStart(); }
+  function pIn() { P = { st: 'run', startAt: Date.now(), acc: 0, since: Date.now(), next: HOUR, alertAt: 0, split: false, live: true }; pSave(); pPaint(); liveStart(); setTimeout(function () { try { VE.flagsAuto(); } catch (e) { } }, 600); }
   function pPause() { P.note = ''; P.acc = pEl(); P.st = 'pause'; P.split = false; P.alertAt = 0; pSave(); pPaint(); }
   function pResume() { P.note = ''; P.since = Date.now(); P.st = 'run'; P.split = false; pSave(); pPaint(); }
   function pEnd() {
@@ -905,10 +905,12 @@
         + '<p style="font-size:12px;margin:8px 0">اللي عملناه النهارده. علّم على اللي هتسأله فيه، وعدّل الكلام لو عايز.</p>'
         + (rows.length ? rows.map(function (r, i) { return '<div style="display:flex;gap:8px;align-items:center;border-bottom:1px solid #e5e7eb;padding:8px 0"><input type="checkbox" data-c="' + i + '"' + (r.on ? ' checked' : '') + ' style="width:22px;height:22px"><input data-t="' + i + '" dir="auto" value="' + esc(r.t).replace(/"/g, '&quot;') + '" style="flex:1;min-width:0;padding:8px;border:1px solid #e5e7eb;border-radius:8px;font:inherit"></div>'; }).join('') : '<p style="font-size:13px;margin:10px 0">مفيش حاجة متسجّلة النهارده. ضيف من تحت.</p>')
  + sugHtml()
+        + '<div style="margin-top:12px;border:1px solid #fde68a;background:#fffbeb;border-radius:12px;padding:8px 10px"><b style="font-size:13px">⚠ خد بالك</b><div data-fl></div></div>'
         + '<div style="display:flex;gap:8px;margin-top:12px"><input data-add list="thVEsug" dir="auto" placeholder="ضيف حاجة بإيدك…" style="flex:1;min-width:0;padding:10px;border:1px solid #f59e0b;border-radius:10px;font:inherit"><button data-addb style="border:0;border-radius:10px;background:#f59e0b;padding:0 16px;font:800 16px inherit">＋</button></div>'
         + '<div style="margin-top:14px;border-top:1px solid #e5e7eb;padding-top:10px"><b style="font-size:13px">🗒 هنعمل إيه الجلسة الجاية؟</b><input data-pt list="thVEsug" dir="auto" value="' + esc(ptxt).replace(/"/g, '&quot;') + '" placeholder="اكتب خطتك (أو سجّل صوت)…" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #e5e7eb;border-radius:10px;font:inherit">' + micHtml('p', pv) + '</div>'
         + '<button data-ok style="width:100%;margin-top:12px;padding:12px;border:0;border-radius:12px;background:#7c3aed;color:#fff;font:800 14px inherit">💾 حفظ للجلسة الجاية</button><p data-m style="font-size:12px;margin:6px 0 0">' + (msg || '') + '</p>';
       box.querySelector('[data-x]').onclick = function () { d.remove(); };
+      flagsRender(box.querySelector('[data-fl]'));
       box.querySelectorAll('[data-c]').forEach(function (c) { c.onchange = function () { rows[+c.dataset.c].on = c.checked; }; });
       box.querySelectorAll('[data-t]').forEach(function (c) { c.oninput = function () { rows[+c.dataset.t].t = c.value; }; });
       box.querySelector('[data-pt]').oninput = function () { ptxt = this.value; };
@@ -926,6 +928,37 @@
     d.querySelector('[data-x]').addEventListener('click', function () { LG.frozen = false; lgSave(); });
   };
 
+
+  /* ===== خد بالك: per-student heads-up notes (text or voice), stay until deleted, shown at punch-in and in the close-of-session dialog ===== */
+  async function flagsRender(el, onChange) {
+    var list = []; try { list = await api('trainer_flags?trainee_id=eq.' + ID + '&order=done.asc,id.desc') || []; } catch (e) { }
+    var nv = { blob: null }, txt = '';
+    function paint(msg) {
+      el.innerHTML = (list.length ? list.map(function (f) {
+        return '<div style="display:flex;gap:8px;align-items:flex-start;border-bottom:1px solid #e5e7eb;padding:8px 0"><input type="checkbox" data-fd="' + f.id + '"' + (f.done ? ' checked' : '') + ' style="width:22px;height:22px;margin-top:2px"><div style="flex:1;min-width:0;' + (f.done ? 'opacity:.5;text-decoration:line-through' : '') + '"><div dir="auto" style="font-size:14px;white-space:pre-wrap">' + esc(f.note || '') + '</div>' + (f.voice_url ? '<audio controls src="' + esc(f.voice_url) + '" style="height:30px;max-width:100%;margin-top:4px"></audio>' : '') + '</div><a href="#" data-fx="' + f.id + '" style="color:#dc2626;text-decoration:none">✕</a></div>';
+      }).join('') : '<p style="font-size:13px;margin:8px 0">مفيش حاجات متسجّلة للطالب ده.</p>')
+        + '<div style="display:flex;gap:8px;margin-top:10px"><input data-fn dir="auto" value="' + esc(txt).replace(/"/g, '&quot;') + '" placeholder="اكتب حاجة تاخد بالك منها…" style="flex:1;min-width:0;padding:10px;border:1px solid #f59e0b;border-radius:10px;font:inherit"><button data-fadd style="border:0;border-radius:10px;background:#f59e0b;padding:0 16px;font:800 16px inherit">＋</button></div>'
+        + micHtml('f', nv) + '<p data-fm style="font-size:12px;margin:4px 0 0">' + (msg || '') + '</p>';
+      el.querySelector('[data-fn]').oninput = function () { txt = this.value; };
+      micWire(el, function () { return nv; }, function () { paint(''); });
+      el.querySelectorAll('[data-fd]').forEach(function (c) { c.onchange = async function () { var f = list.filter(function (x) { return String(x.id) === c.dataset.fd; })[0]; f.done = c.checked; try { await api('trainer_flags?id=eq.' + f.id, 'PATCH', { done: c.checked, done_at: c.checked ? new Date().toISOString() : null }); } catch (e) { } list.sort(function (a, b) { return (a.done - b.done) || (b.id - a.id); }); paint(''); if (onChange) onChange(list); }; });
+      el.querySelectorAll('[data-fx]').forEach(function (a) { a.onclick = async function (e) { e.preventDefault(); if (!confirm('تمسحها خالص؟')) return; try { await api('trainer_flags?id=eq.' + a.dataset.fx, 'DELETE'); list = list.filter(function (x) { return String(x.id) !== a.dataset.fx; }); paint(''); if (onChange) onChange(list); } catch (er) { } }; });
+      el.querySelector('[data-fadd]').onclick = async function () {
+        var v = (el.querySelector('[data-fn]').value || '').trim(); var m = el.querySelector('[data-fm]');
+        if (!v && !nv.blob) { m.textContent = 'اكتب حاجة أو سجّل صوت.'; return; }
+        m.textContent = 'جاري الحفظ…';
+        try { var u = nv.blob ? await uploadAudio(nv.blob, 'guide-voice') : null; var r = await api('trainer_flags', 'POST', { trainee_id: ID, note: v || null, voice_url: u }); if (r && r[0]) list.unshift(r[0]); txt = ''; nv = { blob: null }; paint('✅ اتسجّلت'); if (onChange) onChange(list); } catch (e) { m.textContent = '❌ ' + e.message; }
+      };
+    }
+    paint(''); return list;
+  }
+  VE.flags = function () {
+    var d = modal(''), box = d.firstChild; box.style.maxWidth = '480px';
+    box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b>⚠ خد بالك</b><button data-x style="border:0;background:#e5e7eb;border-radius:50%;width:30px;height:30px">✕</button></div><p style="font-size:12px;margin:6px 0">حاجات تفتكرها عن الطالب ده. علّم ✓ لما تخلص، أو سيبها.</p><div data-fl></div>';
+    box.querySelector('[data-x]').onclick = function () { d.remove(); }; flagsRender(box.querySelector('[data-fl]'));
+  };
+  VE.flagsAuto = async function () { try { var o = await api('trainer_flags?select=id&trainee_id=eq.' + ID + '&done=eq.false&limit=1'); if (o && o.length) VE.flags(); } catch (e) { } };
+
   VE.vitals = vitals;
 
   function btn() {
@@ -939,6 +972,7 @@
     mk('thVEcpb', '🧭 Compass', '#b45309', compassEditor);
     mk('thVEvt', '📊 Vitals', '#be185d', vitals);
     mk('thVErv', '📚 Revision', '#7c3aed', VE.revReview);
+    mk('thVEfl', '⚠ خد بالك', '#f59e0b', VE.flags);
     mk('thVEgd', '🖱 Guide', '#7c3aed', guideToggle);
     var pw = document.createElement('div'); pw.id = 'thVEpw'; pw.style.cssText = 'display:flex;direction:ltr;width:auto;min-width:130px;border-radius:999px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.45)'; bar.insertBefore(pw, bar.firstChild);
     host().appendChild(bar);
