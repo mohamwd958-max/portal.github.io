@@ -932,14 +932,16 @@
   /* ===== خد بالك: per-student heads-up notes (text or voice), stay until deleted, shown at punch-in and in the close-of-session dialog ===== */
   async function flagsRender(el, onChange) {
     var list = []; try { list = await api('trainer_flags?trainee_id=eq.' + ID + '&order=done.asc,id.desc') || []; } catch (e) { }
-    var nv = { blob: null }, txt = '';
+    var nv = { blob: null }, txt = '', kind = 'watch';
     function paint(msg) {
       el.innerHTML = (list.length ? list.map(function (f) {
-        return '<div style="display:flex;gap:8px;align-items:flex-start;border-bottom:1px solid #e5e7eb;padding:8px 0"><input type="checkbox" data-fd="' + f.id + '"' + (f.done ? ' checked' : '') + ' style="width:22px;height:22px;margin-top:2px"><div style="flex:1;min-width:0;' + (f.done ? 'opacity:.5;text-decoration:line-through' : '') + '"><div dir="auto" style="font-size:14px;white-space:pre-wrap">' + esc(f.note || '') + '</div>' + (f.voice_url ? '<audio controls src="' + esc(f.voice_url) + '" style="height:30px;max-width:100%;margin-top:4px"></audio>' : '') + '</div><a href="#" data-fx="' + f.id + '" style="color:#dc2626;text-decoration:none">✕</a></div>';
+        return '<div style="display:flex;gap:8px;align-items:flex-start;border-bottom:1px solid #e5e7eb;padding:8px 0"><input type="checkbox" data-fd="' + f.id + '"' + (f.done ? ' checked' : '') + ' style="width:22px;height:22px;margin-top:2px"><div style="flex:1;min-width:0;' + (f.done ? 'opacity:.5;text-decoration:line-through' : '') + '"><div dir="auto" style="font-size:14px;white-space:pre-wrap">' + (f.kind === 'next' ? '<b style="color:#0f766e">➡ المرة الجاية: </b>' : '') + esc(f.note || '') + '</div>' + (f.voice_url ? '<audio controls src="' + esc(f.voice_url) + '" style="height:30px;max-width:100%;margin-top:4px"></audio>' : '') + '</div><a href="#" data-fx="' + f.id + '" style="color:#dc2626;text-decoration:none">✕</a></div>';
       }).join('') : '<p style="font-size:13px;margin:8px 0">مفيش حاجات متسجّلة للطالب ده.</p>')
-        + '<div style="display:flex;gap:8px;margin-top:10px"><input data-fn dir="auto" value="' + esc(txt).replace(/"/g, '&quot;') + '" placeholder="اكتب حاجة تاخد بالك منها…" style="flex:1;min-width:0;padding:10px;border:1px solid #f59e0b;border-radius:10px;font:inherit"><button data-fadd style="border:0;border-radius:10px;background:#f59e0b;padding:0 16px;font:800 16px inherit">＋</button></div>'
+        + '<div style="display:flex;gap:6px;margin-top:10px"><button data-fk="watch" style="flex:1;padding:8px;border-radius:10px;border:1px solid #f59e0b;font:800 13px inherit;background:' + (kind === 'watch' ? '#f59e0b' : '#fff') + '">⚠ خد بالك</button><button data-fk="next" style="flex:1;padding:8px;border-radius:10px;border:1px solid #0f766e;font:800 13px inherit;color:' + (kind === 'next' ? '#fff' : '#0f766e') + ';background:' + (kind === 'next' ? '#0f766e' : '#fff') + '">➡ المرة الجاية</button></div>'
+        + '<div style="display:flex;gap:8px;margin-top:8px"><input data-fn dir="auto" value="' + esc(txt).replace(/"/g, '&quot;') + '" placeholder="' + (kind === 'next' ? 'هنعمل إيه المرة الجاية…' : 'اكتب حاجة تاخد بالك منها…') + '" style="flex:1;min-width:0;padding:10px;border:1px solid #f59e0b;border-radius:10px;font:inherit"><button data-fadd style="border:0;border-radius:10px;background:#f59e0b;padding:0 16px;font:800 16px inherit">＋</button></div>'
         + micHtml('f', nv) + '<p data-fm style="font-size:12px;margin:4px 0 0">' + (msg || '') + '</p>';
       el.querySelector('[data-fn]').oninput = function () { txt = this.value; };
+      el.querySelectorAll('[data-fk]').forEach(function (b) { b.onclick = function () { kind = b.dataset.fk; paint(''); }; });
       micWire(el, function () { return nv; }, function () { paint(''); });
       el.querySelectorAll('[data-fd]').forEach(function (c) { c.onchange = async function () { var f = list.filter(function (x) { return String(x.id) === c.dataset.fd; })[0]; f.done = c.checked; try { await api('trainer_flags?id=eq.' + f.id, 'PATCH', { done: c.checked, done_at: c.checked ? new Date().toISOString() : null }); } catch (e) { } list.sort(function (a, b) { return (a.done - b.done) || (b.id - a.id); }); paint(''); if (onChange) onChange(list); }; });
       el.querySelectorAll('[data-fx]').forEach(function (a) { a.onclick = async function (e) { e.preventDefault(); if (!confirm('تمسحها خالص؟')) return; try { await api('trainer_flags?id=eq.' + a.dataset.fx, 'DELETE'); list = list.filter(function (x) { return String(x.id) !== a.dataset.fx; }); paint(''); if (onChange) onChange(list); } catch (er) { } }; });
@@ -947,18 +949,62 @@
         var v = (el.querySelector('[data-fn]').value || '').trim(); var m = el.querySelector('[data-fm]');
         if (!v && !nv.blob) { m.textContent = 'اكتب حاجة أو سجّل صوت.'; return; }
         m.textContent = 'جاري الحفظ…';
-        try { var u = nv.blob ? await uploadAudio(nv.blob, 'guide-voice') : null; var r = await api('trainer_flags', 'POST', { trainee_id: ID, note: v || null, voice_url: u }); if (r && r[0]) list.unshift(r[0]); txt = ''; nv = { blob: null }; paint('✅ اتسجّلت'); if (onChange) onChange(list); } catch (e) { m.textContent = '❌ ' + e.message; }
+        try { var u = nv.blob ? await uploadAudio(nv.blob, 'guide-voice') : null; var r = await api('trainer_flags', 'POST', { trainee_id: ID, note: v || null, voice_url: u, kind: kind }); if (r && r[0]) list.unshift(r[0]); txt = ''; nv = { blob: null }; paint('✅ اتسجّلت'); if (onChange) onChange(list); } catch (e) { m.textContent = '❌ ' + e.message; }
       };
     }
     paint(''); return list;
   }
   VE.flags = function () {
     var d = modal(''), box = d.firstChild; box.style.maxWidth = '480px';
-    box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b>⚠ خد بالك</b><button data-x style="border:0;background:#e5e7eb;border-radius:50%;width:30px;height:30px">✕</button></div><p style="font-size:12px;margin:6px 0">حاجات تفتكرها عن الطالب ده. علّم ✓ لما تخلص، أو سيبها.</p><div data-fl></div>';
+    box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b>⚠ خد بالك · ➡ المرة الجاية</b><button data-x style="border:0;background:#e5e7eb;border-radius:50%;width:30px;height:30px">✕</button></div><p style="font-size:12px;margin:6px 0">حاجات تفتكرها عن الطالب ده، واللي هتاخده المرة الجاية. هتظهر في آخر الجلسة وفي أولها اللي بعدها. علّم ✓ لما تخلص، أو سيبها.</p><div data-fl></div>';
     box.querySelector('[data-x]').onclick = function () { d.remove(); }; flagsRender(box.querySelector('[data-fl]'));
   };
   VE.flagsAuto = async function () { try { var o = await api('trainer_flags?select=id&trainee_id=eq.' + ID + '&done=eq.false&limit=1'); if (o && o.length) VE.flags(); } catch (e) { } };
 
+
+  /* ===== Usage: which buttons the student opens most (all time / 7 days / last session) + a faint heat tint on his sidebar buttons ===== */
+  function heatCol(t, a) { var h = Math.round(58 * (1 - t)); return 'hsla(' + h + ',92%,52%,' + (a == null ? (0.18 + 0.2 * t).toFixed(2) : a) + ')'; }   /* few = yellow, middle = orange, most = red */
+  function tapLabel(k) { var a = APP(), b = a && a.querySelector('#side .sdi[data-k="' + k + '"] span'); return (b && b.textContent.trim()) || k; }
+  function heatScale(counts) { var max = 0; Object.keys(counts).forEach(function (k) { if (counts[k] > max) max = counts[k]; }); return function (n) { return max > 0 && n > 0 ? Math.log(1 + n) / Math.log(1 + max) : -1; }; }
+  var HEAT = { on: false, counts: null, tm: null };
+  function heatPaint() {
+    var a = APP(); if (!a) return;
+    a.querySelectorAll('#side .sdi[data-k]').forEach(function (b) { b.style.removeProperty('background-color'); b.style.removeProperty('box-shadow'); });
+    if (!HEAT.on || !HEAT.counts) return; var sc = heatScale(HEAT.counts);
+    a.querySelectorAll('#side .sdi[data-k]').forEach(function (b) { var t = sc(HEAT.counts[b.dataset.k] || 0); if (t < 0) return; b.style.setProperty('background-color', heatCol(t), 'important'); b.style.setProperty('box-shadow', 'inset 0 0 0 1px ' + heatCol(t, 0.55), 'important'); });
+  }
+  async function cairoMs(day, hms) {
+    var z = new Date(day + 'T' + (hms || '00:00:00').slice(0, 8) + 'Z'), f = new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', timeZoneName: 'shortOffset' }).formatToParts(z).filter(function (x) { return x.type === 'timeZoneName'; })[0], m = /GMT([+-]\d+)/.exec(f ? f.value : '');
+    return z.getTime() - (m ? +m[1] : 2) * 3600e3;
+  }
+  VE.usage = async function () {
+    var d = modal(''), box = d.firstChild; box.style.maxWidth = '480px'; var tab = 'all', rows = [], lastS = null;
+    box.innerHTML = '<p>جاري التحميل…</p>';
+    try {
+      rows = await api('button_taps?select=button,at&trainee_id=eq.' + ID + '&order=at.desc&limit=5000') || [];
+      var ls = await api('session_live?select=day,start_time,end_time&trainee_id=eq.' + ID + '&status=eq.done&order=day.desc,end_time.desc&limit=1');
+      lastS = ls && ls[0] ? { a: await cairoMs(ls[0].day, ls[0].start_time), b: await cairoMs(ls[0].day, ls[0].end_time) } : null;
+    } catch (e) { box.innerHTML = '<p>❌ ' + esc(e.message) + '</p>'; return; }
+    function counts(t) {
+      var c = {}, now = Date.now(), lo = t === 'week' ? now - 7 * 864e5 : t === 'last' && lastS ? lastS.a : 0, hi = t === 'last' && lastS ? lastS.b : Infinity;
+      rows.forEach(function (r) { var x = Date.parse(r.at); if (x >= lo && x <= hi) { var o = c[r.button] || (c[r.button] = { n: 0, last: 0 }); o.n++; if (x > o.last) o.last = x; } });
+      return c;
+    }
+    function paint() {
+      var c = counts(tab), keys = Object.keys(c).sort(function (a, b) { return c[b].n - c[a].n; }), flat = {}; keys.forEach(function (k) { flat[k] = c[k].n; }); var sc = heatScale(flat);
+      HEAT.counts = flat; if (HEAT.on) heatPaint();
+      box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b>🔥 استخدام الأزرار</b><button data-x style="border:0;background:#e5e7eb;border-radius:50%;width:30px;height:30px">✕</button></div>'
+        + '<div style="display:flex;gap:6px;margin:10px 0">' + [['all', 'الكل'], ['week', 'آخر 7 أيام'], ['last', 'آخر جلسة']].map(function (t) { return '<button data-tb="' + t[0] + '" style="flex:1;padding:8px;border-radius:10px;border:1px solid #cbd5e1;font:800 13px inherit;background:' + (tab === t[0] ? '#111827' : '#fff') + ';color:' + (tab === t[0] ? '#fff' : '#111827') + '">' + t[1] + '</button>'; }).join('') + '</div>'
+        + (tab === 'last' && !lastS ? '<p style="font-size:13px">مفيش جلسة مقفولة لسه.</p>' : '')
+        + (keys.length ? keys.map(function (k) { var t = Math.max(0, sc(c[k].n)), w = Math.max(6, Math.round(t * 100)); return '<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><b>' + esc(tapLabel(k)) + '</b><span>' + c[k].n + ' مرة · ' + new Date(c[k].last).toLocaleString('en-GB', { timeZone: 'Africa/Cairo', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</span></div><div style="height:9px;border-radius:6px;background:#e5e7eb;overflow:hidden"><div style="height:100%;width:' + w + '%;background:' + heatCol(t, 1) + '"></div></div></div>'; }).join('') : '<p style="font-size:13px">مفيش فتح مسجّل في الفترة دي. (التسجيل بالوقت شغّال من دلوقتي ورايح.)</p>')
+        + '<div style="margin-top:12px"><div style="height:12px;border-radius:7px;background:linear-gradient(90deg,hsl(58,92%,52%),hsl(29,92%,52%),hsl(0,92%,52%))"></div><div style="display:flex;justify-content:space-between;font-size:11px;margin-top:2px"><span>أقل استخدام</span><span>أكتر استخدام</span></div></div>'
+        + '<button data-heat style="width:100%;margin-top:10px;padding:10px;border:0;border-radius:10px;background:' + (HEAT.on ? '#dc2626' : '#111827') + ';color:#fff;font:800 14px inherit">' + (HEAT.on ? 'شيل التلوين من الأزرار' : 'لوّن أزرار الطالب بالاستخدام') + '</button>';
+      box.querySelector('[data-x]').onclick = function () { d.remove(); };
+      box.querySelectorAll('[data-tb]').forEach(function (b) { b.onclick = function () { tab = b.dataset.tb; paint(); }; });
+      box.querySelector('[data-heat]').onclick = function () { HEAT.on = !HEAT.on; clearInterval(HEAT.tm); if (HEAT.on) HEAT.tm = setInterval(heatPaint, 1500); heatPaint(); paint(); };
+    }
+    paint();
+  };
   VE.vitals = vitals;
 
   function btn() {
@@ -973,6 +1019,7 @@
     mk('thVEvt', '📊 Vitals', '#be185d', vitals);
     mk('thVErv', '📚 Revision', '#7c3aed', VE.revReview);
     mk('thVEfl', '⚠ خد بالك', '#f59e0b', VE.flags);
+    mk('thVEus', '🔥 Usage', '#dc2626', VE.usage);
     mk('thVEgd', '🖱 Guide', '#7c3aed', guideToggle);
     var pw = document.createElement('div'); pw.id = 'thVEpw'; pw.style.cssText = 'display:flex;direction:ltr;width:auto;min-width:130px;border-radius:999px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.45)'; bar.insertBefore(pw, bar.firstChild);
     host().appendChild(bar);

@@ -1780,19 +1780,16 @@ async function swReview(id){
    +'<label class="hint" style="display:block;margin-top:8px">العنوان الفرعي</label><input class="in" dir="auto" id="swv_u" value="'+esc(x.sub_title||'')+'">'
    +'<label class="hint" style="display:block;margin-top:10px">Metrics (من 10)</label><div class="g2" id="swv_mt">'+[['attendance','Attendance',10],['attitude','Compliance',Math.max(0,10-((x.summary&&x.summary.review&&x.summary.review.miss)||0))],['soft_skills','Soft skills',''],['performance','Performance',''],['revision','Revision','']].map(f=>'<div><label class="hint">'+f[1]+'</label><input class="in" type="number" min="0" max="10" step="0.5" data-mt="'+f[0]+'" value="'+f[2]+'"></div>').join('')+'</div>'
    +'<label class="hint" style="display:block;margin-top:10px">اللي حصل في الجلسة (log ليك بس، مش بيتبعت للطالب)</label><div id="swv_c"></div><button class="btn ghost" data-swv="add" style="height:34px;margin-top:4px">+ ضيف خلية</button>'
-   +'<label class="hint" style="display:block;margin-top:12px">هنعمل إيه المرة الجاية؟</label><textarea class="in" dir="auto" id="swv_nx" rows="2" placeholder="اللي هنبدأ بيه في الجلسة الجاية…" style="min-height:48px">'+esc((x.summary&&x.summary.next)||'')+'</textarea>'
-   +'<label class="hint" style="display:block;margin-top:12px">⚠ خد بالك / افتكر المرة الجاية (حاجات جانبية: السيستم وقع، حاجة تقولها له…)</label><div id="swv_fl"></div><div class="row" style="gap:6px;margin-top:4px"><input class="in" dir="auto" id="swv_fn" placeholder="اكتب حاجة تفتكرها…" style="flex:1"><button class="btn ghost" data-swv="fadd" style="height:38px;padding:0 14px">＋</button></div>'
+   +'<label class="hint" style="display:block;margin-top:12px">⚠ خد بالك · ➡ المرة الجاية (اللي سجّلته أثناء الجلسة)</label><div id="swv_fl"></div>'
    +'<p class="hint" id="swv_m" role="status"></p><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn ac" data-swv="ok">اعتمد الجلسة</button><button class="btn ghost" data-swv="drop" style="color:#ef4444">امسح الجلسة</button><button class="btn ghost" data-swv="later">بعدين</button></div></div>';
   let cells=(x.summary&&x.summary.cells)||[];
   const cp=()=>{o.querySelector('#swv_c').innerHTML=cells.map((t,k)=>'<div class="row" style="gap:4px;margin:4px 0"><input class="in" dir="auto" data-swc="'+k+'" value="'+esc(t)+'" style="flex:1"><button class="btn ghost" data-swcx="'+k+'" style="height:34px;padding:0 10px">✕</button></div>').join('')||'<div class="hint">مفيش حاجة مسجّلة. ضيف بإيدك.</div>'};
   o.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.swc;if(k!=null)cells[+k]=e.target.value});
   setTimeout(cp,0);
-  let fl=[],fnew=[];
-  const fp=()=>{o.querySelector('#swv_fl').innerHTML=fl.map(f=>'<div class="hint" dir="auto" style="padding:3px 0;border-bottom:1px solid rgba(255,255,255,.08)">• '+esc(f.note||'(صوت)')+'</div>').join('')+fnew.map((t,k)=>'<div class="row" style="gap:4px;margin:4px 0"><span dir="auto" style="flex:1;color:#34d399">＋ '+esc(t)+'</span><button class="btn ghost" data-swfx="'+k+'" style="height:30px;padding:0 10px">✕</button></div>').join('')||'<div class="hint">مفيش حاجة متسجّلة.</div>'};
-  getJ('trainer_flags?select=id,note&trainee_id=eq.'+r.id+'&done=eq.false&order=id.desc').then(a=>{fl=Array.isArray(a)?a:[];fp()}).catch(()=>fp());setTimeout(fp,0);
+  let fl=[];
+  const fp=()=>{o.querySelector('#swv_fl').innerHTML=fl.map(f=>'<div class="hint" dir="auto" style="padding:3px 0;border-bottom:1px solid rgba(255,255,255,.08)">'+(f.kind==='next'?'➡ <b>المرة الجاية:</b> ':'⚠ ')+esc(f.note||'(صوت)')+'</div>').join('')||'<div class="hint">مفيش حاجة متسجّلة. بتضيفها من زرار ⚠ جوّه الجلسة.</div>'};
+  getJ('trainer_flags?select=id,note,kind&trainee_id=eq.'+r.id+'&done=eq.false&order=id.desc').then(a=>{fl=Array.isArray(a)?a:[];fp()}).catch(()=>fp());setTimeout(fp,0);
   o.onclick=async e=>{
-    const fx=e.target.closest('[data-swfx]');if(fx){fnew.splice(+fx.dataset.swfx,1);fp();return}
-    if(e.target.closest('[data-swv=fadd]')){const q=o.querySelector('#swv_fn'),t=q.value.trim();if(t){fnew.push(t);q.value='';fp()}return}
     if(e.target===o||e.target.closest('[data-swv=later]')){o.remove();return}
     const cx=e.target.closest('[data-swcx]');if(cx){cells.splice(+cx.dataset.swcx,1);cp();return}
     const m=o.querySelector('#swv_m'),b=e.target.closest('[data-swv]');if(!b)return;
@@ -1809,9 +1806,7 @@ async function swReview(id){
       if(Object.keys(mt).length){const ex2=await getJ('daily_supply?select=id&trainee_id=eq.'+r.id+'&supply_date=eq.'+day+'&limit=1');if(ex2[0])await write('daily_supply?id=eq.'+ex2[0].id,'PATCH',mt)}
       await write('session_live?id=eq.'+id,'PATCH',{status:'done',session_number:no,title:v('t'),sub_title:v('u'),summary:Object.assign({},x.summary||{},{cells:fin,metrics:mt}),updated_at:new Date().toISOString()});
       
-      const nx=(o.querySelector('#swv_nx').value||'').trim(),pf=o.querySelector('#swv_fn').value.trim();if(pf)fnew.push(pf);
-      const fr=fnew.map(t=>({trainee_id:r.id,note:t}));if(nx)fr.unshift({trainee_id:r.id,note:'الجلسة الجاية: '+nx});
-      if(fr.length)try{await write('trainer_flags','POST',fr)}catch(e4){}
+      const nx=fl.filter(f=>f.kind==='next').map(f=>f.note).filter(Boolean).join(' · ');
       try{await write('session_live?id=eq.'+id,'PATCH',{summary:Object.assign({},x.summary||{},{cells:fin,metrics:mt,next:nx}),updated_at:new Date().toISOString()})}catch(e5){}
       try{await rpcA('admin_session_sync',{p_tid:r.id})}catch(e3){}
       o.remove();swRunLoad();if(page==='cal')acLoad()}catch(er){b.disabled=false;m.textContent='❌ '+er.message}};
