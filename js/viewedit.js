@@ -499,90 +499,193 @@
     await api('voice_notes', 'POST', { trainee_id: ID, scope: dte + '|qol', word: en, occ: 0, start_idx: -1, audio_url: vu, status: 'active', trainee_name: S.getItem('thVWname') || null });
     return '✓ Voice note على «' + en + '».';
   }
+  /* ===== packs: ready-made sets of words / sentences (NATO alphabet, feelings, family …) you can pour into a cell ===== */
+  function packSheet(kind, onPick) {
+    var d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl;font-family:Cairo,Inter,sans-serif';
+    var packs = [], cur = null, sel = {}, kd = kind || 'words', msg = '';
+    var box = document.createElement('div'); box.style.cssText = 'background:#1b1f2b;color:#ece8df;border-radius:20px;padding:16px;max-width:460px;width:100%;max-height:calc(100vh - 40px);overflow:auto;box-sizing:border-box;position:relative'; d.appendChild(box);
+    var B = 'border:0;border-radius:10px;padding:9px 12px;font:800 13px inherit;cursor:pointer';
+    async function load() { try { packs = await api('word_packs?select=*&order=sort.asc,id.asc') || []; } catch (e) { msg = '❌ ' + e.message; } paint(); }
+    function items() { return cur ? (cur.items || []) : []; }
+    function paint() {
+      var kids = packs.filter(function (p) { return p.kind === kd; });
+      var h = '<button type="button" data-x style="position:absolute;top:8px;left:10px;border:0;background:rgba(148,163,184,.2);color:inherit;width:30px;height:30px;border-radius:50%;font-size:18px">×</button><b style="display:block;text-align:center;margin-bottom:10px">⬇ Export · ' + (kd === 'words' ? 'باكتس الكلمات' : 'باكتس الجمل') + '</b>'
+        + '<div style="display:flex;gap:6px;margin-bottom:10px"><button type="button" data-kd="words" style="' + B + ';flex:1;background:' + (kd === 'words' ? '#7c3aed' : '#374151') + ';color:#fff">كلمات</button><button type="button" data-kd="sentences" style="' + B + ';flex:1;background:' + (kd === 'sentences' ? '#7c3aed' : '#374151') + ';color:#fff">جمل</button></div>';
+      if (!cur) {
+        h += kids.map(function (p) { return '<button type="button" data-pk="' + p.id + '" style="' + B + ';display:flex;justify-content:space-between;width:100%;margin:4px 0;background:#232a3b;color:#ece8df"><span dir="auto">' + esc(p.name) + '</span><span style="opacity:.6">' + (p.items || []).length + '</span></button>'; }).join('') || '<p style="font-size:12px;opacity:.7">مفيش باكتس هنا لسه.</p>';
+        h += '<button type="button" data-new style="' + B + ';width:100%;margin-top:8px;background:#0f766e;color:#fff">+ باكت جديد</button>';
+      } else {
+        var its = items(), n = its.filter(function (x, i) { return sel[i]; }).length;
+        h += '<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px"><button type="button" data-back style="' + B + ';background:#374151;color:#fff">→</button><b dir="auto" style="flex:1">' + esc(cur.name) + '</b><button type="button" data-edit style="' + B + ';background:#374151;color:#fff">✎</button></div>'
+          + '<div style="font-size:11px;opacity:.65;margin-bottom:6px">دوس على أي عنصر لتحديده، أو دوس مطوّل وامشي بإيدك على اللي عايزه. بينزلوا بنفس ترتيبهم هنا.</div>'
+          + '<div data-grid style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;touch-action:pan-y">' + its.map(function (x, i) { return '<div data-pi="' + i + '" style="padding:9px;border-radius:10px;border:1px solid ' + (sel[i] ? '#34d399' : '#374151') + ';background:' + (sel[i] ? 'rgba(52,211,153,.18)' : '#232a3b') + ';-webkit-user-select:none;user-select:none"><div dir="auto" style="font-weight:700;font-size:13px">' + esc(x.en || '') + '</div><div dir="auto" style="font-size:12px;opacity:.7">' + esc(x.ar || '') + '</div></div>'; }).join('') + '</div>'
+          + '<div style="display:flex;gap:6px;margin-top:10px"><button type="button" data-all style="' + B + ';background:#374151;color:#fff">الكل</button><button type="button" data-none style="' + B + ';background:#374151;color:#fff">مسح</button><button type="button" data-go style="' + B + ';flex:1;background:#34d399;color:#06281b"' + (n ? '' : ' disabled') + '>نزّل المختار (' + n + ')</button></div>';
+      }
+      h += '<div style="text-align:center;font-size:12px;margin-top:8px">' + esc(msg) + '</div>';
+      var sc = box.scrollTop; box.innerHTML = h; box.scrollTop = sc; wire();
+    }
+    function wire() {
+      var q = function (s) { return box.querySelector(s); };
+      q('[data-x]').onclick = function () { d.remove(); };
+      box.querySelectorAll('[data-kd]').forEach(function (b) { b.onclick = function () { kd = b.dataset.kd; cur = null; sel = {}; paint(); }; });
+      box.querySelectorAll('[data-pk]').forEach(function (b) { b.onclick = function () { cur = packs.filter(function (p) { return String(p.id) === b.dataset.pk; })[0]; sel = {}; paint(); }; });
+      var nb = q('[data-new]'); if (nb) nb.onclick = function () { editPack(null); };
+      var bk = q('[data-back]'); if (bk) bk.onclick = function () { cur = null; sel = {}; paint(); };
+      var ed = q('[data-edit]'); if (ed) ed.onclick = function () { editPack(cur); };
+      var al = q('[data-all]'); if (al) al.onclick = function () { items().forEach(function (x, i) { sel[i] = true; }); paint(); };
+      var no = q('[data-none]'); if (no) no.onclick = function () { sel = {}; paint(); };
+      var go = q('[data-go]'); if (go) go.onclick = function () { var out = items().filter(function (x, i) { return sel[i]; }); d.remove(); onPick(out); };
+      var g = q('[data-grid]'); if (!g) return;
+      var cells = [].slice.call(g.querySelectorAll('[data-pi]')), t = null, drag = false, mode = true;
+      function paintCell(c) { var i = c.dataset.pi; c.style.borderColor = sel[i] ? '#34d399' : '#374151'; c.style.background = sel[i] ? 'rgba(52,211,153,.18)' : '#232a3b'; var b = q('[data-go]'); if (b) { var n = Object.keys(sel).filter(function (k) { return sel[k]; }).length; b.textContent = 'نزّل المختار (' + n + ')'; b.disabled = !n; } }
+      function at(e) { var el = document.elementFromPoint(e.clientX, e.clientY); return el && el.closest ? el.closest('[data-pi]') : null; }
+      cells.forEach(function (c) {
+        c.onpointerdown = function (e) { var i = c.dataset.pi, x0 = e.clientX, y0 = e.clientY; drag = false; clearTimeout(t); t = setTimeout(function () { drag = true; mode = !sel[i]; sel[i] = mode; paintCell(c); try { g.style.touchAction = 'none'; c.setPointerCapture(e.pointerId); } catch (z) { } if (navigator.vibrate) try { navigator.vibrate(15); } catch (z) { } }, 380); c._m = function (m) { if (!drag && (Math.abs(m.clientX - x0) > 8 || Math.abs(m.clientY - y0) > 8)) clearTimeout(t); }; };
+        c.onpointermove = function (e) { if (c._m) c._m(e); if (!drag) return; e.preventDefault(); var o = at(e); if (o && !!sel[o.dataset.pi] !== mode) { sel[o.dataset.pi] = mode; paintCell(o); } };
+        c.onpointerup = c.onpointercancel = function () { clearTimeout(t); g.style.touchAction = 'pan-y'; if (!drag) { var i = c.dataset.pi; sel[i] = !sel[i]; paintCell(c); } drag = false; };
+      });
+    }
+    function editPack(p) {
+      var kdx = p ? p.kind : kd;
+      box.innerHTML = '<b style="display:block;text-align:center;margin-bottom:8px">' + (p ? '✎ تعديل الباكت' : '+ باكت جديد') + '</b><input data-n dir="auto" placeholder="اسم الباكت" value="' + esc(p ? p.name : '') + '" style="width:100%;box-sizing:border-box;background:#0b1220;color:#fff;border:1px solid #374151;border-radius:8px;padding:8px;font:inherit;margin-bottom:8px">'
+        + '<textarea data-t dir="auto" placeholder="كل عنصر في سطر:  English | عربي" style="width:100%;box-sizing:border-box;min-height:200px;background:#0b1220;color:#fff;border:1px solid #374151;border-radius:8px;padding:8px;font:inherit">' + esc(p ? (p.items || []).map(function (x) { return (x.en || '') + ' | ' + (x.ar || ''); }).join('\n') : '') + '</textarea>'
+        + '<div style="display:flex;gap:6px;margin-top:8px"><button type="button" data-s style="' + B + ';flex:1;background:#34d399;color:#06281b">حفظ</button><button type="button" data-c style="' + B + ';flex:1;background:#374151;color:#fff">رجوع</button>' + (p ? '<button type="button" data-d style="' + B + ';background:#ef4444;color:#fff">مسح</button>' : '') + '</div><div data-m style="text-align:center;font-size:12px;margin-top:6px"></div>';
+      box.querySelector('[data-c]').onclick = paint;
+      box.querySelector('[data-s]').onclick = async function () {
+        var nm = box.querySelector('[data-n]').value.trim(), its = box.querySelector('[data-t]').value.split('\n').map(function (l) { l = l.trim(); if (!l) return null; var k = l.indexOf('|'); return k < 0 ? { en: l, ar: '' } : { en: l.slice(0, k).trim(), ar: l.slice(k + 1).trim() }; }).filter(Boolean), m = box.querySelector('[data-m]');
+        if (!nm) { m.textContent = 'اكتب اسم الباكت.'; return; }
+        try { if (p) { await api('word_packs?id=eq.' + p.id, 'PATCH', { name: nm, items: its }); p.name = nm; p.items = its; } else { var r = await api('word_packs', 'POST', { name: nm, kind: kdx, items: its, sort: 100 + packs.length }); if (r && r[0]) { packs.push(r[0]); cur = r[0]; } } sel = {}; msg = 'اتحفظ ✓'; paint(); } catch (e) { m.textContent = '❌ ' + e.message; }
+      };
+      var dl = box.querySelector('[data-d]'); if (dl) dl.onclick = function () { VE.yesno('تمسح الباكت ده؟').then(async function (ok) { if (!ok) return; try { await api('word_packs?id=eq.' + p.id, 'DELETE'); packs = packs.filter(function (z) { return z.id !== p.id; }); cur = null; sel = {}; paint(); } catch (e) { msg = '❌ ' + e.message; paint(); } }); };
+    }
+    host().appendChild(d); load();
+  }
+  /* real translation (free MyMemory API), used to fill the other field while typing */
+  var TRC = {};
+  async function trans(text, from, to) {
+    var k = from + '|' + to + '|' + text; if (TRC[k] != null) return TRC[k];
+    var r = await fetch('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) + '&langpair=' + from + '|' + to); var j = await r.json(), t = j && j.responseData && j.responseData.translatedText;
+    if (!t || /MYMEMORY WARNING|INVALID|QUERY LENGTH/i.test(t)) throw new Error('الترجمة مش متاحة دلوقتي'); return (TRC[k] = t);
+  }
+  var wvoice = {};
+  async function voiceOf(word) {
+    var k = wkey(word); if (wvoice[k] !== undefined) return wvoice[k];
+    var u = null; try { var r = await api('words_table?word=eq.' + encodeURIComponent(word) + '&select=audio_url&limit=1'); if (!(r && r.length)) r = await api('words_table?word_key=eq.' + encodeURIComponent(k) + '&select=audio_url&limit=1'); u = (r && r[0] && r[0].audio_url) || null; } catch (e) { }
+    return (wvoice[k] = u);
+  }
+  var WPLAY = null;
   VE.wordsAdd = function (cur) {
-    var today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }), dte = cur ? String(cur.entry_date).slice(0, 10) : today, lines = [], nw = ['', '', null], rec = null, ch = null, msg = '';
-    if (cur) String(cur.text || '').replace(/<\s*br\s*\/?>|<\/(p|div|li)>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').split('\n').forEach(function (l) { l = l.trim(); if (!l) return; var k = l.indexOf('|'); lines.push(k < 0 ? [l, ''] : [l.slice(0, k).trim(), l.slice(k + 1).trim()]); });
+    var today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }), dte = cur ? String(cur.entry_date).slice(0, 10) : today, rows = [], uid = 0, rec = null, pickId = null, msg = '', added = 0;
+    function mk(en, ar) { return { id: ++uid, en: en || '', ar: ar || '', rec: null, aen: false, aar: false }; }
+    if (cur) String(cur.text || '').replace(/<\s*br\s*\/?>|<\/(p|div|li)>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').split('\n').forEach(function (l) { l = l.trim(); if (!l) return; var k = l.indexOf('|'); rows.push(k < 0 ? mk(l, '') : mk(l.slice(0, k).trim(), l.slice(k + 1).trim())); });
+    else rows.push(mk('', ''));
     var ov = document.createElement('div');
     ov.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px 14px calc(var(--thVEh,0px) + 14px);direction:rtl;font-family:Cairo,Inter,sans-serif';
-    async function loadExisting() {
-      for (var q = 0; q < lines.length; q++) { var w = lines[q][0]; if (!w || lines[q][3]) continue;
-        try { var r = await api('words_table?word=eq.' + encodeURIComponent(w) + '&select=audio_url&limit=1'); if (!(r && r.length)) r = await api('words_table?word_key=eq.' + encodeURIComponent(wkey(w)) + '&select=audio_url&limit=1'); if (r && r[0] && r[0].audio_url) lines[q][3] = r[0].audio_url; } catch (e) { } }
-      if (ov.isConnected && !VR.rec) paint();
-    }
-    function sync() {
-      ov.querySelectorAll('[data-le]').forEach(function (e) { var i = e.dataset.le; if (i === 'n') nw[0] = e.value.trim(); else lines[+i][0] = e.value.trim(); });
-      ov.querySelectorAll('[data-la]').forEach(function (e) { var i = e.dataset.la; if (i === 'n') nw[1] = e.value.trim(); else lines[+i][1] = e.value.trim(); });
-    }
     var IN = 'min-width:0;width:100%;box-sizing:border-box;background:#0b1220;color:#fff;border:1px solid #374151;border-radius:8px;padding:7px;font:inherit;font-size:13px';
-    var MIC = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>', STP = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
-    function row(i, l) {
-      var on = rec && String(rec.i) === String(i), has = !!l[2], dis = !l[0];
-      return '<div data-wr="' + i + '" style="position:relative"><div style="display:grid;grid-template-columns:minmax(0,1fr) 32px minmax(0,1fr) 20px 16px;gap:6px;direction:ltr;margin:0 0 6px;align-items:center"><input data-le="' + i + '" dir="ltr" placeholder="English" value="' + esc(l[0]) + '" style="' + IN + ';font-weight:700">'
-        + '<button type="button" data-mic="' + i + '" ' + (dis && !on ? 'disabled ' : '') + 'style="width:32px;height:32px;min-width:32px;min-height:32px;aspect-ratio:1/1;box-sizing:border-box;flex:none;padding:0;display:grid;place-items:center;border-radius:50%;border:0;background:' + (on ? '#ef4444' : has ? '#34d399' : '#374151') + ';color:' + (has && !on ? '#06281b' : '#fff') + ';touch-action:none;-webkit-user-select:none;user-select:none;opacity:' + (dis && !on ? .4 : 1) + '">' + (on ? STP : MIC) + '</button>'
-        + '<input data-la="' + i + '" dir="rtl" placeholder="عربي" value="' + esc(l[1]) + '" style="' + IN + '">'
-        + (i === 'n' ? '<span></span><span></span>' : '<a href="#" data-del="' + i + '" style="color:#f87171;text-decoration:none;text-align:center">✕</a><span data-drag="' + i + '" title="اسحب للترتيب" style="touch-action:none;cursor:grab;display:flex;flex-direction:column;gap:3px;padding:6px 2px;-webkit-user-select:none;user-select:none"><i style="display:block;height:2px;width:12px;background:#94a3b8;border-radius:2px"></i><i style="display:block;height:2px;width:12px;background:#94a3b8;border-radius:2px"></i></span>') + '</div>'
-        + (l[3] && !has ? '<div style="display:flex;align-items:center;gap:6px;direction:ltr;margin:0 0 8px"><audio controls preload="metadata" src="' + esc(l[3]) + '" style="flex:1;min-width:0;height:34px"></audio><span style="font-size:11px;white-space:nowrap;opacity:.8">النطق الحالي</span></div>' : '')
-        + (has ? '<div style="display:flex;align-items:center;gap:6px;direction:ltr;margin:0 0 8px"><audio controls preload="metadata" src="' + l[2].url + '" style="flex:1;min-width:0;height:34px"></audio><span style="font-size:11px;white-space:nowrap;opacity:.8">' + (l[2].mode === 'word' ? 'Word table' : 'Voice note') + '</span><a href="#" data-rx="' + i + '" style="color:#f87171;text-decoration:none;padding:4px">✕</a></div>' : '')
-        + (String(ch) === String(i) ? '<div style="display:flex;gap:6px;margin:0 0 8px"><button type="button" data-cm="word" style="flex:1;padding:8px;border:0;border-radius:10px;background:#0f766e;color:#fff;font:800 12px inherit">Word table</button><button type="button" data-cm="voice" style="flex:1;padding:8px;border:0;border-radius:10px;background:#7c3aed;color:#fff;font:800 12px inherit">Voice note</button></div>' : '') + '</div>';
+    var MIC = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>', STP = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>', PLY = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>';
+    var box = document.createElement('div'); box.style.cssText = 'position:relative;background:#1b1f2b;color:#ece8df;border-radius:20px;padding:16px;max-width:460px;width:100%;max-height:calc(100vh - var(--thVEh,0px) - 30px);overflow:auto;box-sizing:border-box;-webkit-overflow-scrolling:touch;overscroll-behavior:contain';
+    box.innerHTML = '<button type="button" data-x style="position:absolute;top:8px;left:10px;border:0;background:rgba(148,163,184,.2);color:inherit;width:30px;height:30px;border-radius:50%;font-size:18px;z-index:3">×</button>'
+      + '<b style="display:block;text-align:center;margin-bottom:8px">' + (cur ? '✎ تعديل الخانة' : '➕ خانة النهارده') + ' · ' + dte + '</b>'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><button type="button" data-exp style="border:1px solid #7c3aed;background:rgba(124,58,237,.18);color:#c4b5fd;border-radius:10px;padding:6px 12px;font:800 12px inherit">⬇ Export</button><span data-cnt style="font-size:12px;opacity:.6"></span></div>'
+      + '<div data-wl></div>'
+      + '<div style="position:sticky;bottom:14px;margin-top:15px;display:flex;justify-content:flex-start;pointer-events:none;z-index:2"><button type="button" data-add aria-label="إضافة" style="pointer-events:auto;width:46px;height:46px;border-radius:50%;border:0;background:#34d399;color:#06281b;font:900 26px/1 inherit;box-shadow:0 6px 18px rgba(0,0,0,.45)">+</button></div>'
+      + '<div style="font-size:11px;opacity:.65;text-align:center;margin:8px 0">ميك: ضغطة = Word table · ضغطة مطوّلة = Voice note · ▶ بيشغّل الصوت الحالي · الإضافة بتنزل فوق</div>'
+      + '<button type="button" data-ok style="width:100%;padding:11px;border:0;border-radius:12px;background:#34d399;color:#06281b;font:800 14px inherit">حفظ</button><div data-st style="text-align:center;margin-top:6px;font-size:12px"></div>';
+    ov.appendChild(box);
+    var wl = box.querySelector('[data-wl]'), st = box.querySelector('[data-st]');
+    function byId(id) { for (var i = 0; i < rows.length; i++) if (String(rows[i].id) === String(id)) return rows[i]; return null; }
+    function cnt() { var n = rows.filter(function (r) { return r.en || r.ar; }).length; box.querySelector('[data-cnt]').textContent = n ? n + ' عنصر' : ''; }
+    function rowHtml(r) {
+      var on = rec && rec.id === r.id, has = !!r.rec, dis = !r.en;
+      return '<div data-wr="' + r.id + '" style="position:relative;border-radius:10px"><div style="display:grid;grid-template-columns:minmax(0,1fr) 30px 32px minmax(0,1fr) 18px 16px;gap:5px;direction:ltr;margin:0 0 7px;align-items:center">'
+        + '<input data-le dir="ltr" placeholder="English" value="' + esc(r.en) + '" style="' + IN + ';font-weight:700">'
+        + '<button type="button" data-pl title="تشغيل" style="width:30px;height:30px;min-width:30px;padding:0;display:grid;place-items:center;border-radius:50%;border:0;background:#0f766e;color:#fff;opacity:' + (dis && !has ? .4 : 1) + '">' + PLY + '</button>'
+        + '<button type="button" data-mic ' + (dis && !on ? 'disabled ' : '') + 'style="width:32px;height:32px;min-width:32px;padding:0;display:grid;place-items:center;border-radius:50%;border:0;background:' + (on ? '#ef4444' : has ? '#34d399' : '#374151') + ';color:' + (has && !on ? '#06281b' : '#fff') + ';touch-action:none;-webkit-user-select:none;user-select:none;opacity:' + (dis && !on ? .4 : 1) + '">' + (on ? STP : MIC) + '</button>'
+        + '<input data-la dir="rtl" placeholder="عربي" value="' + esc(r.ar) + '" style="' + IN + '">'
+        + '<a href="#" data-del style="color:#f87171;text-decoration:none;text-align:center">✕</a>'
+        + '<span data-drag title="اسحب للترتيب" style="touch-action:none;cursor:grab;display:flex;flex-direction:column;gap:3px;padding:8px 2px;-webkit-user-select:none;user-select:none"><i style="display:block;height:2px;width:12px;background:#94a3b8;border-radius:2px"></i><i style="display:block;height:2px;width:12px;background:#94a3b8;border-radius:2px"></i><i style="display:block;height:2px;width:12px;background:#94a3b8;border-radius:2px"></i></span></div>'
+        + (has ? '<div style="font-size:11px;opacity:.7;margin:-3px 0 6px;direction:ltr">🎙 ' + (r.rec.mode === 'word' ? 'Word table' : 'Voice note') + ' جاهز · بيتحفظ لما تدوس حفظ <a href="#" data-rx style="color:#f87171;text-decoration:none">✕</a></div>' : '')
+        + (pickId === r.id ? '<div style="display:flex;gap:6px;margin:0 0 8px"><button type="button" data-cm="word" style="flex:1;padding:8px;border:0;border-radius:10px;background:#0f766e;color:#fff;font:800 12px inherit">Word table</button><button type="button" data-cm="voice" style="flex:1;padding:8px;border:0;border-radius:10px;background:#7c3aed;color:#fff;font:800 12px inherit">Voice note</button></div>' : '') + '</div>';
     }
-    function startRec(i, mode) {
+    function render() { var sc = box.scrollTop; wl.innerHTML = rows.map(rowHtml).join(''); box.scrollTop = sc; cnt(); st.textContent = msg; }
+    function persist() { if (!cur) return Promise.resolve(); var now = new Date().toISOString(), ls = rows.filter(function (l) { return l.en || l.ar; }); return api('trainee_notes?id=eq.' + cur.id, 'PATCH', { text: ls.map(function (l) { return l.en + ' | ' + l.ar; }).join('\n'), updated_at: now, deleted_at: ls.length ? null : now }).then(function () { msg = 'اتحفظ ✓'; }).catch(function (x) { msg = '❌ ' + x.message; }); }
+    /* typing: no repaint (no jump). The other field fills itself with a real translation until you edit it by hand */
+    var tmr = {};
+    wl.addEventListener('input', function (e) {
+      var w = e.target.closest('[data-wr]'); if (!w) return; var r = byId(w.dataset.wr); if (!r) return; var isEn = e.target.hasAttribute('data-le'), isAr = e.target.hasAttribute('data-la'); if (!isEn && !isAr) return;
+      if (isEn) { r.en = e.target.value; r.aen = false; } else { r.ar = e.target.value; r.aar = false; }
+      var mic = w.querySelector('[data-mic]'); if (mic && !rec) { mic.disabled = !r.en; mic.style.opacity = r.en ? 1 : .4; }
+      cnt(); clearTimeout(tmr[r.id]);
+      var src = (isEn ? r.en : r.ar).trim(), tgtEmpty = isEn ? (!r.ar.trim() || r.aar) : (!r.en.trim() || r.aen); if (!src || !tgtEmpty) return;
+      tmr[r.id] = setTimeout(async function () {
+        try { var t = await trans(src, isEn ? 'en' : 'ar', isEn ? 'ar' : 'en'); if ((isEn ? r.en : r.ar).trim() !== src) return; var tgt = w.querySelector(isEn ? '[data-la]' : '[data-le]'); if (!tgt || document.activeElement === tgt) return; if (isEn) { r.ar = t; r.aar = true; } else { r.en = t; r.aen = true; } tgt.value = t; var mic2 = w.querySelector('[data-mic]'); if (mic2 && !rec) { mic2.disabled = !r.en; mic2.style.opacity = r.en ? 1 : .4; } cnt(); } catch (x) { }
+      }, 800);
+    });
+    function startRec(r, mode) {
       if (VR.rec) { vStop(); return; }
-      sync(); var en = i === 'n' ? nw[0] : lines[+i][0]; if (!en) return;
-      rec = { i: i, mode: mode }; ch = null; paint();
+      if (!r.en) return; rec = { id: r.id, mode: mode }; render();
       vStart({}, async function (blob) {
-        var r = rec; rec = null; sync(); var tg = r.i === 'n' ? nw : lines[+r.i];
-        if (tg) tg[2] = { blob: blob, mode: r.mode, url: URL.createObjectURL(blob) };
-        if (tg && tg[3] && r.mode === 'word') { paint(); var keepNew = await VE.yesno('تحفظ النطق الجديد بدل القديم؟', 'أيوه، احفظ الجديد', 'لأ، خلّي القديم'); if (!keepNew) { tg[2] = null; msg = 'فضل النطق القديم.'; paint(); return; } }
-        msg = 'التسجيل جاهز (' + (r.mode === 'word' ? 'Word table' : 'Voice note') + ') — بيتحفظ لما تدوس حفظ.'; paint();
-      }).then(function (ok) { if (!ok) { rec = null; paint(); } });
+        var rr = rec; rec = null; var t = byId(rr.id);
+        if (t) t.rec = { blob: blob, mode: rr.mode, url: URL.createObjectURL(blob) };
+        msg = 'التسجيل جاهز (' + (rr.mode === 'word' ? 'Word table' : 'Voice note') + ') — بيتحفظ لما تدوس حفظ.'; render();
+      }).then(function (ok) { if (!ok) { rec = null; render(); } });
     }
-    function paint() {
-      sync();
-      ov.innerHTML = '<div style="position:relative;background:#1b1f2b;color:#ece8df;border-radius:20px;padding:16px;max-width:460px;width:100%;max-height:calc(100vh - var(--thVEh,0px) - 30px);overflow:auto;box-sizing:border-box">'
-        + '<button type="button" data-x style="position:absolute;top:8px;left:10px;border:0;background:rgba(148,163,184,.2);color:inherit;width:30px;height:30px;border-radius:50%;font-size:18px">×</button>'
-        + '<b style="display:block;text-align:center;margin-bottom:12px">' + (cur ? '✎ تعديل الخانة' : '➕ خانة النهارده') + ' · ' + dte + '</b>'
-        + lines.map(function (l, i) { return row(i, l); }).join('')
-        + '<div style="border-top:1px dashed #374151;margin:10px 0 10px;padding-top:10px">' + row('n', nw) + '</div>'
-        + '<div style="font-size:11px;opacity:.65;text-align:center;margin-bottom:8px">ميك: ضغطة = Word table · ضغطة مطوّلة = اختيار Voice note · التسجيل بيتحفظ لما تدوس حفظ</div>'
-        + '<button type="button" data-ok style="width:100%;padding:11px;border:0;border-radius:12px;background:#34d399;color:#06281b;font:800 14px inherit">حفظ</button><div data-st style="text-align:center;margin-top:6px;font-size:12px">' + esc(msg) + '</div></div>';
-      ov.querySelector('[data-x]').onclick = function () { if (VR.rec) vStop(); ov.remove(); VE.refresh(); };
-      function persist() { if (!cur) return Promise.resolve(); var now = new Date().toISOString(), ls = lines.filter(function (l) { return l[0] || l[1]; }); return api('trainee_notes?id=eq.' + cur.id, 'PATCH', { text: ls.map(function (l) { return l[0] + ' | ' + l[1]; }).join('\n'), updated_at: now, deleted_at: ls.length ? null : now }).then(function () { msg = 'اتحفظ ✓'; }).catch(function (x) { msg = '❌ ' + x.message; }); }
-      ov.querySelectorAll('[data-del]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); sync(); lines.splice(+a.dataset.del, 1); persist().then(function () { if (cur && !lines.length) { ov.remove(); VE.refresh(); } else paint(); }); }; });
-      ov.querySelectorAll('[data-drag]').forEach(function (h) {
-        h.onpointerdown = function (e) {
-          e.preventDefault(); var from = +h.dataset.drag, rows = [].slice.call(ov.querySelectorAll('[data-wr]')).filter(function (r) { return r.dataset.wr !== 'n'; }), el = rows[from], y0 = e.clientY, to = from;
-          if (!el) return; try { h.setPointerCapture(e.pointerId); } catch (x) { } el.style.zIndex = 5; el.style.opacity = .85; el.style.background = '#232a3b'; el.style.borderRadius = '10px';
-          function idx(y) { var k = 0; rows.forEach(function (r, i) { var b = r.getBoundingClientRect(); if (y > b.top + b.height / 2 && i !== from || (i === from && false)) k = i; }); return k; }
-          var top0 = rows[0].getBoundingClientRect().top, bot0 = rows[rows.length - 1].getBoundingClientRect().bottom, myb = el.getBoundingClientRect();
-          h.onpointermove = function (m) { var dy = Math.max(top0 - myb.top, Math.min(bot0 - myb.bottom, m.clientY - y0)); el.style.transform = 'translateY(' + dy + 'px)'; var t = from; rows.forEach(function (r, i) { if (i === from) return; var b = r.getBoundingClientRect(), mid = b.top + b.height / 2; if (i < from && m.clientY < mid) t = Math.min(t, i); if (i > from && m.clientY > mid) t = Math.max(t, i); }); to = t; };
-          h.onpointerup = h.onpointercancel = function () { h.onpointermove = h.onpointerup = h.onpointercancel = null; if (to !== from) { sync(); var it = lines.splice(from, 1)[0]; lines.splice(to, 0, it); persist().then(paint); } else paint(); };
-        };
+    wl.addEventListener('click', async function (e) {
+      var w = e.target.closest('[data-wr]'); if (!w) return; var r = byId(w.dataset.wr); if (!r) return;
+      if (e.target.closest('[data-del]')) { e.preventDefault(); rows = rows.filter(function (x) { return x !== r; }); await persist(); if (cur && !rows.some(function (x) { return x.en || x.ar; })) { ov.remove(); VE.refresh(); } else render(); return; }
+      if (e.target.closest('[data-rx]')) { e.preventDefault(); r.rec = null; render(); return; }
+      var cm = e.target.closest('[data-cm]'); if (cm) { var m0 = cm.dataset.cm; pickId = null; startRec(r, m0); return; }
+      if (e.target.closest('[data-pl]')) {
+        try { if (WPLAY) { WPLAY.pause(); WPLAY = null; } var u = r.rec ? r.rec.url : (r.en ? await voiceOf(r.en) : null); if (!u) { msg = 'مفيش صوت للكلمة دي.'; st.textContent = msg; return; } WPLAY = new Audio(u); WPLAY.play().catch(function () { }); } catch (x) { }
+      }
+    });
+    wl.addEventListener('pointerdown', function (e) {
+      var b = e.target.closest('[data-mic]'); if (b) {
+        var w = b.closest('[data-wr]'), r = byId(w.dataset.wr), t = null, fired = false; e.preventDefault(); if (VR.rec || !r) return;
+        t = setTimeout(function () { fired = true; pickId = r.id; render(); }, 500);
+        var up = async function () { clearTimeout(t); b.removeEventListener('pointerup', up); b.removeEventListener('pointercancel', cn); if (fired) return; var ex = !r.rec ? await voiceOf(r.en) : null; if (ex) { var ok = await VE.yesno('الكلمة دي ليها نطق موجود. متأكد إنك عايز تعدّل نطقها؟', 'أيوه، أعدّل', 'لأ'); if (!ok) return; } startRec(r, 'word'); }, cn = function () { clearTimeout(t); };
+        b.addEventListener('pointerup', up); b.addEventListener('pointercancel', cn); b.addEventListener('pointerleave', cn); return;
+      }
+      var h = e.target.closest('[data-drag]'); if (!h) return;
+      e.preventDefault(); var w0 = h.closest('[data-wr]'), r0 = byId(w0.dataset.wr), els = [].slice.call(wl.querySelectorAll('[data-wr]')), from = rows.indexOf(r0), el = els[from]; if (!el) return;
+      try { h.setPointerCapture(e.pointerId); } catch (x) { }
+      var y = e.clientY, sc0 = box.scrollTop, to = from, raf = 0; el.style.zIndex = 5; el.style.opacity = .9; el.style.background = '#232a3b'; el.style.boxShadow = '0 8px 24px rgba(0,0,0,.5)';
+      var base = els.map(function (x) { var rc = x.getBoundingClientRect(); return { top: rc.top + box.scrollTop, h: rc.height }; });   /* content coordinates, stable while scrolling */
+      var first = base[0].top, last = base[base.length - 1].top + base[base.length - 1].h, mine = base[from];
+      function frame() {
+        var br = box.getBoundingClientRect(), zone = 80, v = 0;
+        if (y < br.top + zone) v = -Math.min(1.6, (br.top + zone - y) / zone) * 22; else if (y > br.bottom - zone) v = Math.min(1.6, (y - (br.bottom - zone)) / zone) * 22;   /* closer to / past the edge = faster */
+        if (v) box.scrollTop += v;
+        var cy = y - br.top + box.scrollTop, dy = cy - (mine.top + mine.h / 2); dy = Math.max(first - mine.top, Math.min(last - mine.top - mine.h, dy)); el.style.transform = 'translateY(' + dy + 'px)';
+        var t = from; base.forEach(function (b, i) { if (i === from) return; var mid = b.top + b.h / 2; if (i < from && cy < mid) t = Math.min(t, i); if (i > from && cy > mid) t = Math.max(t, i); });
+        if (t !== to) { els.forEach(function (x) { x.style.borderTop = ''; x.style.borderBottom = ''; }); if (t !== from) els[t].style[t < from ? 'borderTop' : 'borderBottom'] = '2px solid #34d399'; to = t; }
+        raf = requestAnimationFrame(frame);
+      }
+      raf = requestAnimationFrame(frame);
+      h.onpointermove = function (m) { y = m.clientY; m.preventDefault(); };
+      h.onpointerup = h.onpointercancel = async function () { cancelAnimationFrame(raf); h.onpointermove = h.onpointerup = h.onpointercancel = null; if (to !== from) { var it = rows.splice(from, 1)[0]; rows.splice(to, 0, it); await persist(); } render(); };
+    });
+    box.querySelector('[data-add]').onclick = function () { var r = mk('', ''); rows.unshift(r); render(); box.scrollTop = 0; var i = wl.querySelector('[data-le]'); if (i) i.focus({ preventScroll: true }); };
+    box.querySelector('[data-exp]').onclick = function () {
+      packSheet('words', function (items) {
+        var have = {}; rows.forEach(function (r) { have[wkey(r.en)] = 1; }); var add = items.filter(function (x) { return x.en && !have[wkey(x.en)]; }).map(function (x) { return mk(x.en, x.ar || ''); });
+        rows = add.concat(rows); msg = add.length ? '✓ نزلت ' + add.length + ' عنصر فوق — دوس حفظ.' : 'كلهم موجودين في الخانة أصلاً.'; render(); box.scrollTop = 0;
       });
-      ov.querySelectorAll('[data-rx]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); sync(); var tg = a.dataset.rx === 'n' ? nw : lines[+a.dataset.rx]; if (tg) tg[2] = null; paint(); }; });
-      ov.querySelectorAll('[data-cm]').forEach(function (b) { b.onclick = function () { var i = ch; startRec(i, b.dataset.cm); }; });
-      ov.querySelectorAll('[data-mic]').forEach(function (b) {
-        var i = b.dataset.mic, t = null, fired = false;
-        b.oncontextmenu = function (e) { e.preventDefault(); };
-        b.onpointerdown = function (e) { e.preventDefault(); fired = false; if (VR.rec) return; t = setTimeout(function () { fired = true; sync(); ch = i; paint(); }, 500); };
-        b.onpointerup = function () { clearTimeout(t); if (fired) return; var tg = i === 'n' ? nw : lines[+i]; if (tg && tg[3] && !VR.rec) VE.yesno('الكلمة دي ليها نطق موجود. متأكد إنك عايز تعدّل نطقها؟', 'أيوه، أعدّل', 'لأ').then(function (ok) { if (ok) startRec(i, 'word'); }); else startRec(i, 'word'); };
-        b.onpointercancel = b.onpointerleave = function () { clearTimeout(t); };
-      });
-      ov.querySelector('[data-ok]').onclick = async function () {
-        sync(); var st = ov.querySelector('[data-st]');
-        if (!nw[0] && !nw[1] && !cur) { st.textContent = 'اكتب كلمة أو جملة الأول.'; return; }
-        st.textContent = 'جاري الحفظ…';
-        try {
-          var added = !!(nw[0] || nw[1]); if (added) lines.push([nw[0], nw[1], nw[2]]);
-          for (var q = 0; q < lines.length; q++) if (lines[q][2] && lines[q][0]) await saveAudio(lines[q][0], lines[q][2].blob, lines[q][2].mode, dte);
-          lines = lines.filter(function (l) { return l[0] || l[1]; });
-          var text = lines.map(function (l) { return l[0] + ' | ' + l[1]; }).join('\n'), now = new Date().toISOString();
-          if (cur) await api('trainee_notes?id=eq.' + cur.id, 'PATCH', { text: text, updated_at: now, deleted_at: lines.length ? null : now });
-          else if (lines.length) await api('trainee_notes', 'POST', [{ trainee_id: ID, list_key: 'qol', entry_date: today, author: 'trainer', text: text }]);
-          if (added) logAdd('كلمة جديدة في قاموسك', 'ydict', 1); ov.remove(); VE.refresh();
-        } catch (e) { st.textContent = '❌ ' + e.message; }
-      };
-    }
-    host().appendChild(ov); paint(); loadExisting();
+    };
+    box.querySelector('[data-x]').onclick = function () { if (VR.rec) vStop(); ov.remove(); VE.refresh(); };
+    box.querySelector('[data-ok]').onclick = async function () {
+      st.textContent = 'جاري الحفظ…';
+      try {
+        var ls = rows.filter(function (l) { return l.en || l.ar; });
+        if (!ls.length && !cur) { st.textContent = 'اكتب كلمة أو جملة الأول.'; return; }
+        for (var q = 0; q < ls.length; q++) if (ls[q].rec && ls[q].en) await saveAudio(ls[q].en, ls[q].rec.blob, ls[q].rec.mode, dte);
+        var text = ls.map(function (l) { return l.en + ' | ' + l.ar; }).join('\n'), now = new Date().toISOString();
+        if (cur) await api('trainee_notes?id=eq.' + cur.id, 'PATCH', { text: text, updated_at: now, deleted_at: ls.length ? null : now });
+        else if (ls.length) await api('trainee_notes', 'POST', [{ trainee_id: ID, list_key: 'qol', entry_date: today, author: 'trainer', text: text }]);
+        if (!cur && ls.length) logAdd('كلمة جديدة في قاموسك', 'ydict', 1); ov.remove(); VE.refresh();
+      } catch (e) { st.textContent = '❌ ' + e.message; }
+    };
+    host().appendChild(ov); render(); if (!cur) { var f0 = wl.querySelector('[data-le]'); if (f0) f0.focus({ preventScroll: true }); }
   };
   document.addEventListener('click', async function (e) {
     var t = (e.composedPath && e.composedPath()[0]) || e.target, b = t && t.closest && t.closest('[data-vea]'); if (!b) return;

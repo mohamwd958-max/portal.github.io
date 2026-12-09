@@ -253,8 +253,9 @@
         if (key === 'qol' && !wl && window.__VE && !x.own) h = wrapNw(h);
         const who = x.own ? ' <span class="who' + (x.own.author === 'trainer' ? ' tr' : '') + '">' + esc(WHO(x.own)) + '</span>' : '';
         const del = window.__VE && x.own ? ' <button type="button" class="cdel" data-id="' + esc(x.own.id) + '" aria-label="delete">\u2715</button>' : '';
+        const nI = wl ? wl.length : String(x.own ? x.own.text : raw).replace(/<\s*br\s*\/?>|<\/(p|div|li)>/gi, '\n').replace(/<[^>]+>/g, '').split('\n').filter(q => q.trim()).length, cnt = nI > 3 ? '<div class="ccnt">' + nI + (lg() === 'ar' ? ' عنصر' : ' items') + '</div>' : '';
         const fr = i === 0 && !sn.has(cid(key, x)) ? ' fresh' : '';
-        return '<div class="ce' + (x.own && !wl ? ' mine' : '') + (wl && x.own ? ' wown' : '') + fr + '" data-n="' + i + '" data-cid="' + esc(cid(key, x)) + '"><div class="dt">' + esc(x.date) + who + del + (window.__VE && window.__VE.pickWords && !d.body && (x.own ? x.own.text : x.text) ? ' <button type="button" class="vepick" data-k="' + key + '" data-n="' + i + '" style="border:1px dashed #f59e0b;background:rgba(245,158,11,.15);color:#f59e0b;border-radius:8px;padding:1px 8px;font-size:12px">\uD83C\uDF99 صوت</button>' : '') + '</div>' + h + '</div>';
+        return '<div class="ce' + (x.own && !wl ? ' mine' : '') + (wl && x.own ? ' wown' : '') + fr + '" data-n="' + i + '" data-cid="' + esc(cid(key, x)) + '"><div class="dt">' + esc(x.date) + who + del + (window.__VE && window.__VE.pickWords && !d.body && (x.own ? x.own.text : x.text) ? ' <button type="button" class="vepick" data-k="' + key + '" data-n="' + i + '" style="border:1px dashed #f59e0b;background:rgba(245,158,11,.15);color:#f59e0b;border-radius:8px;padding:1px 8px;font-size:12px">\uD83C\uDF99 صوت</button>' : '') + '</div>' + cnt + h + '</div>';
       }).join('') || '<div class="sm none">' + esc((d.none && (d.none[lg()] || d.none.en)) || t.none) + '</div>';
     }
     /* remember the scroll of every scrolling ancestor (the page scrolls outside this box) and put it back after a repaint */
@@ -539,6 +540,7 @@
       const us = await Promise.all(parts.map(wpLookup)); return us.every(Boolean) ? us : null;
     }
     async function wpOpen(word, url, anchor) {   /* url given (a marked area) = play exactly that row's recording; no url = look the word up by its text */
+      try { if (word && !window.__VE) window.thReviewAuto && window.thReviewAuto('ydict', String(word).trim()); } catch (e) { }
       word = String(word == null ? '' : word).trim(); if (!word || !wrap) return;
       const hostC = anchor && anchor.closest ? anchor.closest('.ce,.dni') : null, same = hostC && hostC.nextElementSibling && hostC.nextElementSibling.classList.contains('wp') && WP.word === word;
       wpClose();
@@ -782,7 +784,7 @@
 .vsw .wp .prb.pulse{animation:prp 1.2s ease-in-out infinite}@keyframes prp{0%,100%{box-shadow:0 0 0 0 rgba(52,211,153,.6)}50%{box-shadow:0 0 0 7px rgba(52,211,153,0)}}
 .vsw .wp .prm{margin-top:8px;font:600 11.5px/1.7 Cairo,Inter,sans-serif;text-align:center;opacity:.85}
 .vsw .mixbar{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;margin-top:6px}.vsw .mixbar button{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;padding:0;border:1px solid rgba(52,211,153,.6);background:rgba(52,211,153,.14);color:#34d399}.vsw .mixbar .mixs.on{background:#facc15;color:#111;border-color:#facc15}.vsw .mhl{background:rgba(52,211,153,.4);border-radius:5px}.vsw .msel{background:rgba(250,204,21,.45);border-radius:5px;outline:1px solid #facc15}.vsw .msm .e .w,.vsw .msm .e .mw{cursor:pointer}.vsw .mixpop{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:18px}.vsw .mixpb{background:#1b1f2b;color:#ece8df;border-radius:20px;padding:20px;max-width:320px;text-align:center;font:700 15px/1.8 Cairo,sans-serif}.vsw .mixpi{width:46px;height:46px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;background:rgba(52,211,153,.18);color:#34d399;animation:mxp 1.2s ease-in-out infinite}.vsw .mixok{margin-top:8px;padding:10px 26px;border:0;border-radius:12px;background:#34d399;color:#06281b;font:800 14px inherit}@keyframes mxp{50%{transform:scale(1.15)}}
-@media(max-width:640px){.vsw .show{padding-inline:0}.vsw .sl .ce{margin-inline:auto}}`;
+.vsw .ccnt{font:600 11px Cairo,Inter,sans-serif;opacity:.45;margin:-2px 0 4px;text-align:start}@media(max-width:640px){.vsw .show{padding-inline:0}.vsw .sl .ce{margin-inline:auto}}`;
 
     function render(b) {
       stop();
