@@ -252,10 +252,11 @@
         }
         if (key === 'qol' && !wl && window.__VE && !x.own) h = wrapNw(h);
         const who = x.own ? ' <span class="who' + (x.own.author === 'trainer' ? ' tr' : '') + '">' + esc(WHO(x.own)) + '</span>' : '';
+        const vm = x.own && !wl ? ' <span class="vmode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>' + (lg() === 'ar' ? 'عرض' : 'View') + '</span><button type="button" class="vedit" aria-label="edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg></button>' : '';
         const del = window.__VE && x.own ? ' <button type="button" class="cdel" data-id="' + esc(x.own.id) + '" aria-label="delete">\u2715</button>' : '';
         const nI = wl ? wl.length : String(x.own ? x.own.text : raw).replace(/<\s*br\s*\/?>|<\/(p|div|li)>/gi, '\n').replace(/<[^>]+>/g, '').split('\n').filter(q => q.trim()).length, cnt = nI > 3 ? '<div class="ccnt">' + nI + (lg() === 'ar' ? ' عنصر' : ' items') + '</div>' : '';
         const fr = i === 0 && !sn.has(cid(key, x)) ? ' fresh' : '';
-        return '<div class="ce' + (x.own && !wl ? ' mine' : '') + (wl && x.own ? ' wown' : '') + fr + '" data-n="' + i + '" data-cid="' + esc(cid(key, x)) + '"><div class="dt">' + esc(x.date) + who + del + (window.__VE && window.__VE.pickWords && !d.body && (x.own ? x.own.text : x.text) ? ' <button type="button" class="vepick" data-k="' + key + '" data-n="' + i + '" style="border:1px dashed #f59e0b;background:rgba(245,158,11,.15);color:#f59e0b;border-radius:8px;padding:1px 8px;font-size:12px">\uD83C\uDF99 صوت</button>' : '') + '</div>' + cnt + h + '</div>';
+        return '<div class="ce' + (x.own && !wl ? ' mine' : '') + (wl && x.own ? ' wown' : '') + fr + '" data-n="' + i + '" data-cid="' + esc(cid(key, x)) + '"><div class="dt">' + esc(x.date) + who + vm + del + (window.__VE && window.__VE.pickWords && !d.body && (x.own ? x.own.text : x.text) ? ' <button type="button" class="vepick" data-k="' + key + '" data-n="' + i + '" style="border:1px dashed #f59e0b;background:rgba(245,158,11,.15);color:#f59e0b;border-radius:8px;padding:1px 8px;font-size:12px">\uD83C\uDF99 صوت</button>' : '') + '</div>' + cnt + h + '</div>';
       }).join('') || '<div class="sm none">' + esc((d.none && (d.none[lg()] || d.none.en)) || t.none) + '</div>';
     }
     /* remember the scroll of every scrolling ancestor (the page scrolls outside this box) and put it back after a repaint */
@@ -379,11 +380,12 @@
     function editCell(n) {
       const E = window.ThabitNoteEditor; if (!E || !wrap) return;
       const ar = lg() === 'ar', d = REG[TAB], today = new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);
-      const date = n ? String(n.entry_date).slice(0, 10) : today;
+      const date = n ? String(n.entry_date).slice(0, 10) : today; let curId = n ? n.id : null;
       E.open(wrap.getRootNode() instanceof ShadowRoot ? wrap.getRootNode() : document.body, {
         ar: ar, light: !!(ctx.W && ctx.W.classList && ctx.W.classList.contains('light')), title: ttl(d) + ' · ' + date, entry: n || {},
-        onSave: rec => { const V = window.__VE; if (V && V.api) { const row = { text: rec.text, image: rec.image, base: rec.base, ink: rec.ink, page_w: rec.page_w, updated_at: new Date().toISOString() }; return (n ? V.api('trainee_notes?id=eq.' + n.id, 'PATCH', row) : V.api('trainee_notes', 'POST', Object.assign(row, { trainee_id: V.id, list_key: TAB, entry_date: date, author: 'trainer' }))).then(() => { if (!n && V.logAdd) V.logAdd(TAB === 'tefl' ? 'جديد في الموارد' : 'جديد في ' + TAB, 'res'); return load(true); }); } return rpc('trainee_note_save', { p_token: tok(), p_id: n ? n.id : null, p_key: TAB, p_date: date, p_text: rec.text, p_image: rec.image, p_base: rec.base, p_ink: rec.ink, p_page_w: rec.page_w }).then(id => { if (!id) throw new Error('save'); return load(true); }); },
-        onDelete: n ? () => { const V = window.__VE; if (V && V.api) return V.api('trainee_notes?id=eq.' + n.id, 'PATCH', { deleted_at: new Date().toISOString() }).then(() => load(true)); return rpc('trainee_note_delete', { p_token: tok(), p_id: n.id }).then(() => load(true)); } : null
+        exists: () => !!curId,
+        onSave: rec => { const V = window.__VE; if (V && V.api) { const row = { text: rec.text, image: rec.image, base: rec.base, ink: rec.ink, page_w: rec.page_w, updated_at: new Date().toISOString() }; return (curId ? V.api('trainee_notes?id=eq.' + curId, 'PATCH', row) : V.api('trainee_notes?select=id', 'POST', Object.assign(row, { trainee_id: V.id, list_key: TAB, entry_date: date, author: 'trainer' }))).then(r => { if (!curId) { const a = Array.isArray(r) ? r[0] : r; if (a && a.id) curId = a.id; if (V.logAdd) V.logAdd(TAB === 'tefl' ? 'جديد في الموارد' : 'جديد في ' + TAB, 'res'); } return load(true); }); } return rpc('trainee_note_save', { p_token: tok(), p_id: curId, p_key: TAB, p_date: date, p_text: rec.text, p_image: rec.image, p_base: rec.base, p_ink: rec.ink, p_page_w: rec.page_w }).then(id => { if (!id) throw new Error('save'); curId = id; return load(true); }); },
+        onDelete: () => { if (!curId) return Promise.resolve(); const V = window.__VE; if (V && V.api) return V.api('trainee_notes?id=eq.' + curId, 'PATCH', { deleted_at: new Date().toISOString() }).then(() => load(true)); return rpc('trainee_note_delete', { p_token: tok(), p_id: curId }).then(() => load(true)); }
       });
     }
     function closeCm() { cmTk++; const e = wrap && wrap.querySelector('.cm'); if (e) e.remove(); }
@@ -764,6 +766,8 @@
 .vsw .ce .wp .wpw{display:none}
 .vsw .wpb.sm{width:auto;min-width:34px;padding:0 9px;font:800 12px Inter,sans-serif}
 .vsw .ce.fresh{box-shadow:0 0 0 2px rgba(56,189,248,.7),0 0 16px rgba(56,189,248,.45)}
+.vsw .vmode{display:inline-flex;align-items:center;gap:3px;margin-inline-start:8px;color:#34d399;font:700 11px Cairo,Inter,sans-serif;vertical-align:middle}.vsw .vmode svg,.vsw .vedit svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vsw .vedit{border:0;background:transparent;color:inherit;opacity:.75;padding:2px 4px;margin-inline-start:4px;vertical-align:middle;cursor:pointer}
 .vsw .cdel{float:inline-end;margin-inline-start:8px;width:22px;height:22px;border:1px solid rgba(248,113,113,.6);border-radius:50%;background:rgba(248,113,113,.15);color:#f87171;font-size:11px;line-height:1;padding:0;cursor:pointer}
 .vsw .admc{display:block;width:100%;box-sizing:border-box;margin:0 0 14px;padding:9px 12px;border-radius:16px;border:1px dashed #f59e0b;background:rgba(245,158,11,.1);color:#f59e0b;font:800 13px Cairo,Inter,sans-serif;cursor:pointer;text-align:center}
 .vsw .nw{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -814,7 +818,8 @@
         if ((x = q('.stab'))) { if (TAB !== x.dataset.tab) { TAB = x.dataset.tab; SEEN.add(TAB); wpClose(); paint(); if (root) root.scrollTop = 0; } return; }
         if ((x = q('.cdel'))) { e.stopPropagation(); const V = window.__VE, id = x.dataset.id; if (V && V.yesno) V.yesno('تمسح الخانة دي من عند الطالب؟').then(async ok => { if (!ok) return; try { await V.api('trainee_notes?id=eq.' + id, 'PATCH', { deleted_at: new Date().toISOString() }); const chk = await V.api('trainee_notes?id=eq.' + id + '&select=deleted_at'); if (chk && chk[0] && !chk[0].deleted_at) throw new Error('الحذف ما اتنفّذش'); OWN = OWN.filter(n => String(n.id) !== String(id)); paint(); load(true); } catch (er) { alert('❌ ' + er.message); } }); return; }
         if ((x = q('.sl .ce'))) { if (x.dataset.cid) { markSeen(x.dataset.cid); x.classList.remove('fresh'); } if (x.classList.contains('wown') && window.__VE && window.__VE.wordsAdd) { const it = (LISTS[TAB] || [])[+x.dataset.n]; window.__VE.wordsAdd(it && it.own); return; } }
-        if ((x = q('.sl .ce.mine'))) { const it = (LISTS[TAB] || [])[+x.dataset.n]; if (it && it.own) { if (it.own.locked && !window.__VE) lockMsg(x); else editCell(it.own); } return; }
+        if ((x = q('.vedit'))) { const c = x.closest('.ce'), it = c && (LISTS[TAB] || [])[+c.dataset.n]; if (it && it.own) { if (it.own.locked && !window.__VE) lockMsg(c); else editCell(it.own); } return; }
+        if (q('.sl .ce.mine')) return;
         if ((x = q('.scrv'))) { x.classList.toggle('scrz'); return; }
         if (q('.cm')) { if (q('.cmx') || !q('.cmb')) closeCm(); else if (!q('.wp')) wpClose(); return; }
         if ((x = q('.earc'))) { const c = q('.cap'); openCm(x.dataset.key, c ? +c.dataset.n : 0); return; }

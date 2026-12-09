@@ -18,7 +18,28 @@
 .ne-b.on{background:rgba(52,211,153,.18);color:#34d399}
 .ne-b svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ne-b:disabled{opacity:.3}
-.ne-save{height:38px;padding:0 16px;border:0;border-radius:12px;background:#34d399;color:#06281b;font:800 14px Cairo,Inter,sans-serif;cursor:pointer}
+.ne-b.sm{width:30px;height:30px;border-radius:10px}.ne-b.sm svg{width:16px;height:16px}
+.ne-vm{display:flex;gap:2px;align-items:center}
+.ne-vm .ne-b{width:32px;height:32px}.ne-vm .ne-b svg{width:18px;height:18px}
+.ne-vm .eye.on{color:#34d399;background:transparent}.ne-vm .pn.on{background:rgba(52,211,153,.2);color:#34d399}
+.ne-ind{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;padding:4px 12px;border-radius:99px;background:rgba(20,20,24,.78);color:#ececf1;font:700 12px Cairo,Inter,sans-serif;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+.ne.light .ne-ind{background:rgba(255,255,255,.92);color:#16161a;box-shadow:0 1px 6px rgba(0,0,0,.15)}
+.ne-ind.on{opacity:1}.ne-ind.err{background:#f87171;color:#fff;pointer-events:auto}
+.ne-cb{width:34px;height:34px;border:0;background:transparent;display:inline-flex;align-items:center;justify-content:center;flex:none;cursor:pointer;padding:0}
+.ne-cb i{display:block;width:24px;height:24px;border-radius:50%;border:2px solid rgba(148,163,184,.6);background:var(--c,#3b82f6)}
+.ne-wh{position:absolute;z-index:7;top:100px;inset-inline-start:10px;padding:10px;border-radius:16px;background:#1f1f24;box-shadow:0 8px 30px rgba(0,0,0,.45);touch-action:none;user-select:none;-webkit-user-select:none}
+.ne.light .ne-wh{background:#fff}
+.ne-wh canvas{display:block;width:170px;height:170px;border-radius:50%;touch-action:none}
+.ne-wh .vs{display:block;width:170px;height:22px;margin-top:10px;border-radius:11px;touch-action:none}
+.ne-wh .pv{width:34px;height:34px;border-radius:8px;margin:10px auto 0;border:2px solid rgba(148,163,184,.5);background:var(--c,#3b82f6)}
+.ne.focus .ne-txt>:not(.ne-selx):not(.ne-selp){filter:blur(3px);opacity:.4}
+.ne.focus.picsel .ne-txt{filter:blur(3px);opacity:.4}
+.ne.sel .ne-pic{pointer-events:auto}.ne.sel .ne-txt{cursor:pointer}
+.ne-selx{outline:2px solid #34d399;outline-offset:2px;border-radius:6px}
+span.ne-selx{background:rgba(52,211,153,.2)}
+.ne-opt{position:absolute;z-index:6;display:flex;gap:2px;padding:4px;border-radius:14px;background:#1f1f24;color:#ececf1;box-shadow:0 6px 22px rgba(0,0,0,.45);transform:translateX(-50%)}
+.ne.light .ne-opt{background:#fff;color:#16161a}
+.ne-opt .ne-b{width:38px;height:36px}
 .ne-mode{display:flex;gap:4px;padding:3px;border-radius:14px;background:rgba(148,163,184,.14)}
 .ne-mode .ne-b{width:42px;height:34px}
 .ne-bar{display:flex;align-items:center;gap:2px;padding:6px 8px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid rgba(148,163,184,.14);flex:none}
@@ -44,7 +65,7 @@
 .ne.pen .ne-cv{pointer-events:auto}
 .ne.pen .ne-txt{pointer-events:none}
 .ne-pic{display:block;width:100%;height:auto;position:relative;z-index:0;pointer-events:none;user-select:none}
-.ne-del{color:#f87171}
+.ne-del{color:#f87171}.ne-b.sm.ne-del{margin-inline-start:2px}
 .ne-ask{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);padding:16px}
 .ne-ask>div{width:min(340px,100%);border-radius:18px;padding:18px;background:#1f1f24;color:#ececf1;text-align:center}
 .ne.light .ne-ask>div{background:#fff;color:#16161a}
@@ -59,7 +80,9 @@
     ol: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5l1.5-1V9M3.5 13.5a1.4 1.4 0 1 1 2 1.6L3.5 17h3"/>',
     ck: '<rect x="3" y="4" width="6" height="6" rx="1.5"/><path d="M4.5 7l1 1 2-2M13 7h8M3 16h6M13 16h8"/>',
     al: '<path d="M4 6h16M4 10h10M4 14h16M4 18h10"/>', ac: '<path d="M4 6h16M7 10h10M4 14h16M7 18h10"/>', ar: '<path d="M4 6h16M10 10h10M4 14h16M10 18h10"/>',
-    tr: '<path d="M4 7V5h16v2M9 19h6M12 5v14"/>', del: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'
+    tr: '<path d="M4 7V5h16v2M9 19h6M12 5v14"/>',
+    eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', sel: '<path d="M5 3l14 8-6 2-2 6z"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', shr: '<path d="M4 12v7h16v-7M12 3v12M8 7l4-4 4 4"/>', swap: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>', del: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'
   };
   const sv = p => '<svg viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>';
   const COLORS = ['#111827', '#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#8b5cf6', '#ec4899', '#ffffff'];
@@ -96,19 +119,18 @@
 
   function open(host, o) {
     o = o || {}; const ar = !!o.ar, e0 = o.entry || {};
-    const T = ar ? { ph: 'اكتب هنا…', save: 'حفظ', kb: 'كتابة', pen: 'قلم', img: 'صورة', del: 'تمسح الخانة دي؟', yes: 'امسح', no: 'لا', fail: 'ما اتحفظش، جرّب تاني', saving: '…' }
-                 : { ph: 'Write here…', save: 'Save', kb: 'Type', pen: 'Pen', img: 'Picture', del: 'Delete this cell?', yes: 'Delete', no: 'Cancel', fail: 'Not saved, try again', saving: '…' };
+    const T = ar ? { view: 'وضع العرض', editm: 'وضع التعديل', selt: 'عناصر', delall: 'مسح الكل', saving2: 'بيحفظ…', saved: 'اتحفظ ✓', retry: 'ما اتحفظش، دوس للإعادة', del1: 'امسح', rep: 'غيّر', shr: 'ابعت', big: 'كبّر', small: 'صغّر', ph: 'اكتب هنا…', save: 'حفظ', kb: 'كتابة', pen: 'قلم', img: 'صورة', del: 'تمسح الخانة دي؟', yes: 'امسح', no: 'لا', fail: 'ما اتحفظش، جرّب تاني', saving: '…' }
+                 : { view: 'View mode', editm: 'Edit mode', selt: 'Elements', delall: 'Delete all', saving2: 'Saving…', saved: 'Saved ✓', retry: 'Not saved, tap to retry', del1: 'Delete', rep: 'Replace', shr: 'Send', big: 'Bigger', small: 'Smaller', ph: 'Write here…', save: 'Save', kb: 'Type', pen: 'Pen', img: 'Picture', del: 'Delete this cell?', yes: 'Delete', no: 'Cancel', fail: 'Not saved, try again', saving: '…' };
     const el = document.createElement('div'); el.className = 'ne' + (o.light ? ' light' : ''); el.dir = ar ? 'rtl' : 'ltr';
     el.innerHTML = '<style>' + CSS + '</style>' +
-      '<div class="ne-top"><button class="ne-b" data-a="close" aria-label="Close">' + sv(I.x) + '</button><h4></h4>' +
-      '<div class="ne-mode"><button class="ne-b on" data-m="kb" title="' + T.kb + '">' + sv(I.kb) + '</button><button class="ne-b" data-m="pen" title="' + T.pen + '">' + sv(I.pen) + '</button></div>' +
+      '<div class="ne-top"><button class="ne-b" data-a="close" aria-label="Close">' + sv(I.x) + '</button>' +
+      '<div class="ne-vm"><button class="ne-b eye" data-a="close" title="' + T.view + '">' + sv(I.eye) + '</button><button class="ne-b pn on" title="' + T.editm + '">' + sv(I.pen) + '</button></div><h4></h4>' +
+      '<div class="ne-mode"><button class="ne-b on" data-m="kb" title="' + T.kb + '">' + sv(I.kb) + '</button><button class="ne-b" data-m="pen" title="' + T.pen + '">' + sv(I.pen) + '</button><button class="ne-b" data-m="sel" title="' + T.selt + '">' + sv(I.sel) + '</button></div>' +
       '<button class="ne-b" data-a="img" title="' + T.img + '">' + sv(I.img) + '</button>' +
-      (o.onDelete ? '<button class="ne-b ne-del" data-a="del">' + sv(I.del) + '</button>' : '') +
-      '<button class="ne-save" data-a="save">' + T.save + '</button></div>' +
+      (o.onDelete ? '<button class="ne-b sm ne-del" data-a="del" title="' + T.delall + '">' + sv(I.del) + '</button>' : '') + '</div>' +
       '<div class="ne-bar" data-bar="kb">' +
         '<button class="ne-b" data-c="bold" title="B"><b>B</b></button><button class="ne-b" data-c="italic"><i style="font-family:serif">I</i></button><button class="ne-b" data-c="underline"><u>U</u></button><button class="ne-b" data-c="strikeThrough"><s>S</s></button>' +
-        '<span class="sep"></span>' + COLORS.slice(0, 7).map(c => '<button class="ne-dot" data-fc="' + c + '" style="background:' + c + '"></button>').join('') +
-        '<span class="sep"></span>' + HCOL.map(c => '<button class="ne-dot" data-hc="' + c + '" style="background:' + c + ';border-radius:6px"></button>').join('') + '<button class="ne-b" data-hc="transparent" title="no highlight" style="font-size:12px">⌀</button>' +
+        '<span class="sep"></span><button class="ne-cb" data-a="wheel"><i></i></button><button class="ne-b" data-a="hlc" title="highlight">' + sv(I.hl) + '</button><button class="ne-b" data-hc="transparent" title="no highlight" style="font-size:12px">⌀</button>' +
         '<span class="sep"></span><button class="ne-b" data-fs="2" style="font-size:12px">A</button><button class="ne-b" data-fs="3" style="font-size:15px">A</button><button class="ne-b" data-fs="5" style="font-size:19px">A</button><button class="ne-b" data-fs="6" style="font-size:23px">A</button>' +
         '<span class="sep"></span><button class="ne-b" data-c="insertUnorderedList">' + sv(I.ul) + '</button><button class="ne-b" data-c="insertOrderedList">' + sv(I.ol) + '</button><button class="ne-b" data-a="ck">' + sv(I.ck) + '</button>' +
         '<span class="sep"></span><button class="ne-b" data-c="justifyLeft">' + sv(I.al) + '</button><button class="ne-b" data-c="justifyCenter">' + sv(I.ac) + '</button><button class="ne-b" data-c="justifyRight">' + sv(I.ar) + '</button>' +
@@ -116,19 +138,37 @@
       '</div>' +
       '<div class="ne-bar" data-bar="pen" hidden>' +
         '<button class="ne-b on" data-t="pen" title="pen">' + sv(I.pen) + '</button><button class="ne-b" data-t="hl" title="highlighter">' + sv(I.hl) + '</button><button class="ne-b" data-t="er" title="eraser">' + sv(I.er) + '</button>' +
-        '<span class="sep"></span>' + COLORS.map((c, i) => '<button class="ne-dot' + (i === 4 ? ' on' : '') + '" data-pc="' + c + '" style="background:' + c + '"></button>').join('') +
+        '<span class="sep"></span><button class="ne-cb" data-a="wheel"><i></i></button>' +
         '<span class="sep"></span>' + [2, 4, 7, 12].map((w, i) => '<button class="ne-sz' + (i === 1 ? ' on' : '') + '" data-w="' + w + '"><i style="width:' + (w + 3) + 'px;height:' + (w + 3) + 'px"></i></button>').join('') +
         '<span class="sep"></span><button class="ne-b" data-a="un">' + sv(I.un) + '</button><button class="ne-b" data-a="re">' + sv(I.re) + '</button>' +
       '</div>' +
-      '<div class="ne-scroll"><div class="ne-page"><img class="ne-pic" alt="" hidden><div class="ne-txt" contenteditable="true"></div><canvas class="ne-cv"></canvas></div></div>' +
+      '<div class="ne-ind"></div><div class="ne-scroll"><div class="ne-page"><img class="ne-pic" alt="" hidden><div class="ne-txt" contenteditable="true"></div><canvas class="ne-cv"></canvas></div></div>' +
       '<input type="file" accept="image/*" hidden>';
     el.querySelector('h4').textContent = o.title || '';
     const txt = el.querySelector('.ne-txt'), cv = el.querySelector('.ne-cv'), page = el.querySelector('.ne-page'), pic = el.querySelector('.ne-pic'), fileIn = el.querySelector('input[type=file]');
     txt.dataset.ph = T.ph; txt.innerHTML = clean(e0.text || '');
     let base = e0.base || null;
     /* ink: strokes in page units (x as a fraction of the page width, y in the same unit), so they fit any screen */
-    let ink = Array.isArray(e0.ink) ? e0.ink : [], redo = [], tool = 'pen', col = '#3b82f6', wid = 4;
-    if (base) { pic.src = base; pic.hidden = false; }
+    let ink = Array.isArray(e0.ink) ? e0.ink.filter(q => q && q.t !== 'meta') : [], redo = [], tool = 'pen', col = '#3b82f6', wid = 4;
+    const m0 = (Array.isArray(e0.ink) ? e0.ink : []).find(q => q && q.t === 'meta');
+    let picScale = m0 && m0.s >= .2 && m0.s <= 1 ? m0.s : 1;
+    const applyScale = () => { pic.style.width = (picScale * 100) + '%'; pic.style.margin = '0 auto'; };
+    /* ---- autosave: about a second after the last change; the page never has a Save button ---- */
+    const ind = el.querySelector('.ne-ind'); let tm = 0, saving = null, again = false, wrote = false, lastSig = '';
+    function showInd(t, cls) { ind.textContent = t; ind.className = 'ne-ind on' + (cls ? ' ' + cls : ''); clearTimeout(ind._h); if (!cls) ind._h = setTimeout(() => ind.classList.remove('on'), 1600); }
+    function rec() { const real = ink.filter(q => q.p && q.p.length); const meta = base && picScale < 1 ? [{ t: 'meta', s: Math.round(picScale * 100) / 100, c: '#000000', w: 0, p: [] }] : []; const all = meta.concat(real); const html = clean(txt.innerHTML); return { text: txt.textContent.trim() ? html : null, image: null, base: base, ink: all.length ? all : null, page_w: Math.round(page.clientWidth) }; }
+    function flush() {
+      clearTimeout(tm); tm = 0;
+      if (saving) { again = true; return saving; }
+      const r = rec(), sig = JSON.stringify(r); if (sig === lastSig) return Promise.resolve();
+      const empty = !r.text && !r.ink && !r.base; if (empty && !wrote && !(o.exists && o.exists())) return Promise.resolve();
+      showInd(T.saving2);
+      saving = Promise.resolve().then(() => o.onSave(r)).then(() => { wrote = true; lastSig = sig; showInd(T.saved); }, () => { showInd(T.retry, 'err'); }).then(() => { saving = null; if (again) { again = false; return flush(); } });
+      return saving;
+    }
+    function dirty() { clearTimeout(tm); tm = setTimeout(flush, 1000); }
+    ind.onclick = () => { if (ind.classList.contains('err')) flush(); };
+    if (base) { pic.src = base; pic.hidden = false; applyScale(); }
     if (e0.page_w) page.style.width = 'min(' + e0.page_w + 'px,100%)';
     host.appendChild(el);
     try { document.execCommand('styleWithCSS', false, true); } catch (x) { }
@@ -150,20 +190,99 @@
     function draw() { const W = page.clientWidth; ctx.clearRect(0, 0, cv.width, cv.height); ink.forEach(s => line(s, W)); }
     const pt = e => { const r = cv.getBoundingClientRect(), W = page.clientWidth; return [(e.clientX - r.left) / W, (e.clientY - r.top) / W]; };
     let cur = null;
-    function eraseAt(p) { const W = page.clientWidth, r = 14 / W; const n = ink.length; ink = ink.filter(s => !s.p.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < r)); if (ink.length !== n) { redo = []; draw(); } }
+    function eraseAt(p) { const W = page.clientWidth, r = 14 / W; const n = ink.length; ink = ink.filter(s => !s.p.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < r)); if (ink.length !== n) { redo = []; draw(); dirty(); } }
     cv.addEventListener('pointerdown', e => { if (!el.classList.contains('pen')) return; e.preventDefault(); cv.setPointerCapture(e.pointerId); const p = pt(e); if (tool === 'er') { cur = { er: 1 }; eraseAt(p); return; } cur = { t: tool, c: tool === 'hl' && col === '#111827' ? '#fde047' : col, w: wid, p: [p] }; ink.push(cur); redo = []; draw(); });
     cv.addEventListener('pointermove', e => { if (!cur) return; const p = pt(e); if (cur.er) { eraseAt(p); return; } const l = cur.p[cur.p.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) > .0015) { cur.p.push(p); draw(); } });
-    const up = () => { if (cur && !cur.er) cur.p = cur.p.map(q => [Math.round(q[0] * 1e4) / 1e4, Math.round(q[1] * 1e4) / 1e4]); cur = null; };
+    const up = () => { if (cur) dirty(); if (cur && !cur.er) cur.p = cur.p.map(q => [Math.round(q[0] * 1e4) / 1e4, Math.round(q[1] * 1e4) / 1e4]); cur = null; };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     const ro = new ResizeObserver(size); ro.observe(page); ro.observe(txt); pic.onload = size; setTimeout(size, 30);
     function mode(m) {
-      el.classList.toggle('pen', m === 'pen');
+      deselect(); closeWheel();
+      el.classList.toggle('pen', m === 'pen'); el.classList.toggle('sel', m === 'sel');
+      txt.contentEditable = m === 'sel' ? 'false' : 'true';
+      if (m === 'sel') blocks();
       el.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m));
       el.querySelector('[data-bar=kb]').hidden = m !== 'kb'; el.querySelector('[data-bar=pen]').hidden = m !== 'pen';
       if (m === 'kb') setTimeout(() => txt.focus(), 30); else txt.blur();
     }
+
+    /* ---- colour: one button, a small wheel; the colour under the finger shows in a small square, lifting the finger picks it ---- */
+    let wh = null, hue = 210, sat = .8, val = 1;
+    const hsv = (h, sa, v) => { const f = n => { const k = (n + h / 60) % 6; return v - v * sa * Math.max(0, Math.min(k, 4 - k, 1)); }; return '#' + [f(5), f(3), f(1)].map(x => ('0' + Math.round(x * 255).toString(16)).slice(-2)).join(''); };
+    const setCol = c => { col = c; el.querySelectorAll('.ne-cb').forEach(b => b.style.setProperty('--c', c)); if (tool === 'er') { tool = 'pen'; el.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x.dataset.t === 'pen')); } };
+    setCol(col);
+    function closeWheel() { if (wh) { wh.remove(); wh = null; } }
+    function openWheel(btn) {
+      if (wh) { closeWheel(); return; }
+      wh = document.createElement('div'); wh.className = 'ne-wh'; wh.innerHTML = '<canvas width="340" height="340"></canvas><canvas class="vs" width="340" height="44"></canvas><div class="pv"></div>';
+      const r0 = btn.getBoundingClientRect(), er = el.getBoundingClientRect(); wh.style.top = (r0.bottom - er.top + 6) + 'px'; wh.style[ar ? 'right' : 'left'] = Math.max(8, Math.min(er.width - 196, ar ? er.right - r0.right : r0.left - er.left)) + 'px';
+      el.appendChild(wh);
+      const c = wh.querySelector('canvas'), g = c.getContext('2d'), vs = wh.querySelector('.vs'), vg = vs.getContext('2d'), pv = wh.querySelector('.pv');
+      const paint = () => {
+        const R = 170, img = g.createImageData(340, 340);
+        for (let y = 0; y < 340; y++) for (let x = 0; x < 340; x++) { const dx = x - R, dy = y - R, d = Math.hypot(dx, dy), i = (y * 340 + x) * 4; if (d > R) continue; const h = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360, c2 = hsv(h, d / R, val); img.data[i] = parseInt(c2.substr(1, 2), 16); img.data[i + 1] = parseInt(c2.substr(3, 2), 16); img.data[i + 2] = parseInt(c2.substr(5, 2), 16); img.data[i + 3] = 255; }
+        g.putImageData(img, 0, 0);
+        const gr = vg.createLinearGradient(0, 0, 340, 0); gr.addColorStop(0, '#000'); gr.addColorStop(1, hsv(hue, sat, 1)); vg.fillStyle = gr; vg.fillRect(0, 0, 340, 44);
+        const x = val * 336 + 2; vg.strokeStyle = '#fff'; vg.lineWidth = 4; vg.strokeRect(x - 3, 2, 6, 40);
+        pv.style.setProperty('--c', hsv(hue, sat, val));
+      };
+      let drag = null;
+      const at = (e, kind) => { const b = (kind === 'w' ? c : vs).getBoundingClientRect(); if (kind === 'w') { const x = (e.clientX - b.left) / b.width * 2 - 1, y = (e.clientY - b.top) / b.height * 2 - 1; hue = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360; sat = Math.min(1, Math.hypot(x, y)); } else val = Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)); paint(); };
+      const dn = k => e => { e.preventDefault(); e.target.setPointerCapture(e.pointerId); drag = k; at(e, k); };
+      const mv = e => { if (drag) at(e, drag); };
+      const upW = e => { if (!drag) return; const k = drag; drag = null; at(e, k); const cc = hsv(hue, sat, val); setCol(cc); if (el.classList.contains('pen')) { } else { cmd('foreColor', cc); dirty(); } if (k === 'w') { paint(); } closeWheel(); };
+      c.onpointerdown = dn('w'); vs.onpointerdown = dn('v'); c.onpointermove = vs.onpointermove = mv; c.onpointerup = vs.onpointerup = upW; c.onpointercancel = vs.onpointercancel = () => { drag = null; };
+      paint();
+    }
+    /* ---- elements: a picture, a block of text, or any selected run of words; each can be deleted, replaced or sent on its own ---- */
+    let selN = null, optEl = null;
+    function blocks() {   /* loose text at the top level becomes blocks so every line can be picked */
+      let run = [];
+      const wrap = () => { if (!run.length) return; if (run.every(n => n.nodeType === 3 && !n.textContent.trim())) { run = []; return; } const d = document.createElement('div'); run[0].before(d); run.forEach(n => d.appendChild(n)); run = []; };
+      [...txt.childNodes].forEach(n => { if (n.nodeType === 3 || (n.nodeType === 1 && !/^(DIV|P|UL|OL|BLOCKQUOTE)$/.test(n.tagName))) { if (n.nodeName === 'BR') { run.push(n); } else run.push(n); } else wrap(); });
+      wrap();
+    }
+    function deselect() { el.querySelectorAll('.ne-selx,.ne-selp').forEach(x => x.classList.remove('ne-selx', 'ne-selp')); el.classList.remove('focus', 'picsel'); if (optEl) { optEl.remove(); optEl = null; } selN = null; }
+    function selectEl(n) {
+      deselect(); selN = n; el.classList.add('focus'); n.classList.add('ne-selx');
+      const isPic = n === pic; if (isPic) el.classList.add('picsel'); else { let p = n; while (p.parentNode !== txt && p.parentNode) p = p.parentNode; if (p !== n) p.classList.add('ne-selp'); }
+      optEl = document.createElement('div'); optEl.className = 'ne-opt';
+      optEl.innerHTML = '<button class="ne-b ne-del" data-o="del" title="' + T.del1 + '">' + sv(I.del) + '</button>' + (isPic ? '<button class="ne-b" data-o="rep" title="' + T.rep + '">' + sv(I.swap) + '</button><button class="ne-b" data-o="big" title="' + T.big + '">' + sv(I.plus) + '</button><button class="ne-b" data-o="small" title="' + T.small + '">' + sv(I.minus) + '</button>' : '') + '<button class="ne-b" data-o="shr" title="' + T.shr + '">' + sv(I.shr) + '</button><button class="ne-b" data-o="x">' + sv(I.x) + '</button>';
+      page.appendChild(optEl);
+      const pr = page.getBoundingClientRect(), r = n.getBoundingClientRect(); let top = r.top - pr.top - 50; if (top < 4) top = r.bottom - pr.top + 8;
+      optEl.style.top = top + 'px'; optEl.style.left = Math.max(80, Math.min(pr.width - 80, r.left - pr.left + r.width / 2)) + 'px';
+    }
+    function pickSel(s) {   /* a long-press selection of 1, 2, 5, 10 words becomes an element of its own */
+      if (!s || s.isCollapsed || !s.rangeCount || selN) return; const rg = s.getRangeAt(0); if (!txt.contains(rg.commonAncestorContainer)) return;
+      clearTimeout(pickSel.t); pickSel.t = setTimeout(() => {
+        const s2 = document.getSelection(); if (!s2 || s2.isCollapsed || !s2.rangeCount) return; const r2 = s2.getRangeAt(0); if (!txt.contains(r2.commonAncestorContainer)) return;
+        const sp = document.createElement('span'); try { r2.surroundContents(sp); } catch (x) { return; } s2.removeAllRanges(); selectEl(sp);
+      }, 450);
+    }
+    page.addEventListener('click', e => {
+      if (!el.classList.contains('sel') || e.target.closest('.ne-opt')) return;
+      if (e.target === pic && !pic.hidden) { selectEl(pic); return; }
+      if (selN && selN.tagName === 'SPAN' && selN.contains(e.target)) return;
+      let n = e.target.closest('.ne-txt') ? e.target : null; if (!n) { deselect(); return; }
+      while (n.parentNode && n.parentNode !== txt) n = n.parentNode; if (n === txt || n.nodeType !== 1) { deselect(); return; }
+      selectEl(n);
+    });
+    function shareSel() {
+      const isPic = selN === pic, text = isPic ? '' : (selN.textContent || '').trim();
+      if (!isPic) { try { (window.top || window).postMessage({ type: 'thabit-open-page', page: 'messenger', quote: text }, '*'); } catch (x) { } return; }
+      try { fetch(base).then(r => r.blob()).then(b => { const f = new File([b], 'note.jpg', { type: b.type || 'image/jpeg' }); if (navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f] }); }).catch(() => { }); } catch (x) { }
+    }
+    function optAct(a) {
+      if (a === 'x') { deselect(); return; }
+      if (a === 'del') { if (selN === pic) { base = null; pic.hidden = true; pic.removeAttribute('src'); picScale = 1; } else { const n = selN; const p = n.parentNode; n.remove(); if (p && p !== txt && !p.textContent.trim() && !p.querySelector('img')) p.remove(); } deselect(); size(); dirty(); return; }
+      if (a === 'rep') { fileIn.click(); return; }
+      if (a === 'big' || a === 'small') { picScale = Math.max(.2, Math.min(1, Math.round((picScale + (a === 'big' ? .1 : -.1)) * 10) / 10)); applyScale(); size(); setTimeout(() => { if (selN === pic) selectEl(pic); }, 30); dirty(); return; }
+      if (a === 'shr') { shareSel(); return; }
+    }
+
     let range = null;   /* the selection is kept so the toolbar acts on it even after a tap */
-    document.addEventListener('selectionchange', () => { const s = (el.getRootNode().getSelection ? el.getRootNode() : document).getSelection(); if (s && s.rangeCount && txt.contains(s.anchorNode)) range = s.getRangeAt(0).cloneRange(); });
+    const onSel = () => { const s = (el.getRootNode().getSelection ? el.getRootNode() : document).getSelection(); if (s && s.rangeCount && txt.contains(s.anchorNode)) range = s.getRangeAt(0).cloneRange(); if (el.classList.contains('sel')) pickSel(s); };
+    document.addEventListener('selectionchange', onSel);
     function restore() { txt.focus(); if (!range) return; const s = document.getSelection(); s.removeAllRanges(); s.addRange(range); }
     function cmd(c, v) { restore(); try { document.execCommand(c, false, v); } catch (x) { } }
     function checklist() {
@@ -171,7 +290,8 @@
       const s = document.getSelection(); let n = s.anchorNode; while (n && n !== txt && n.nodeName !== 'UL') n = n.parentNode;
       if (n && n.nodeName === 'UL') n.classList.toggle('ck');
     }
-    txt.addEventListener('click', e => { const li = e.target.closest('ul.ck > li'); if (!li) return; const r = li.getBoundingClientRect(), x = ar ? r.right - e.clientX : e.clientX - r.left; if (x < 30) li.classList.toggle('done'); });
+    txt.addEventListener('input', dirty);
+    txt.addEventListener('click', e => { const li = e.target.closest('ul.ck > li'); if (!li) return; const r = li.getBoundingClientRect(), x = ar ? r.right - e.clientX : e.clientX - r.left; if (x < 30) { li.classList.toggle('done'); dirty(); } });
     el.addEventListener('pointerdown', e => { if (e.target.closest('.ne-bar button')) e.preventDefault(); });   /* keeps the keyboard and the selection while formatting */
     let busy = false;
     function ask(msg) { return new Promise(res => { const a = document.createElement('div'); a.className = 'ne-ask'; a.innerHTML = '<div><div></div><div class="row"><button class="n">' + T.no + '</button><button class="y">' + T.yes + '</button></div></div>'; a.querySelector('div>div').textContent = msg; a.onclick = e => { const y = e.target.closest('.y'), n = e.target.closest('.n'); if (y || n) { a.remove(); res(!!y); } }; el.appendChild(a); }); }
@@ -186,37 +306,35 @@
       ink.forEach(st => { tmp.save(); tmp.lineCap = 'round'; tmp.lineJoin = 'round'; if (st.t === 'hl') { tmp.globalAlpha = .35; tmp.globalCompositeOperation = 'multiply'; } tmp.strokeStyle = st.c; tmp.lineWidth = st.w * W / 400 * (st.t === 'hl' ? 3 : 1); tmp.beginPath(); tmp.moveTo(st.p[0][0] * W, st.p[0][1] * W); for (let i = 1; i < st.p.length; i++) { const a = st.p[i - 1], b = st.p[i]; tmp.quadraticCurveTo(a[0] * W, a[1] * W, (a[0] + b[0]) / 2 * W, (a[1] + b[1]) / 2 * W); } if (st.p.length === 1) tmp.lineTo(st.p[0][0] * W + .1, st.p[0][1] * W); tmp.stroke(); tmp.restore(); });
       void keep; return ph ? c.toDataURL('image/jpeg', .82) : c.toDataURL('image/png');
     }
-    function close() { ro.disconnect(); el.remove(); }
+    function close() { ro.disconnect(); document.removeEventListener('selectionchange', onSel); el.remove(); }
+    async function closeSave() { try { await flush(); } catch (x) { } if (saving) { try { await saving; } catch (x) { } } if (ind.classList.contains('err')) { if (!(await ask(T.retry + ' — ' + T.no + '?'))) return; } close(); }
     el.addEventListener('click', async e => {
       const b = e.target.closest('button'); if (!b || busy) return;
       if (b.dataset.m) { mode(b.dataset.m); return; }
-      if (b.dataset.c) { cmd(b.dataset.c); return; }
-      if (b.dataset.fc) { cmd('foreColor', b.dataset.fc); return; }
-      if (b.dataset.hc) { cmd('hiliteColor', b.dataset.hc); return; }
-      if (b.dataset.fs) { cmd('fontSize', b.dataset.fs); return; }
+      if (b.dataset.c) { cmd(b.dataset.c); dirty(); return; }
+      if (b.dataset.fc) { cmd('foreColor', b.dataset.fc); dirty(); return; }
+      if (b.dataset.hc) { cmd('hiliteColor', b.dataset.hc); dirty(); return; }
+      if (b.dataset.fs) { cmd('fontSize', b.dataset.fs); dirty(); return; }
       if (b.dataset.t) { tool = b.dataset.t; el.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x === b)); return; }
-      if (b.dataset.pc) { col = b.dataset.pc; el.querySelectorAll('[data-pc]').forEach(x => x.classList.toggle('on', x === b)); if (tool === 'er') { tool = 'pen'; el.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x.dataset.t === 'pen')); } return; }
+      if (b.dataset.pc && 0) { col = b.dataset.pc; el.querySelectorAll('[data-pc]').forEach(x => x.classList.toggle('on', x === b)); if (tool === 'er') { tool = 'pen'; el.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x.dataset.t === 'pen')); } return; }
       if (b.dataset.w) { wid = +b.dataset.w; el.querySelectorAll('[data-w]').forEach(x => x.classList.toggle('on', x === b)); return; }
       const a = b.dataset.a;
-      if (a === 'ck') { checklist(); return; }
-      if (a === 'un') { if (ink.length) { redo.push(ink.pop()); draw(); } return; }
-      if (a === 're') { if (redo.length) { ink.push(redo.pop()); draw(); } return; }
+      if (a === 'ck') { checklist(); dirty(); return; }
+      if (a === 'wheel') { openWheel(b); return; }
+      if (a === 'hlc') { cmd('hiliteColor', col); dirty(); return; }
+      if (b.dataset.o) { optAct(b.dataset.o); return; }
+      if (a === 'un') { if (ink.length) { redo.push(ink.pop()); draw(); dirty(); } return; }
+      if (a === 're') { if (redo.length) { ink.push(redo.pop()); draw(); dirty(); } return; }
       if (a === 'img') { fileIn.click(); return; }
-      if (a === 'close') { close(); return; }
+      if (a === 'close') { closeSave(); return; }
       if (a === 'del') { if (await ask(T.del)) { busy = true; try { await o.onDelete(); close(); } catch (x) { busy = false; } } return; }
-      if (a === 'save') {
-        const html = clean(txt.innerHTML), empty = !txt.textContent.trim() && !ink.length && !base;
-        if (empty) { close(); return; }
-        busy = true; b.textContent = T.saving;
-        try { await o.onSave({ text: txt.textContent.trim() ? html : null, image: null, base: base, ink: ink.length ? ink : null, page_w: Math.round(page.clientWidth) }); close(); }
-        catch (x) { busy = false; b.textContent = T.save; const h = el.querySelector('h4'); const t0 = h.textContent; h.textContent = T.fail; setTimeout(() => h.textContent = t0, 2500); }
-      }
     });
     fileIn.onchange = async () => {
       const f = fileIn.files && fileIn.files[0]; fileIn.value = ''; if (!f) return;
-      try { base = await shrink(f, 1600); pic.src = base; pic.hidden = false; mode('pen'); } catch (x) { }
+      try { base = await shrink(f, 1600); pic.src = base; pic.hidden = false; applyScale(); mode('pen'); dirty(); } catch (x) { }
     };
-    if (o.startPen) mode('pen'); else setTimeout(() => txt.focus(), 60);
+    if (o.startPen || ((e0.base || (e0.ink && e0.ink.length)) && !String(e0.text || '').trim())) mode('pen'); else setTimeout(() => txt.focus(), 60);
+    o.exists = o.exists || (() => !!e0.id);
     return { close };
   }
 
@@ -232,9 +350,10 @@
 .nep-in .nep-t ul.ck li.done{text-decoration:line-through;opacity:.6}.nep-in .nep-t ul.ck li.done::before{background:#34d399;border-color:#34d399;opacity:1}
 .nep-in canvas{position:absolute;left:0;top:0;pointer-events:none}`;
   function view(n, dir) {
+    const mt = (Array.isArray(n.ink) ? n.ink : []).find(q => q && q.t === 'meta'), ps = mt && mt.s >= .2 && mt.s < 1 ? ' style="width:' + (mt.s * 100) + '%;margin:0 auto"' : '';
     const pw = n.page_w || 380, esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     return '<div class="nep" data-pw="' + pw + '"><div class="nep-in" dir="' + (dir || 'auto') + '" style="width:' + pw + 'px">' +
-      (n.base ? '<img class="nep-pic" src="' + esc(n.base) + '" alt="">' : '') +
+      (n.base ? '<img class="nep-pic"' + ps + ' src="' + esc(n.base) + '" alt="">' : '') +
       (n.text ? '<div class="nep-t">' + clean(n.text) + '</div>' : '') +
       (n.ink ? '<canvas></canvas>' : '') + (!n.base && !n.ink && n.image ? '<img class="nep-pic" src="' + esc(n.image) + '" alt="">' : '') +
       '</div></div>';
