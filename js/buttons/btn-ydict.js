@@ -18,6 +18,43 @@
 
     /* ---- the screen ---- */
     const L = window.ThabitLists;
+    /* ---- Look up: a small search bar; suggestions come ONLY from words that already have a recording ---- */
+    if (L && !window.__thLkInit) {
+      window.__thLkInit = 1;
+      const AR = () => (typeof thDetectLang === 'function' ? thDetectLang() : 'ar') === 'ar';
+      const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const clean = v => (window.__thClean ? window.__thClean(v) : String(v || '').toLowerCase().trim());
+      const SENT = new Set();
+      window.thLkIn = async function (inp) {
+        const box = inp.closest('.lkp'), sg = box.querySelector('.lks'), rs = box.querySelector('.lkr'); if (!box || !window.__thWiGet) return;
+        const ix = await window.__thWiGet().catch(() => null); if (!ix) return;
+        const parts = String(inp.value).split(/[,\n;،]+/); const lastRaw = parts[parts.length - 1] || '';
+        const found = [], miss = [];
+        parts.forEach((p, pi) => {
+          const t = clean(p); if (!t) return; if (pi === parts.length - 1 && !/\s$/.test(inp.value) && !ix.map.has(t) && t.length < 12 && pi === parts.length - 1 && !/[,;\n]\s*$/.test(inp.value) && false) return;
+          const toks = t.split(' '); let i = 0;
+          while (i < toks.length) { let hit = null; for (let L = Math.min(ix.max, toks.length - i); L >= 1 && !hit; L--) { const e = ix.map.get(toks.slice(i, i + L).join(' ')); if (e) hit = { L, e }; } if (hit) { found.push(hit.e); i += hit.L; } else { const w = toks[i]; if (w.length >= 1 && !(pi === parts.length - 1 && w === toks[toks.length - 1] && !/\s$/.test(inp.value) && [...ix.map.keys()].some(k => k.startsWith(w) && k !== w))) miss.push(w); i++; } }
+        });
+        const q = clean(lastRaw).split(' ').pop(); let sug = [];
+        if (q && q.length >= 1 && !/\s$/.test(inp.value)) { for (const [k, v] of ix.map) { if (k.startsWith(q) && k !== q) { sug.push(v); if (sug.length > 40) break; } } sug.sort((a, b) => a.word.length - b.word.length || a.word.localeCompare(b.word)); sug = sug.slice(0, 8); }
+        sg.innerHTML = sug.map(s => '<button type="button" class="lksg" data-w="' + esc(s.word) + '" onclick="thLkPick(this)">' + esc(s.word) + '</button>').join('');
+        const seen = new Set(), fu = found.filter(f => { const k = clean(f.word); if (seen.has(k)) return false; seen.add(k); return true; });
+        rs.innerHTML = fu.map(f => '<div class="lkw"><span class="w" data-w="' + esc(f.word) + '" data-u="' + esc(f.url) + '" onclick="thDndWord(this)">' + esc(f.word) + '</span><button type="button" class="lkh" aria-label="favorite" data-w="' + esc(f.word) + '" onclick="thLkFav(this)">\u2665</button></div>').join('')
+          + (fu.length > 1 ? '<button type="button" class="lkall" onclick="thLkAll(this)">\u25B6 ' + (AR() ? 'شغّل الكل' : 'Play all') + '</button>' : '')
+          + [...new Set(miss)].map(w => '<div class="lkm"><span dir="ltr">' + esc(w) + '</span><button type="button" data-w="' + esc(w) + '" onclick="thLkMiss(this)">' + (SENT.has(w) ? (AR() ? 'اتبعت ✓' : 'Sent ✓') : (AR() ? 'ابعت report missing' : 'Send report missing')) + '</button></div>').join('');
+      };
+      window.thLkPick = function (b) { const box = b.closest('.lkp'), inp = box.querySelector('.lkq'), parts = inp.value.split(/([,\n;،]+)/); let last = parts.length - 1; const lw = parts[last].split(/\s+/); lw[lw.length - 1] = b.dataset.w; parts[last] = lw.join(' '); inp.value = parts.join('') + ' '; window.thLkIn(inp); inp.focus(); };
+      window.thLkFav = async function (b) { b.disabled = true; try { const r = await window.__thFav(b.dataset.w, ''); b.classList.add('on'); b.title = r === 'dup' ? 'already' : 'added'; } catch (e) { b.disabled = false; } };
+      window.thLkAll = function (b) { const us = [...b.closest('.lkp').querySelectorAll('.lkr .w[data-u]')].map(x => x.dataset.u); let i = 0; const next = () => { if (i >= us.length) return; const a = new Audio(us[i++]); a.onended = next; a.onerror = next; a.play().catch(next); }; next(); };
+      window.thLkMiss = async function (b) { b.disabled = true; try { await window.__thRpc('trainee_report_missing', { p_word: b.dataset.w }); SENT.add(b.dataset.w); b.textContent = AR() ? 'اتبعت ✓' : 'Sent ✓'; } catch (e) { b.disabled = false; } };
+      L.add({
+        key: 'lookup', noear: true, title: { en: 'Look up', ar: 'Look up' }, none: { en: '', ar: '' },
+        css: '.vsw .lkp{display:flex;flex-direction:column;gap:12px;direction:ltr}.vsw .lkq{width:100%;box-sizing:border-box;padding:10px 14px;border-radius:12px;border:1px solid rgba(148,163,184,.35);background:rgba(148,163,184,.08);color:inherit;font:600 15px Inter,sans-serif;outline:0}.vsw .lks{display:flex;flex-wrap:wrap;gap:8px;min-height:6px}.vsw .lksg{border:0;border-radius:99px;padding:6px 14px;background:rgba(148,163,184,.16);color:inherit;font:600 14px Inter,sans-serif;cursor:pointer}.vsw .lkr{display:flex;flex-direction:column;gap:10px}.vsw .lkw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:14px;background:rgba(148,163,184,.1)}.vsw .lkw .w{font:700 17px Inter,sans-serif;cursor:pointer}.vsw .lkh{border:0;background:transparent;color:rgba(148,163,184,.8);font-size:22px;line-height:1;cursor:pointer;padding:4px 8px}.vsw .lkh.on{color:#f43f5e}.vsw .lkall{align-self:flex-start;border:0;border-radius:99px;padding:8px 16px;background:#34d399;color:#06281b;font:800 13px Inter,sans-serif;cursor:pointer}.vsw .lkm{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:14px;border:1px dashed rgba(148,163,184,.4);opacity:.9}.vsw .lkm button{border:0;border-radius:99px;padding:6px 12px;background:rgba(245,158,11,.2);color:#f59e0b;font:700 12px Cairo,Inter,sans-serif;cursor:pointer}',
+        list: () => Promise.resolve([{ date: '' }]),
+        preview: () => 'Look up',
+        body: () => '<div class="lkp"><input class="lkq" type="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + (AR() ? 'اكتب كلمة…' : 'Type a word…') + '" oninput="thLkIn(this)"><div class="lks"></div><div class="lkr"></div></div>'
+      });
+    }
     if (L) L.add({ key: 'dialogues', title: { en: 'Dialogues', ar: 'الحوارات' }, none: { en: 'No dialogues yet', ar: 'لسه مفيش حوارات' } });
     /* دندنة: كل يوم خلية (الجمل اللي اتبعتت له اليوم ده)، من أول يوم، من غير فلتر */
     if (L && !window.__thDndList) {
@@ -46,7 +83,7 @@
         }
       });
     }
-    const S = L ? L.screen(ctx, ['dandana', 'qol', 'dialogues']) : null;
+    const S = L ? L.screen(ctx, ['lookup', 'dandana', 'qol', 'dialogues']) : null;
     function render(b) {
       if (S) S.render(b); else ctx.ucPage(b, 'ydictMsg');
     }

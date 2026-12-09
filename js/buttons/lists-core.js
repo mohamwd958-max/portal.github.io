@@ -229,6 +229,18 @@
     const cid = (key, x) => key + '|' + (x.own ? x.own.id + '|' + (x.own.updated_at || '') : String(x.date) + '|' + ((x.items && x.items.length) || 0) + ((x.rev && x.rev.length) || 0));
     const seenSet = () => { try { return new Set(JSON.parse(localStorage.getItem(SK()) || '[]')); } catch (e) { return new Set(); } };
     const markSeen = id => { try { const s = seenSet(); s.add(id); localStorage.setItem(SK(), JSON.stringify([...s].slice(-200))); } catch (e) { } };
+    /* Look up tab helpers: the index of words that have a voice, and the heart (adds a word to today's words, always at the top) */
+    window.__thWiGet = wiGet; window.__thClean = wpClean; window.__thRpc = (fn, body) => rpc(fn, Object.assign({ p_token: tok() }, body || {}));
+    window.__thFav = async function (en, ar) {
+      const day = todayC(), V = window.__VE, k = wpClean(en); if (!k) return 'no';
+      const mine = V ? todayOwn('qol') : OWN.find(n => n.list_key === 'qol' && n.author === 'trainee' && !n.deleted_at && String(n.entry_date).slice(0, 10) === day);
+      const old = mine ? String(mine.text || '') : '';
+      if (old.split('\n').some(l => wpClean(l.split('|')[0].replace(/^\s*[\u2665\u2764\uD83D\uDD0E]+\s*/, '')) === k)) return 'dup';
+      const text = '\u2665 ' + String(en).trim() + ' | ' + (ar || '') + (old ? '\n' + old : '');
+      if (V && V.api) { if (mine) { await V.api('trainee_notes?id=eq.' + mine.id, 'PATCH', { text: text, updated_at: new Date().toISOString() }); mine.text = text; } else { const r = await V.api('trainee_notes', 'POST', [{ trainee_id: V.id, list_key: 'qol', entry_date: day, author: 'trainer', text: text }]); const a = Array.isArray(r) ? r[0] : r; if (a && a.id) OWN.push({ id: a.id, list_key: 'qol', author: 'trainer', entry_date: day, text: text }); } }
+      else { const id = await rpc('trainee_note_save', { p_token: tok(), p_id: mine ? mine.id : null, p_key: 'qol', p_date: day, p_text: text, p_image: null, p_base: null, p_ink: null, p_page_w: null }); if (mine) mine.text = text; else if (id) OWN.push({ id: id, list_key: 'qol', author: 'trainee', entry_date: day, text: text }); }
+      return 'ok';
+    };
     function todayOwn(key) { return OWN.find(n => n.list_key === key && n.author === 'trainer' && !n.deleted_at && String(n.entry_date).slice(0, 10) === todayY()) || null; }
     function admAdd() {
       const V = window.__VE; if (!V) return;
