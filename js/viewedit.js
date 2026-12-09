@@ -588,9 +588,9 @@
       + '<b style="display:block;text-align:center;margin-bottom:8px">' + (cur ? '✎ تعديل الخانة' : '➕ خانة النهارده') + ' · ' + dte + '</b>'
       + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><button type="button" data-exp style="border:1px solid #7c3aed;background:rgba(124,58,237,.18);color:#c4b5fd;border-radius:10px;padding:6px 12px;font:800 12px inherit">⬇ Export</button><span data-cnt style="font-size:12px;opacity:.6"></span></div>'
       + '<div data-wl></div>'
-      + '<div style="position:sticky;bottom:14px;margin-top:15px;display:flex;justify-content:flex-start;pointer-events:none;z-index:2"><button type="button" data-add aria-label="إضافة" style="pointer-events:auto;width:46px;height:46px;border-radius:50%;border:0;background:#34d399;color:#06281b;font:900 26px/1 inherit;box-shadow:0 6px 18px rgba(0,0,0,.45)">+</button></div>'
+      + '<div style="position:sticky;bottom:14px;margin-top:15px;display:flex;justify-content:flex-end;pointer-events:none;z-index:2"><button type="button" data-add aria-label="إضافة" style="pointer-events:auto;width:46px;height:46px;border-radius:50%;border:0;background:#34d399;color:#06281b;font:900 26px/1 inherit;box-shadow:0 6px 18px rgba(0,0,0,.45)">+</button></div>'
       + '<div style="font-size:11px;opacity:.65;text-align:center;margin:8px 0">ميك: ضغطة = Word table · ضغطة مطوّلة = Voice note · ▶ بيشغّل الصوت الحالي · الإضافة بتنزل فوق</div>'
-      + '<button type="button" data-ok style="width:100%;padding:11px;border:0;border-radius:12px;background:#34d399;color:#06281b;font:800 14px inherit">حفظ</button><div data-st style="text-align:center;margin-top:6px;font-size:12px"></div>';
+      + '<div style="position:sticky;bottom:6px;display:flex;justify-content:center;pointer-events:none;margin-top:8px"><div data-st style="padding:4px 14px;border-radius:99px;background:rgba(15,23,42,.9);color:#ece8df;font:700 12px inherit;opacity:0;transition:opacity .25s"></div></div>';
     ov.appendChild(box);
     var wl = box.querySelector('[data-wl]'), st = box.querySelector('[data-st]');
     function byId(id) { for (var i = 0; i < rows.length; i++) if (String(rows[i].id) === String(id)) return rows[i]; return null; }
@@ -604,21 +604,21 @@
         + '<input data-la dir="rtl" placeholder="عربي" value="' + esc(r.ar) + '" style="' + IN + '">'
         + '<a href="#" data-del style="color:#f87171;text-decoration:none;text-align:center">✕</a>'
         + '<span data-drag title="اسحب للترتيب" style="touch-action:none;cursor:grab;display:flex;flex-direction:column;gap:3px;padding:8px 2px;-webkit-user-select:none;user-select:none"><i style="display:block;height:2px;width:12px;background:#94a3b8;border-radius:2px"></i><i style="display:block;height:2px;width:12px;background:#94a3b8;border-radius:2px"></i><i style="display:block;height:2px;width:12px;background:#94a3b8;border-radius:2px"></i></span></div>'
-        + (has ? '<div style="font-size:11px;opacity:.7;margin:-3px 0 6px;direction:ltr">🎙 ' + (r.rec.mode === 'word' ? 'Word table' : 'Voice note') + ' جاهز · بيتحفظ لما تدوس حفظ <a href="#" data-rx style="color:#f87171;text-decoration:none">✕</a></div>' : '')
+        + (has ? '<div style="font-size:11px;opacity:.7;margin:-3px 0 6px;direction:ltr">🎙 ' + (r.rec.mode === 'word' ? 'Word table' : 'Voice note') + ' جاهز · بيتحفظ لوحده <a href="#" data-rx style="color:#f87171;text-decoration:none">✕</a></div>' : '')
         + (pickId === r.id ? '<div style="display:flex;gap:6px;margin:0 0 8px"><button type="button" data-cm="word" style="flex:1;padding:8px;border:0;border-radius:10px;background:#0f766e;color:#fff;font:800 12px inherit">Word table</button><button type="button" data-cm="voice" style="flex:1;padding:8px;border:0;border-radius:10px;background:#7c3aed;color:#fff;font:800 12px inherit">Voice note</button></div>' : '') + '</div>';
     }
     function render() { var sc = box.scrollTop; wl.innerHTML = rows.map(rowHtml).join(''); box.scrollTop = sc; cnt(); st.textContent = msg; }
     function persist() { if (!cur) return Promise.resolve(); var now = new Date().toISOString(), ls = rows.filter(function (l) { return l.en || l.ar; }); return api('trainee_notes?id=eq.' + cur.id, 'PATCH', { text: ls.map(function (l) { return l.en + ' | ' + l.ar; }).join('\n'), updated_at: now, deleted_at: ls.length ? null : now }).then(function () { msg = 'اتحفظ ✓'; }).catch(function (x) { msg = '❌ ' + x.message; }); }
     /* typing: no repaint (no jump). The other field fills itself with a real translation until you edit it by hand */
-    var tmr = {};
+    var tmr = {}, auto = function () { };
     wl.addEventListener('input', function (e) {
       var w = e.target.closest('[data-wr]'); if (!w) return; var r = byId(w.dataset.wr); if (!r) return; var isEn = e.target.hasAttribute('data-le'), isAr = e.target.hasAttribute('data-la'); if (!isEn && !isAr) return;
       if (isEn) { r.en = e.target.value; r.aen = false; } else { r.ar = e.target.value; r.aar = false; }
       var mic = w.querySelector('[data-mic]'); if (mic && !rec) { mic.disabled = !r.en; mic.style.opacity = r.en ? 1 : .4; }
-      cnt(); clearTimeout(tmr[r.id]);
-      var src = (isEn ? r.en : r.ar).trim(), tgtEmpty = isEn ? (!r.ar.trim() || r.aar) : (!r.en.trim() || r.aen); if (!src || !tgtEmpty) return;
+      cnt(); auto(); clearTimeout(tmr[r.id]);
+      var src = (isEn ? r.en : r.ar).trim(), tgtEmpty = isEn ? true : (!r.en.trim() || r.aen);   /* English always becomes Arabic (you can edit the Arabic after); Arabic fills English only when it is empty */ if (!src || !tgtEmpty) return;
       tmr[r.id] = setTimeout(async function () {
-        try { var t = await trans(src, isEn ? 'en' : 'ar', isEn ? 'ar' : 'en'); if ((isEn ? r.en : r.ar).trim() !== src) return; var tgt = w.querySelector(isEn ? '[data-la]' : '[data-le]'); if (!tgt || document.activeElement === tgt) return; if (isEn) { r.ar = t; r.aar = true; } else { r.en = t; r.aen = true; } tgt.value = t; var mic2 = w.querySelector('[data-mic]'); if (mic2 && !rec) { mic2.disabled = !r.en; mic2.style.opacity = r.en ? 1 : .4; } cnt(); } catch (x) { }
+        try { var t = await trans(src, isEn ? 'en' : 'ar', isEn ? 'ar' : 'en'); if ((isEn ? r.en : r.ar).trim() !== src) return; var tgt = w.querySelector(isEn ? '[data-la]' : '[data-le]'); if (!tgt || document.activeElement === tgt) return; if (isEn) { r.ar = t; r.aar = true; } else { r.en = t; r.aen = true; } tgt.value = t; auto(); var mic2 = w.querySelector('[data-mic]'); if (mic2 && !rec) { mic2.disabled = !r.en; mic2.style.opacity = r.en ? 1 : .4; } cnt(); } catch (x) { }
       }, 800);
     });
     function startRec(r, mode) {
@@ -627,12 +627,12 @@
       vStart({}, async function (blob) {
         var rr = rec; rec = null; var t = byId(rr.id);
         if (t) t.rec = { blob: blob, mode: rr.mode, url: URL.createObjectURL(blob) };
-        msg = 'التسجيل جاهز (' + (rr.mode === 'word' ? 'Word table' : 'Voice note') + ') — بيتحفظ لما تدوس حفظ.'; render();
+        msg = ''; render(); auto();
       }).then(function (ok) { if (!ok) { rec = null; render(); } });
     }
     wl.addEventListener('click', async function (e) {
       var w = e.target.closest('[data-wr]'); if (!w) return; var r = byId(w.dataset.wr); if (!r) return;
-      if (e.target.closest('[data-del]')) { e.preventDefault(); rows = rows.filter(function (x) { return x !== r; }); await persist(); if (cur && !rows.some(function (x) { return x.en || x.ar; })) { ov.remove(); VE.refresh(); } else render(); return; }
+      if (e.target.closest('[data-del]')) { e.preventDefault(); rows = rows.filter(function (x) { return x !== r; }); await persist(); auto(); if (cur && !rows.some(function (x) { return x.en || x.ar; })) { ov.remove(); VE.refresh(); } else render(); return; }
       if (e.target.closest('[data-rx]')) { e.preventDefault(); r.rec = null; render(); return; }
       var cm = e.target.closest('[data-cm]'); if (cm) { var m0 = cm.dataset.cm; pickId = null; startRec(r, m0); return; }
       if (e.target.closest('[data-pl]')) {
@@ -663,7 +663,7 @@
       }
       raf = requestAnimationFrame(frame);
       h.onpointermove = function (m) { y = m.clientY; m.preventDefault(); };
-      h.onpointerup = h.onpointercancel = async function () { cancelAnimationFrame(raf); h.onpointermove = h.onpointerup = h.onpointercancel = null; if (to !== from) { var it = rows.splice(from, 1)[0]; rows.splice(to, 0, it); await persist(); } render(); };
+      h.onpointerup = h.onpointercancel = async function () { cancelAnimationFrame(raf); h.onpointermove = h.onpointerup = h.onpointercancel = null; if (to !== from) { var it = rows.splice(from, 1)[0]; rows.splice(to, 0, it); await persist(); auto(); } render(); };
     });
     box.querySelector('[data-add]').onclick = function () { var r = mk('', ''); rows.unshift(r); render(); box.scrollTop = 0; var i = wl.querySelector('[data-le]'); if (i) i.focus({ preventScroll: true }); };
     box.querySelector('[data-exp]').onclick = function () {
@@ -672,19 +672,28 @@
         rows = add.concat(rows); msg = add.length ? '✓ نزلت ' + add.length + ' عنصر فوق — دوس حفظ.' : 'كلهم موجودين في الخانة أصلاً.'; render(); box.scrollTop = 0;
       });
     };
-    box.querySelector('[data-x]').onclick = function () { if (VR.rec) vStop(); ov.remove(); VE.refresh(); };
-    box.querySelector('[data-ok]').onclick = async function () {
-      st.textContent = 'جاري الحفظ…';
-      try {
-        var ls = rows.filter(function (l) { return l.en || l.ar; });
-        if (!ls.length && !cur) { st.textContent = 'اكتب كلمة أو جملة الأول.'; return; }
-        for (var q = 0; q < ls.length; q++) if (ls[q].rec && ls[q].en) await saveAudio(ls[q].en, ls[q].rec.blob, ls[q].rec.mode, dte);
-        var text = ls.map(function (l) { return l.en + ' | ' + l.ar; }).join('\n'), now = new Date().toISOString();
-        if (cur) await api('trainee_notes?id=eq.' + cur.id, 'PATCH', { text: text, updated_at: now, deleted_at: ls.length ? null : now });
-        else if (ls.length) await api('trainee_notes', 'POST', [{ trainee_id: ID, list_key: 'qol', entry_date: today, author: 'trainer', text: text }]);
-        if (!cur && ls.length) logAdd('كلمة جديدة في قاموسك', 'ydict', 1); ov.remove(); VE.refresh();
-      } catch (e) { st.textContent = '❌ ' + e.message; }
-    };
+    /* autosave: about a second after the last change, nothing to press */
+    var asT = 0, asBusy = null, asAgain = false;
+    function ind(t) { st.textContent = t; st.style.opacity = t ? 1 : 0; clearTimeout(ind.h); if (t && t.indexOf('…') < 0 && t.indexOf('❌') < 0) ind.h = setTimeout(function () { st.style.opacity = 0; }, 1500); }
+    async function save() {
+      clearTimeout(asT); asT = 0;
+      if (asBusy) { asAgain = true; return asBusy; }
+      asBusy = (async function () {
+        ind('بيحفظ…');
+        try {
+          var ls = rows.filter(function (l) { return l.en || l.ar; });
+          if (!ls.length && !cur) { ind(''); return; }
+          for (var q = 0; q < ls.length; q++) if (ls[q].rec && ls[q].en) { await saveAudio(ls[q].en, ls[q].rec.blob, ls[q].rec.mode, dte); delete wvoice[wkey(ls[q].en)]; ls[q].rec = null; render(); }
+          var text = ls.map(function (l) { return l.en + ' | ' + l.ar; }).join('\n'), now = new Date().toISOString();
+          if (cur) await api('trainee_notes?id=eq.' + cur.id, 'PATCH', { text: text, updated_at: now, deleted_at: ls.length ? null : now });
+          else if (ls.length) { var rr = await api('trainee_notes?select=id,entry_date,text', 'POST', [{ trainee_id: ID, list_key: 'qol', entry_date: today, author: 'trainer', text: text }]); var a0 = Array.isArray(rr) ? rr[0] : rr; if (a0 && a0.id) { cur = a0; logAdd('كلمة جديدة في قاموسك', 'ydict', 1); } }
+          ind('اتحفظ ✓'); VE.dirty = 1;
+        } catch (e) { ind('❌ ' + e.message); }
+      })().then(function () { asBusy = null; if (asAgain) { asAgain = false; return save(); } });
+      return asBusy;
+    }
+    auto = function () { clearTimeout(asT); asT = setTimeout(save, 1000); };
+    box.querySelector('[data-x]').onclick = async function () { if (VR.rec) vStop(); await save(); ov.remove(); VE.refresh(); };
     host().appendChild(ov); render(); if (!cur) { var f0 = wl.querySelector('[data-le]'); if (f0) f0.focus({ preventScroll: true }); }
   };
   document.addEventListener('click', async function (e) {
