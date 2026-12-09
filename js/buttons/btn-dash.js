@@ -201,7 +201,7 @@
       const keep = root.scrollTop, t = tt();
       autoApply();
       const all = D.rows, rows = CUR = all.filter(inRange), S = SER = series(rows), last = rows.length ? rows[rows.length - 1].supply_date : '';
-      let h = '<div class="rrow"><div class="sm note"></div><div class="rng"><button type="button" class="thrb' + (range === 'lmonth' ? ' lm' : '') + '" aria-haspopup="true" aria-label="' + esc(t[range]) + '"><span>' + esc(t[range]) + '</span></button></div></div>';
+      let h = '<div class="rrow"><div class="sm note">' + esc(t[range] || '') + '</div><div class="rng"><button type="button" class="thrb' + (range === 'lmonth' ? ' lm' : '') + '" aria-haspopup="true" aria-label="' + esc(t[range]) + '"><span>' + esc(t[range]) + '</span></button></div></div>';
       h += '<div class="card ovc">' + overall(rows, S) + '</div>' + (range !== 'today' && last ? '<div class="sm lastd">' + t.last + esc(last) + '</div>' : '');
       h += '<div class="card two"><div><h4>' + t.sessions + '</h4><div class="big">' + rows.length + '</div></div><div class="sep"><h4>' + t.duration + '</h4><div class="big">' + fmtDur(rows.reduce((a, r) => a + mins(r), 0)) + '</div></div></div>';
       h += '<div class="grid">' + MET.map(k => kpi(k, rows, all, S)).join('') + '</div>' + stats(rows);
@@ -334,7 +334,7 @@
 .vsw .two{max-width:820px;margin:0 auto 56px!important}.vsw .grid{margin-top:0!important}
 .vsw .card{padding:22px}.vsw h4{margin:0 0 14px}
 .vsw .sh{margin:110px auto 46px;text-align:center;font-size:19px}
-.vsw .lastd{max-width:820px;margin:-50px auto 56px;text-align:center}
+.vsw .ovc:has(+ .lastd){margin-bottom:5px!important}.vsw .lastd{max-width:820px;margin:0 auto 56px;text-align:center;font-size:11px}.vsw .rrow .note{font:700 11px Cairo,Inter,sans-serif;opacity:.8}
 .vsw .ins .card h4{margin-bottom:22px}
 .vsw .sh::before{content:'';display:block;width:56px;height:2px;margin:0 auto 26px;border-radius:2px;background:var(--sbd)}
 .vsw .ins{gap:40px 28px}
