@@ -78,6 +78,9 @@ textarea.in{min-height:96px;resize:vertical}
 .hint{margin:8px 0 0;font-size:12px;color:var(--ink2)}
 fieldset{border:0;padding:0;margin:0;min-width:0}fieldset:disabled{opacity:.5}
 .num.in{font-size:22px}.seg button:disabled{opacity:.35}
+.ibseg{overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap;gap:6px}.ibseg::-webkit-scrollbar{display:none}.ibseg button{flex:0 0 auto!important;padding:0 18px;white-space:nowrap;min-width:92px}
+.ibdel{border:1px solid rgba(248,113,113,.5);background:rgba(248,113,113,.12);color:#f87171;border-radius:22px;height:44px;padding:0 16px;font-weight:700;cursor:pointer}
+.ibov{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.55);backdrop-filter:blur(6px)}.ibov>div{width:min(380px,100%);padding:20px;border-radius:22px;background:var(--pn,#1f1f24);color:var(--ink);border:1px solid var(--gbd);text-align:center;line-height:1.8}.ibov .b{display:flex;flex-direction:column;gap:8px;margin-top:14px}.ibov .btn{width:100%}
 .pdot{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}
 .ltop .pdot{margin-inline-start:auto}
 .td{width:9px;height:9px;border-radius:50%;margin-inline-start:auto;flex:none}
@@ -1455,7 +1458,7 @@ function dicCard(r){
    +(r.text?'<div class="ibtx" dir="ltr"><b>الصح:</b>\n'+esc(r.text)+'</div>':'')+(()=>{const a=r.answer==null?'':String(r.answer);if(!a.length)return'<div class="ibtx" style="border:1px solid #ef4444;color:#fca5a5">⚠ <b>الطالب ما كتبش حاجة</b> (التسليم فاضي).</div>';if(!a.trim())return'<div class="ibtx" style="border:1px solid #ef4444;color:#fca5a5">⚠ <b>كتب مسافات بس</b> ('+a.length+' مسافة/سطر فاضي) من غير أي حرف.</div>';return'<div class="ibtx" dir="auto"><b>كتب ('+a.trim().split(/\s+/).length+' كلمة):</b>\n'+esc(a)+'</div>'})()
    +((r.photos||[]).length?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">'+r.photos.map(u=>'<a href="'+esc(u)+'" target="_blank" rel="noopener"><img alt="" loading="lazy" src="'+esc(u)+'" style="width:96px;height:96px;object-fit:cover;border-radius:10px"></a>').join('')+'</div>':'')
    +'<div class="row" style="margin-top:8px;gap:8px"><select class="in" style="width:90px" data-dsc="'+esc(k)+'">'+[0,1,2,3,4,5,6,7,8,9,10].map(n=>'<option'+((d.s!=null?String(d.s)===String(n):r.rated&&r.score===n)?' selected':'')+'>'+n+'</option>').join('')+'</select><textarea class="in" dir="auto" data-dfc="'+esc(k)+'" placeholder="ركّز على… (اختياري)" style="flex:1;min-height:44px">'+esc(d.f!=null?d.f:(r.focus||''))+'</textarea></div>'
-   +'<div class="row" style="margin-top:8px"><button class="btn ac" data-dsend="'+esc(k)+'"'+(IB.busy?' disabled':'')+'>'+(r.rated?'عدّل التقييم وابعته':'قيّم وابعت للطالب')+'</button></div></div>'}
+   +'<div class="row" style="margin-top:8px"><button class="btn ac" data-dsend="'+esc(k)+'"'+(IB.busy?' disabled':'')+'>'+(r.rated?'عدّل التقييم وابعته':'قيّم وابعت للطالب')+'</button><button class="ibdel" data-ddel="'+esc(k)+'">مسح</button></div></div>'}
 /* reviews from "Your Viewpoint" (trainee_reviews): accepted ones show on the landing page */
 const RVS={pending:'مستني قرارك',accepted:'Accepted ✓ · ظاهر في الـlanding',rejected:'Rejected ✕'},RVR={trainee:'Trainee',trainer:'Trainer',admin:'Admin'};
 function revCard(r){
@@ -1468,11 +1471,22 @@ function ibPaint(){
   if(IB.err){e.innerHTML='<div class="pcard">'+esc(IB.err)+'<br><button class="btn ghost" data-ibretry>حاول تاني</button></div>';return}
   if(!IB.list){e.innerHTML='<div class="pcard">جاري التحميل…</div>';return}
   const rv=IB.tab==='rev',dc=IB.tab==='dic'||IB.tab==='dicd',l=dc?(IB.dic||[]).filter(r=>!!r.rated===(IB.tab==='dicd')):rv?IB.revs:IB.list.filter(r=>(r.status==='open')===(IB.tab==='open'));
-  e.innerHTML='<div class="wrap"><div class="tkg">Reports</div><div class="seg" style="margin-bottom:12px"><button data-ibtab="open" class="'+(IB.tab==='open'?'on':'')+'">Open · '+ibRepOpen()+'</button><button data-ibtab="done" class="'+(IB.tab==='done'?'on':'')+'">Decided · '+(IB.list.length-ibRepOpen())+'</button><button data-ibtab="rev" class="'+(rv?'on':'')+'">Reviews · '+ibRevOpen()+'</button><button data-ibtab="dic" class="'+(IB.tab==='dic'?'on':'')+'">Dictation · '+ibDicOpen()+'</button><button data-ibtab="dicd" class="'+(IB.tab==='dicd'?'on':'')+'">Dictation decided · '+ibDicDone()+'</button></div><p class="hint" role="status" dir="auto">'+esc(IB.msg)+'</p>'+(l.length?l.map(dc?dicCard:rv?revCard:ibCard).join(''):'<div class="pcard">مفيش حاجة هنا.</div>')+'</div>';
+  e.innerHTML='<div class="wrap"><div class="tkg">Reports</div><div class="seg ibseg" style="margin-bottom:12px"><button data-ibtab="open" class="'+(IB.tab==='open'?'on':'')+'">Open · '+ibRepOpen()+'</button><button data-ibtab="done" class="'+(IB.tab==='done'?'on':'')+'">Decided · '+(IB.list.length-ibRepOpen())+'</button><button data-ibtab="rev" class="'+(rv?'on':'')+'">Reviews · '+ibRevOpen()+'</button><button data-ibtab="dic" class="'+(IB.tab==='dic'?'on':'')+'">Dictation · '+ibDicOpen()+'</button><button data-ibtab="dicd" class="'+(IB.tab==='dicd'?'on':'')+'">Dictation decided · '+ibDicDone()+'</button></div><p class="hint" role="status" dir="auto">'+esc(IB.msg)+'</p>'+(l.length?l.map(dc?dicCard:rv?revCard:ibCard).join(''):'<div class="pcard">مفيش حاجة هنا.</div>')+'</div>';
 }
 async function ibClick(e){
   const t=e.target.closest('[data-ibtab]');if(t){IB.tab=t.dataset.ibtab;IB.msg='';ibPaint();return}
   if(e.target.closest('[data-ibretry]')){IB.err='';IB.list=null;ibInit();return}
+  const dd=e.target.closest('[data-ddel]');
+  if(dd){if(IB.busy)return;const [tid,n]=dd.dataset.ddel.split(':'),r=IB.dic.find(x=>x.trainee_id===tid&&String(x.n)===n);if(!r)return;
+    const st=r.rated?'اترد عليها قبل كده (التقييم '+r.score+'/10).':'لسه ما اترد عليها خالص.';
+    const o=document.createElement('div');o.className='ibov';o.innerHTML='<div><b dir="auto">'+esc(r.trainee)+' · Passage #'+r.n+'</b><p class="hint" style="margin:6px 0 0">'+st+'</p><p style="margin:8px 0 0">تمسحها منين؟</p><div class="b"><button class="btn" data-o="stu">امسحها من عند الطالب كمان</button><button class="btn ghost" data-o="me">امسحها من عندي بس (تفضل عند الطالب)</button><button class="btn ghost" data-o="no">إلغاء</button></div></div>';
+    document.body.appendChild(o);
+    const ch=await new Promise(res=>{o.onclick=ev=>{const b=ev.target.closest('[data-o]');if(b){res(b.dataset.o)}else if(ev.target===o)res('no')}});o.remove();
+    if(ch==='no')return;
+    IB.busy=1;IB.msg='جاري المسح…';ibPaint();
+    try{await rpcA('admin_dictation_remove',{p_trainee:tid,p_n:+n,p_from_student:ch==='stu'});IB.msg=ch==='stu'?'اتمسحت من عندك ومن عند الطالب ✓':'اتمسحت من عندك ✓ (لسه عند الطالب)'}catch(x){IB.msg='ما اتمسحتش: '+x.message}
+    try{await ibFetch()}catch(x){IB.err=x.message}
+    IB.busy=0;ibPaint();renderSide();return}
   const ds=e.target.closest('[data-dsend]');
   if(ds){if(IB.busy)return;const [tid,n]=ds.dataset.dsend.split(':'),c=ds.closest('.ibc'),r=IB.dic.find(x=>x.trainee_id===tid&&String(x.n)===n);if(!r)return;
     const sc=+c.querySelector('[data-dsc]').value,fc=c.querySelector('[data-dfc]').value.trim();
