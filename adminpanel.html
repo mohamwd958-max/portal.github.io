@@ -1778,9 +1778,10 @@ async function swReview(id){
    +'<div class="g2"><div><label class="hint">رقم الجلسة</label><input class="in" type="number" min="1" id="swv_n" value="'+(x.session_number||'')+'"></div><div><label class="hint">التاريخ</label><input class="in" type="date" id="swv_d" value="'+x.day+'"></div><div><label class="hint">البداية</label><input class="in" type="time" id="swv_s" value="'+t5s(x.start_time)+'"></div><div><label class="hint">النهاية</label><input class="in" type="time" id="swv_e" value="'+t5s(x.end_time)+'"></div></div>'
    +'<label class="hint" style="display:block;margin-top:8px">العنوان (من البوصلة، عدّله لو عايز)</label><input class="in" dir="auto" id="swv_t" value="'+esc(title)+'">'
    +'<label class="hint" style="display:block;margin-top:8px">العنوان الفرعي</label><input class="in" dir="auto" id="swv_u" value="'+esc(x.sub_title||'')+'">'
-   +'<label class="hint" style="display:block;margin-top:10px">Metrics (من 10)</label><div class="g2" id="swv_mt">'+[['attendance','Attendance',10],['attitude','Compliance',Math.max(0,10-((x.summary&&x.summary.review&&x.summary.review.miss)||0))],['soft_skills','Soft skills',''],['performance','Performance',''],['revision','Revision','']].map(f=>'<div><label class="hint">'+f[1]+'</label><input class="in" type="number" min="0" max="10" step="0.5" data-mt="'+f[0]+'" value="'+f[2]+'"></div>').join('')+'</div>'
+   +'<label class="hint" style="display:block;margin-top:10px">Metrics (من 10)</label><div class="g2" id="swv_mt">'+[['attendance','Attendance',10],['attitude','Attitude',''],['soft_skills','Soft skills',''],['performance','Performance','']].map(f=>'<div><label class="hint">'+f[1]+'</label><input class="in" type="number" min="0" max="10" step="0.5" data-mt="'+f[0]+'" value="'+f[2]+'"></div>').join('')+'</div>'
    +'<label class="hint" style="display:block;margin-top:10px">اللي حصل في الجلسة (log ليك بس، مش بيتبعت للطالب)</label><div id="swv_c"></div><button class="btn ghost" data-swv="add" style="height:34px;margin-top:4px">+ ضيف خلية</button>'
    +'<label class="hint" style="display:block;margin-top:12px">⚠ خد بالك · ➡ المرة الجاية (اللي سجّلته أثناء الجلسة)</label><div id="swv_fl"></div>'
+   +'<label class="hint" style="display:block;margin-top:12px">📌 يراجع على إيه؟ (بتروح للطالب في البوصلة بعد ما تعتمد، والمراجعة والالتزام بيتحسبوا منها)</label><div id="swv_rv"><div class="hint">جاري تحميل اللي اتضاف النهارده…</div></div><button class="btn ghost" data-swv="radd" style="height:34px;margin-top:4px">+ ضيف خلية (موضوع + محتوى)</button>'
    +'<p class="hint" id="swv_m" role="status"></p><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn ac" data-swv="ok">اعتمد الجلسة</button><button class="btn ghost" data-swv="drop" style="color:#ef4444">امسح الجلسة</button><button class="btn ghost" data-swv="later">بعدين</button></div></div>';
   let cells=(x.summary&&x.summary.cells)||[];
   const cp=()=>{o.querySelector('#swv_c').innerHTML=cells.map((t,k)=>'<div class="row" style="gap:4px;margin:4px 0"><input class="in" dir="auto" data-swc="'+k+'" value="'+esc(t)+'" style="flex:1"><button class="btn ghost" data-swcx="'+k+'" style="height:34px;padding:0 10px">✕</button></div>').join('')||'<div class="hint">مفيش حاجة مسجّلة. ضيف بإيدك.</div>'};
@@ -1788,12 +1789,22 @@ async function swReview(id){
   setTimeout(cp,0);
   let fl=[];
   const fp=()=>{o.querySelector('#swv_fl').innerHTML=fl.map(f=>'<div class="hint" dir="auto" style="padding:3px 0;border-bottom:1px solid rgba(255,255,255,.08)">'+(f.kind==='next'?'➡ <b>المرة الجاية:</b> ':'⚠ ')+esc(f.note||'(صوت)')+'</div>').join('')||'<div class="hint">مفيش حاجة متسجّلة. بتضيفها من زرار ⚠ جوّه الجلسة.</div>'};
+  let rv=[];
+  const rp=()=>{o.querySelector('#swv_rv').innerHTML=rv.map((q,k)=>'<div class="row" style="gap:4px;margin:4px 0;align-items:center"><input type="checkbox" data-rvon="'+k+'"'+(q.on?' checked':'')+' style="width:22px;height:22px"><input class="in" dir="auto" data-rvs="'+k+'" value="'+esc(q.subject)+'" placeholder="الموضوع" style="width:92px"><input class="in" dir="auto" data-rvc="'+k+'" value="'+esc(q.content)+'" placeholder="المحتوى" style="flex:1"><button class="btn ghost" data-rvx="'+k+'" style="height:34px;padding:0 10px">✕</button></div>').join('')||'<div class="hint">مفيش حاجة اتضافت النهارده. ضيف بإيدك.</div>'};
+  o.addEventListener('input',e=>{const d=e.target.dataset||{};if(d.rvs!=null)rv[+d.rvs].subject=e.target.value;if(d.rvc!=null)rv[+d.rvc].content=e.target.value});
+  o.addEventListener('change',e=>{const d=e.target.dataset||{};if(d.rvon!=null)rv[+d.rvon].on=e.target.checked});
+  (async()=>{try{const day=x.day,tid=r.id,pl=v=>String(v||'').replace(/<\s*br\s*\/?>|<\/(p|div|li)>/gi,'\n').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ');const out=[];
+    const dn=await getJ('dandana_items?select=id,text&trainee_id=eq.'+tid+'&sent_on=eq.'+day);(dn||[]).forEach(d=>out.push({on:true,source:'dandana',ref:String(d.id),subject:'دندنة',content:d.text||''}));
+    const nt=await getJ('trainee_notes?select=list_key,text&trainee_id=eq.'+tid+'&entry_date=eq.'+day+'&deleted_at=is.null');(nt||[]).forEach(n=>{if(n.list_key==='qol')pl(n.text).split('\n').forEach(l=>{l=l.trim();if(!l)return;const en=(l.split('|')[0]||'').trim();if(en)out.push({on:true,source:'ydict',ref:en,subject:'قاموسك',content:en})});else{const t=pl(n.text).replace(/\s+/g,' ').trim().slice(0,60);if(t)out.push({on:true,source:'resources',ref:null,subject:'الموارد',content:t})}});
+    rv=out}catch(e9){rv=[]}rp()})();
   getJ('trainer_flags?select=id,note,kind&trainee_id=eq.'+r.id+'&done=eq.false&order=id.desc').then(a=>{fl=Array.isArray(a)?a:[];fp()}).catch(()=>fp());setTimeout(fp,0);
   o.onclick=async e=>{
     if(e.target===o||e.target.closest('[data-swv=later]')){o.remove();return}
     const cx=e.target.closest('[data-swcx]');if(cx){cells.splice(+cx.dataset.swcx,1);cp();return}
+    const rx=e.target.closest('[data-rvx]');if(rx){rv.splice(+rx.dataset.rvx,1);rp();return}
     const m=o.querySelector('#swv_m'),b=e.target.closest('[data-swv]');if(!b)return;
     if(b.dataset.swv==='add'){cells.push('');cp();return}
+    if(b.dataset.swv==='radd'){rv.push({on:true,source:'free',ref:null,subject:'',content:''});rp();return}
     if(b.dataset.swv==='drop'){if(!confirm('تمسح الجلسة دي خالص؟ مش هتتحسب في أي حاجة.'))return;try{await write('session_live?id=eq.'+id,'PATCH',{status:'dropped',updated_at:new Date().toISOString()});o.remove();swRunLoad()}catch(er){m.textContent='❌ '+er.message}return}
     const v=k=>o.querySelector('#swv_'+k).value,st=v('s'),en=v('e'),day=v('d'),no=+v('n');
     if(!st||!en||!day||!(no>=1)){m.textContent='اكتب الرقم والتاريخ والبداية والنهاية';return}
@@ -1808,6 +1819,8 @@ async function swReview(id){
       
       const nx=fl.filter(f=>f.kind==='next').map(f=>f.note).filter(Boolean).join(' · ');
       try{await write('session_live?id=eq.'+id,'PATCH',{summary:Object.assign({},x.summary||{},{cells:fin,metrics:mt,next:nx}),updated_at:new Date().toISOString()})}catch(e5){}
+      try{const sent=rv.filter(q=>q.on&&String(q.content||'').trim()).map(q=>({trainee_id:r.id,session_id:id,day:day,source:q.source,ref:q.ref||null,subject:String(q.subject||'').trim()||null,content:String(q.content).trim()}));
+        if(sent.length){await write('review_items','POST',sent);await write('notifications','POST',[{trainee_id:r.id,kind:'badge',title:'مراجعة',body:'',meta:{category:'general',persist:'24h',silent:true,badge:{compass:1}}}])}}catch(e6){m.textContent='⚠ الجلسة اتحفظت بس المراجعة ما اتبعتتش: '+e6.message}
       try{await rpcA('admin_session_sync',{p_tid:r.id})}catch(e3){}
       o.remove();swRunLoad();if(page==='cal')acLoad()}catch(er){b.disabled=false;m.textContent='❌ '+er.message}};
   document.body.appendChild(o);

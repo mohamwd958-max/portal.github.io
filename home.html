@@ -1916,6 +1916,7 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.status === 204 ? null : r.json(); });
   }
   window.thPath = function () { return rpc('trainee_path', { p_token: token }); };
+  window.thReviewAuto = function (source, ref) { try { if (!ref) return; rpc('trainee_review_auto', { p_token: token, p_source: source, p_ref: String(ref) }).then(function (n) { if (n) { RVI = RVI.filter(function (z) { return !(z.source === source && String(z.ref || '').toLowerCase() === String(ref).toLowerCase()); }); } }).catch(function () { }); } catch (e) { } };
   var css = document.createElement('style');
   css.textContent = '.sdi .ttb{margin-inline-start:auto;flex:0 0 auto!important;width:auto;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;display:inline-grid;place-items:center;background:#6b7280;color:#fff;font:800 11px Inter,sans-serif}.ttb.new{background:#ef4444;animation:ttp 1.6s ease-in-out infinite}@keyframes ttp{50%{scale:1.18}}@media(prefers-reduced-motion:reduce){.ttb.new{animation:none}}' +
     '#ttov{position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.5)}#ttov .bx{width:min(380px,100%);max-height:75dvh;overflow:auto;box-sizing:border-box;padding:18px;border-radius:24px;background:#1b1a16;color:#ece8df;border:1px solid rgba(255,255,255,.14);font:600 .9rem/1.7 Cairo,Inter,sans-serif}#W.light #ttov .bx{background:#fff;color:#1c1a16;border-color:rgba(28,26,22,.12)}' +
@@ -2207,9 +2208,10 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
       var d1 = new Date(); d1.setHours(0, 0, 0, 0);
       o.unshift({ t: (ar() ? (ar_ === 'ydict' ? 'جديد في قاموسك النهارده: ' : 'جديد في الموارد النهارده: ') + its.length : (ar_ === 'ydict' ? 'New in your dictionary today: ' : 'New in Resources today: ') + its.length), k: ar_, rev: 2, i: 'n' + ar_, nid: 'new' + ar_, id: 'new:' + ar_ + ':' + td + ':' + its.length, n: { id: 'new' + ar_, created_at: d1.toISOString(), meta: { persist: 'ack' } } });
     });
+    RVI.forEach(function (x) { o.push({ t: (x.subject ? x.subject + ': ' : '') + (x.content || ''), k: null, rvi: x.id, id: 'rvi:' + x.id, n: { created_at: new Date().toISOString() } }); });
     return o;
   }
-  var REV = [], NEWT = [];
+  var REV = [], NEWT = [], RVI = [];
   var SRC = { dandana: ['جملة', 'Sentence'], qol: ['كلمة/جملة', 'Word'], dictation: ['إملاء', 'Dictation'], tefl: ['قطعة', 'Passage'] };
   function revOpen(mode) {
     var isNew = mode === 2, W2 = R.getElementById('W'), items = (isNew ? NEWT : REV).slice(), i = 0, rid = (isNew ? 'new:' : 'rev:') + new Date().toDateString() + ':' + items.length, au = null;
@@ -2271,8 +2273,10 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
         var w = document.createElement('div'); w.className = 'thct'; w.dir = ar() ? 'rtl' : 'ltr';
         var h = document.createElement('h5'); h.textContent = ar() ? 'To do · مهامك' : 'To do'; w.appendChild(h);
         var x = document.createElement('button'); x.type = 'button'; x.className = 'thx'; x.textContent = '✕'; x.setAttribute('aria-label', 'close'); x.onclick = closeOv; w.appendChild(x);
+        if (RVI.length) { var nt = document.createElement('div'); nt.style.cssText = 'font-size:12px;opacity:.8;text-align:center;margin:0 0 6px;line-height:1.7'; nt.textContent = ar() ? 'المهام دي مش منسية، تقدر ترجع لها وتدوس «خلّصت» لحد 3 ساعات قبل الجلسة الجاية.' : 'These are not forgotten. You can come back and tick them off until 3 hours before the next session.'; w.appendChild(nt); }
         L2.forEach(function (c) {
           var r = document.createElement('div'); r.style.cssText = 'padding:10px 0;border-top:1px solid rgba(255,255,255,.1)'; var t = document.createElement('div'); t.dir = 'auto'; t.style.lineHeight = '1.6'; t.textContent = c.t; r.appendChild(t);
+          if (c.rvi) { var ff = document.createElement('div'); ff.style.cssText = 'display:flex;justify-content:flex-end;margin-top:8px'; var okr = document.createElement('button'); okr.type = 'button'; okr.className = 'thok'; okr.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 6.5"/></svg>' + (ar() ? 'خلّصت' : 'Done'); okr.onclick = function () { rpc('trainee_review_done', { p_token: token, p_id: c.rvi }).catch(function () { }); RVI = RVI.filter(function (z) { return z.id !== c.rvi; }); window.thCompassTasks(box); if (liveCards().length) openOv(); }; ff.appendChild(okr); r.appendChild(ff); w.appendChild(r); return; }
           var ms = new Date(c.n.created_at).getTime() + 864e5 - Date.now(), pc = Math.max(0, Math.min(100, ms / 864e5 * 100));
           var bar = document.createElement('div'); bar.style.cssText = 'height:4px;border-radius:4px;background:rgba(255,255,255,.15);margin:8px 0;overflow:hidden'; bar.innerHTML = '<i style="display:block;height:100%;width:' + pc + '%;background:' + (pc < 20 ? '#ef4444' : '#a78bfa') + '"></i>'; r.appendChild(bar);
           var f = document.createElement('div'); f.style.cssText = 'display:flex;gap:8px;align-items:center;font-size:12px'; var lt = document.createElement('span'); lt.style.cssText = 'flex:1;opacity:.75'; lt.innerHTML = CLK; lt.appendChild(document.createTextNode(leftTxt(c.n))); f.appendChild(lt);
@@ -2296,7 +2300,8 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
     var c = rpc('trainee_announcements', { p_token: token }).then(function (r) { anns = Array.isArray(r) ? r : []; paintAnn(); }).catch(function () { });
     var d = rpc('trainee_notifications', { p_token: token }).then(function (r) { nots = Array.isArray(r) ? r.filter(function (x) { return !x.expired; }) : []; showNots(); }).catch(function () { });
     var e = rpc('trainee_revision_today', { p_token: token }).then(function (r) { REV = (r && r.due) || []; NEWT = (r && r.new) || []; showNots(); }).catch(function () { });
-    Promise.all([a, b, c, d, e]).then(function () { busy = false; });
+    var f = rpc('trainee_review_list', { p_token: token }).then(function (r) { RVI = Array.isArray(r) ? r : []; showNots(); }).catch(function () { });
+    Promise.all([a, b, c, d, e, f]).then(function () { busy = false; });
   }
   refresh(); setInterval(function () { paint(); paintAnn(); refresh(); }, 60000);
   document.addEventListener('visibilitychange', refresh);

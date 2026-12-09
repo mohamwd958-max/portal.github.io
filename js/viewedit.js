@@ -361,7 +361,7 @@
       if (ex && ex.length) return;
       var a = await api('daily_supply?select=session_number&trainee_id=eq.' + ID + '&order=session_number.desc.nullslast&limit=1'), b = await api('session_live?select=session_number&trainee_id=eq.' + ID + '&status=in.(running,pending,done)&order=session_number.desc.nullslast&limit=1');
       var n = Math.max((a && a[0] && +a[0].session_number) || 0, (b && b[0] && +b[0].session_number) || 0) + 1;
-      var sa = new Date(new Date(P.startAt || Date.now()).toLocaleString('en-US', { timeZone: 'Africa/Cairo' })); await api('session_live', 'POST', { trainee_id: ID, day: d, session_number: n, start_time: c2(sa.getHours()) + ':' + c2(sa.getMinutes()) + ':' + c2(sa.getSeconds()) });
+      var sa = new Date(new Date(P.startAt || Date.now()).toLocaleString('en-US', { timeZone: 'Africa/Cairo' })); await api('session_live', 'POST', { trainee_id: ID, day: d, session_number: n, start_time: c2(sa.getHours()) + ':' + c2(sa.getMinutes()) + ':' + c2(sa.getSeconds()) }); setTimeout(function () { VE.reviewPrev && VE.reviewPrev(P.startAt || Date.now()); }, 900);
     } catch (e) { }
   }
   async function liveEnd() {
@@ -970,6 +970,34 @@
     var d = modal(''), box = d.firstChild; box.style.maxWidth = '480px';
     box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b>⚠ خد بالك · ➡ المرة الجاية</b><button data-x style="border:0;background:#e5e7eb;border-radius:50%;width:30px;height:30px">✕</button></div><p style="font-size:12px;margin:6px 0">حاجات تفتكرها عن الطالب ده، واللي هتاخده المرة الجاية. هتظهر في آخر الجلسة وفي أولها اللي بعدها. علّم ✓ لما تخلص، أو سيبها.</p><div data-fl></div>';
     box.querySelector('[data-x]').onclick = function () { d.remove(); }; flagsRender(box.querySelector('[data-fl]'));
+  };
+  /* ===== at Punch-in: go over what was asked last session, one by one. Ticks = reviewed OK -> review score; the student's "done before 3h" -> compliance ===== */
+  VE.reviewPrev = async function (startMs) {
+    try {
+      var items = await api('review_items?trainee_id=eq.' + ID + '&reviewed=is.null&select=id,session_id,subject,content,status,done_at,done_by&order=id.asc') || [];
+      if (!items.length) return;
+      var sid = items[0].session_id; items = items.filter(function (i) { return i.session_id === sid; });
+      var nextStart = new Date(startMs || Date.now()), lim = nextStart.getTime() - 3 * 3600e3, tick = {};
+      var d = modal(''), box = d.firstChild; box.style.maxWidth = '480px';
+      function paint() {
+        box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b>📌 راجع معاه على اللي اتطلب المرة اللي فاتت</b><button data-x style="border:0;background:#e5e7eb;border-radius:50%;width:30px;height:30px">✕</button></div><p style="font-size:12px;margin:6px 0">علّم ✓ على اللي راجعه صح (خلّصه ولا لأ مش فارق). اللي مش متعلّم بيتحسب غلط في درجة المراجعة.</p>'
+          + items.map(function (i) { var on = !!tick[i.id], dn = i.status === 'done', intime = dn && i.done_at && Date.parse(i.done_at) <= lim;
+            return '<label style="display:flex;gap:10px;align-items:flex-start;border-bottom:1px solid #e5e7eb;padding:9px 0"><input type="checkbox" data-rv="' + i.id + '"' + (on ? ' checked' : '') + ' style="width:24px;height:24px;margin-top:2px"><div style="flex:1"><div style="font-size:12px;opacity:.6">' + esc(i.subject || '') + '</div><div dir="auto" style="font-weight:700">' + esc(i.content || '') + '</div><div style="font-size:12px;margin-top:2px;color:' + (intime ? '#16a34a' : dn ? '#d97706' : '#dc2626') + '">' + (intime ? 'الطالب خلّصها في الوقت' : dn ? 'الطالب خلّصها متأخر' : 'الطالب ما خلّصهاش') + '</div></div></label>'; }).join('')
+          + '<button data-ok style="width:100%;margin-top:12px;padding:11px;border:0;border-radius:12px;background:#0f766e;color:#fff;font:800 14px inherit">تم، احسب</button><p data-m style="font-size:12px;margin:6px 0 0"></p>';
+        box.querySelector('[data-x]').onclick = function () { d.remove(); };
+        box.querySelectorAll('[data-rv]').forEach(function (c) { c.onchange = function () { tick[c.dataset.rv] = c.checked; }; });
+        box.querySelector('[data-ok]').onclick = async function () {
+          var m = box.querySelector('[data-m]'); m.textContent = 'جاري الحساب…';
+          try {
+            var now = new Date().toISOString();
+            for (var k = 0; k < items.length; k++) await api('review_items?id=eq.' + items[k].id, 'PATCH', { reviewed: !!tick[items[k].id], reviewed_at: now });
+            var res = await api('rpc/review_finalize', 'POST', { p_session: sid, p_next_start: nextStart.toISOString() });
+            m.textContent = '✓ المراجعة ' + (res && res.review != null ? res.review : '—') + '/10 · الالتزام ' + (res && res.compliance != null ? res.compliance : '—') + '/10'; setTimeout(function () { d.remove(); }, 1400);
+          } catch (e) { m.textContent = '❌ ' + e.message; }
+        };
+      }
+      paint();
+    } catch (e) { }
   };
   VE.flagsAuto = async function () { try { var o = await api('trainer_flags?select=id&trainee_id=eq.' + ID + '&done=eq.false&limit=1'); if (o && o.length) VE.flags(); } catch (e) { } };
 
