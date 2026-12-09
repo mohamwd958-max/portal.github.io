@@ -1276,10 +1276,16 @@
       css(); var d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center'; var box = document.createElement('div'); box.style.cssText = 'background:#fff;color:#111;border-radius:22px 22px 0 0;padding:16px 16px 22px;width:min(520px,100%);max-height:78vh;overflow:auto;font-family:Cairo,Inter,sans-serif'; d.appendChild(box);
       var paint = function () {
         box.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><b style="font-size:17px">📝 Comments</b><button data-a="new" style="padding:8px 16px;border:0;border-radius:99px;background:#fcd34d;color:#3b2f06;font:800 13px inherit">+ Sticky note</button></div>'
+          + (function () { var bk = VE.mixBasket ? VE.mixBasket() : []; return bk.length ? '<div style="margin:0 0 12px"><b style="font-size:13px;opacity:.7">اتعمل ولسه ما اتحفظش</b>' + bk.map(function (it, i) { var first = it.type === 'dialogue' ? ((it.lines || [])[0] || {}).en : String(it.text || '').slice(0, 60); return '<div style="display:flex;gap:8px;align-items:center;padding:10px;margin-top:6px;border-radius:12px;background:#eef2ff"><div style="flex:1;min-width:0"><b>' + (it.type === 'dialogue' ? '🔀 Dialogue' : '✨ Passage') + ' · ' + esc(String(it.at || '').slice(0, 10)) + '</b><small dir="auto" style="display:block;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(first || '') + '</small></div><button data-bsave="' + i + '" style="border:0;border-radius:10px;padding:7px 12px;background:#34d399;color:#06281b;font:800 12px inherit">احفظ</button><button data-bdel="' + i + '" style="border:0;background:transparent;font-size:16px">🗑</button></div>'; }).join('') + '</div>' : ''; })()
           + (NT.length ? NT.map(function (n) { return '<div data-id="' + n.id + '" style="display:flex;gap:10px;align-items:center;padding:12px;margin-bottom:8px;border-radius:14px;background:#fef3c7;cursor:pointer"><div style="flex:1;min-width:0"><b dir="auto" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(n.title || 'بدون عنوان') + '</b><small dir="auto" style="display:block;color:#78350f;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px">' + esc((n.body || '').slice(0, 70) || (n.voice_path ? '🎙 صوت' : '')) + '</small></div>' + (n.tag ? '<span style="font-size:11px;padding:2px 8px;border-radius:99px;background:#fcd34d;color:#3b2f06">' + esc(pageName(n.tag)) + '</span>' : '<span style="font-size:11px;opacity:.5">عام</span>') + (n.voice_path ? '<span>🎙</span>' : '') + '<button data-del="' + n.id + '" style="border:0;background:transparent;font-size:16px;padding:6px">🗑</button></div>'; }).join('') : '<p style="opacity:.6;text-align:center;padding:18px 0">لسه مفيش ملاحظات على الطالب ده.</p>');
       };
       paint();
       box.onclick = async function (e) {
+        var bs = e.target.closest('[data-bsave]'), bd = e.target.closest('[data-bdel]');
+        if (bs || bd) { var bk = VE.mixBasket(), ix = +(bs || bd).dataset[bs ? 'bsave' : 'bdel'], it0 = bk[ix]; if (!it0) return;
+          if (bs) { try { var lk = it0.type === 'dialogue' ? 'dialogues' : 'tefl', cnt = (await api('trainee_notes?trainee_id=eq.' + ID + '&list_key=eq.' + lk + '&deleted_at=is.null&select=id') || []).length + 1, nm = it0.names || { a: 'ثابت', b: '' }, hh = function (x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }, tx = it0.type === 'dialogue' ? '<div><b>Dialogue ' + cnt + '</b></div>' + (it0.lines || []).map(function (l) { return '<div><b>' + hh(l.who === 'a' ? nm.a : nm.b) + ':</b> ' + hh(l.en) + '</div>'; }).join('') : '<div><b>Passage ' + cnt + '</b></div><div>' + hh(it0.text).replace(/\n+/g, '</div><div>') + '</div>'; await api('trainee_notes', 'POST', [{ trainee_id: ID, list_key: lk, entry_date: new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }), author: 'trainer', text: tx }]); bk.splice(ix, 1); VE.mixSetBasket(bk); VE.refresh(); } catch (x) { return; } }
+          else { bk.splice(ix, 1); VE.mixSetBasket(bk); }
+          paint(); return; }
         var dl = e.target.closest('[data-del]'), nw = e.target.closest('[data-a=new]'), it = e.target.closest('[data-id]');
         if (dl) { e.stopPropagation(); var id = +dl.dataset.del, n = get(id); if (!n) return; var ok = await VE.yesno('تمسح الملاحظة "' + (n.title || 'بدون عنوان') + '"؟'); if (ok) { await patch(n, { deleted_at: new Date().toISOString() }); NT = NT.filter(function (x) { return x.id !== id; }); if (open[id]) { open[id].el.remove(); delete open[id]; } paint(); mark(); } return; }
         if (nw) { try { var r = await api('trainer_comments', 'POST', [{ trainee_id: ID, title: '', body: '', tag: null }]); var n2 = Array.isArray(r) ? r[0] : r; NT.unshift(n2); d.remove(); sticky(n2.id, false); mark(); } catch (x) { } return; }
@@ -1289,6 +1295,90 @@
     }
     VE.comments = async function () { await load(); panel(); };
     load(); setInterval(mark, 2500);
+  })();
+
+  /* ===== Shuffle / Create: pick sentences and words across tabs, then make a random A/B dialogue (saved in "Dialogues") or a passage (saved in TEFL) ===== */
+  (function () {
+    var BK = 'thVEmix:' + ID, SEL = [], mode = 'shuffle', filler = null, tab = 'dnd', src = { dnd: null, qol: null, bank: null }, dom = 'general', q = '', out = null, names = { a: 'ثابت', b: '' };
+    var B = 'border:0;border-radius:10px;padding:9px 12px;font:800 13px Cairo,Inter,sans-serif;cursor:pointer';
+    var basket = function () { try { return JSON.parse(localStorage.getItem(BK) || '[]') || []; } catch (e) { return []; } };
+    var setBasket = function (a) { try { localStorage.setItem(BK, JSON.stringify(a)); } catch (e) { } if (VE.cmRefresh) VE.cmRefresh(); };
+    VE.mixBasket = basket; VE.mixSetBasket = setBasket;
+    var key = function (x) { return String(x.en || '').trim().toLowerCase(); };
+    var has = function (x) { return SEL.some(function (s) { return key(s) === key(x); }); };
+    var toggle = function (x) { var i = SEL.findIndex(function (s) { return key(s) === key(x); }); if (i >= 0) SEL.splice(i, 1); else SEL.push({ en: x.en, ar: x.ar || '' }); };
+    var shuf = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+    async function loadSrc() {
+      if (src.dnd === null) { try { src.dnd = (await api('dandana_items?trainee_id=eq.' + ID + '&select=text,ar&order=id.desc&limit=300') || []).map(function (r) { return { en: r.text, ar: r.ar || '' }; }); } catch (e) { src.dnd = []; } var seen = {}; src.dnd = src.dnd.filter(function (x) { var k = key(x); if (!k || seen[k]) return false; seen[k] = 1; return true; }); }
+      if (src.qol === null) { try { var rows = await api('trainee_notes?trainee_id=eq.' + ID + '&list_key=eq.qol&deleted_at=is.null&select=text&order=id.desc') || []; src.qol = []; rows.forEach(function (r) { String(r.text || '').split('\n').forEach(function (l) { var p = l.split('|'); var en = (p[0] || '').trim(); if (en) src.qol.push({ en: en, ar: (p[1] || '').trim() }); }); }); } catch (e) { src.qol = []; } }
+      if (!names.b) { try { var bi = await api('basic_info?id=eq.' + ID + '&select=trainee'); names.b = String((bi && bi[0] && bi[0].trainee) || 'الطالب').trim().split(/\s+/)[0]; } catch (e) { names.b = 'الطالب'; } }
+    }
+    async function loadBank() { try { var f = 'thabit_phrases?select=text,ar&domain=eq.' + dom + (q ? '&text=ilike.*' + encodeURIComponent(q.replace(/[*%,()]/g, ' ')) + '*' : '') + '&order=id&limit=80'; src.bank = (await api(f) || []).map(function (r) { return { en: r.text, ar: r.ar || '' }; }); } catch (e) { src.bank = []; } }
+    function html(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function build() {
+      if (mode === 'shuffle') { var o = shuf(SEL); out = { type: 'dialogue', lines: o.map(function (x, i) { return { who: i % 2 ? 'b' : 'a', en: x.en, ar: x.ar }; }) }; }
+      else { out = { type: 'passage', text: SEL.map(function (x) { return x.en; }).join(' ') }; }
+    }
+    async function nextN(list) { try { var r = await api('trainee_notes?trainee_id=eq.' + ID + '&list_key=eq.' + list + '&deleted_at=is.null&select=id') || []; return r.length + 1; } catch (e) { return 1; } }
+    VE.mixer = async function (m) {
+      mode = m; out = null; SEL = []; filler = null; tab = 'dnd'; await loadSrc();
+      var d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl;font-family:Cairo,Inter,sans-serif';
+      var box = document.createElement('div'); box.style.cssText = 'background:#1b1f2b;color:#ece8df;border-radius:20px;padding:16px;max-width:520px;width:100%;max-height:calc(100vh - 28px);overflow:auto;box-sizing:border-box;position:relative'; d.appendChild(box); host().appendChild(d);
+      var msg = '';
+      var close = function () { if (out && !out.saved && (out.lines || out.text)) { var a = basket(); a.unshift({ type: out.type, at: new Date().toISOString(), lines: out.lines, text: out.text, names: names }); setBasket(a.slice(0, 40)); } d.remove(); };
+      var chip = function (on) { return B + ';background:' + (on ? '#7c3aed' : '#374151') + ';color:#fff'; };
+      function cell(x) { var on = has(x); return '<div data-s="' + html(key(x)) + '" style="padding:9px;border-radius:10px;border:1px solid ' + (on ? '#34d399' : '#374151') + ';background:' + (on ? 'rgba(52,211,153,.18)' : '#232a3b') + ';font-size:13px;cursor:pointer;direction:ltr;text-align:left"><div>' + html(x.en) + '</div>' + (x.ar ? '<div dir="rtl" style="opacity:.6;font-size:12px;margin-top:2px">' + html(x.ar) + '</div>' : '') + '</div>'; }
+      function paint() {
+        var h = '<button data-x style="position:absolute;top:8px;left:10px;border:0;background:rgba(148,163,184,.2);color:inherit;width:30px;height:30px;border-radius:50%;font-size:18px">×</button><b style="display:block;text-align:center;margin-bottom:10px">' + (mode === 'shuffle' ? '🔀 Shuffle — حوار عشوائي' : '✨ Create — Passage') + '</b>';
+        if (out) {
+          if (out.type === 'dialogue') {
+            h += '<div style="display:flex;gap:6px;margin-bottom:8px"><input data-na value="' + html(names.a) + '" style="flex:1;padding:8px;border-radius:10px;border:1px solid #374151;background:#232a3b;color:inherit"><input data-nb value="' + html(names.b) + '" style="flex:1;padding:8px;border-radius:10px;border:1px solid #374151;background:#232a3b;color:inherit"></div>';
+            h += out.lines.map(function (l, i) { return '<div style="display:flex;gap:6px;margin:6px 0;align-items:flex-start;direction:ltr"><button data-sw="' + i + '" title="بدّل المتحدث" style="' + B + ';padding:6px 10px;background:' + (l.who === 'a' ? '#0f766e' : '#7c3aed') + ';color:#fff;min-width:64px">' + html(l.who === 'a' ? names.a : names.b) + '</button><textarea data-ln="' + i + '" rows="2" style="flex:1;padding:8px;border-radius:10px;border:1px solid #374151;background:#232a3b;color:inherit;font:inherit">' + html(l.en) + '</textarea></div>'; }).join('');
+          } else h += '<textarea data-pt rows="9" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #374151;background:#232a3b;color:inherit;font:inherit;direction:ltr">' + html(out.text) + '</textarea>';
+          h += '<div style="display:flex;gap:6px;margin-top:10px"><button data-back style="' + B + ';background:#374151;color:#fff">← رجوع</button>' + (out.type === 'dialogue' ? '<button data-again style="' + B + ';background:#374151;color:#fff">🔀 لخبط تاني</button>' : '') + '<button data-save style="' + B + ';flex:1;background:#34d399;color:#06281b">احفظ عند الطالب</button></div>';
+        } else if (filler === null) {
+          h += '<p style="text-align:center;line-height:1.8">تضيف كلمات أو جمل جديدة من برّه (من الباكتس) زيادة على اللي هتختاره؟</p><div style="display:flex;gap:8px"><button data-f="0" style="' + B + ';flex:1;background:#374151;color:#fff">على قد اللي هختاره بس</button><button data-f="1" style="' + B + ';flex:1;background:#0f766e;color:#fff">أيوه، من الباكتس</button></div>';
+        } else {
+          h += '<div style="display:flex;gap:6px;margin-bottom:8px"><button data-t="dnd" style="' + chip(tab === 'dnd') + ';flex:1">دندنة</button><button data-t="qol" style="' + chip(tab === 'qol') + ';flex:1">كلمات وأصوات</button>' + (filler ? '<button data-t="bank" style="' + chip(tab === 'bank') + ';flex:1">الباكتس</button>' : '') + '</div>';
+          if (tab === 'bank') h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">' + ['general', 'cafes', 'medical', 'retail', 'accounting', 'engineering'].map(function (k) { return '<button data-d="' + k + '" style="' + chip(dom === k) + ';padding:6px 10px">' + k + '</button>'; }).join('') + '</div><input data-q value="' + html(q) + '" placeholder="بحث…" style="width:100%;box-sizing:border-box;padding:8px;border-radius:10px;border:1px solid #374151;background:#232a3b;color:inherit;margin-bottom:6px">';
+          var list = tab === 'bank' ? (src.bank || []) : (src[tab] || []);
+          h += '<div style="display:grid;grid-template-columns:1fr;gap:6px;max-height:44vh;overflow:auto">' + (list.length ? list.map(cell).join('') : '<p style="opacity:.6;text-align:center">مفيش حاجة هنا.</p>') + '</div>';
+          h += '<div data-sum style="margin-top:10px;padding:8px 10px;border-radius:10px;background:#232a3b;font-size:12px">اخترت <b>' + SEL.length + '</b>' + (SEL.length ? ' — ' + SEL.slice(0, 4).map(function (x) { return html(x.en.slice(0, 18)); }).join('، ') + (SEL.length > 4 ? '…' : '') : '') + (SEL.length ? ' <button data-clr style="border:0;background:transparent;color:#f87171;font-weight:800">مسح</button>' : '') + '</div>';
+          h += '<button data-go ' + (SEL.length < 2 && mode === 'shuffle' || !SEL.length ? 'disabled' : '') + ' style="' + B + ';width:100%;margin-top:10px;background:#34d399;color:#06281b;opacity:' + ((SEL.length < 2 && mode === 'shuffle') || !SEL.length ? .4 : 1) + '">' + (mode === 'shuffle' ? '🔀 Shuffle' : '✨ Create') + '</button>';
+        }
+        h += '<div style="text-align:center;font-size:12px;margin-top:8px">' + html(msg) + '</div>';
+        var sc = box.scrollTop; box.innerHTML = h; box.scrollTop = sc; wire();
+      }
+      function wire() {
+        var Q = function (s) { return box.querySelector(s); }, QA = function (s) { return [].slice.call(box.querySelectorAll(s)); };
+        Q('[data-x]').onclick = close;
+        QA('[data-f]').forEach(function (b) { b.onclick = async function () { filler = b.dataset.f === '1'; if (filler) await loadBank(); paint(); }; });
+        QA('[data-t]').forEach(function (b) { b.onclick = async function () { tab = b.dataset.t; if (tab === 'bank' && src.bank === null) await loadBank(); paint(); }; });
+        QA('[data-d]').forEach(function (b) { b.onclick = async function () { dom = b.dataset.d; await loadBank(); paint(); }; });
+        var qi = Q('[data-q]'); if (qi) { var qt = 0; qi.oninput = function () { clearTimeout(qt); qt = setTimeout(async function () { q = qi.value; await loadBank(); paint(); var n = Q('[data-q]'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 400); }; }
+        QA('[data-s]').forEach(function (c) { c.onclick = function () { var list = tab === 'bank' ? (src.bank || []) : (src[tab] || []), x = list.filter(function (y) { return key(y) === c.dataset.s; })[0]; if (x) toggle(x); var sc = c.parentNode.scrollTop; paint(); var g = box.querySelector('[data-s]'); if (g && g.parentNode) g.parentNode.scrollTop = sc; }; });
+        var cl = Q('[data-clr]'); if (cl) cl.onclick = function () { SEL = []; paint(); };
+        var go = Q('[data-go]'); if (go) go.onclick = function () { if (go.disabled) return; build(); paint(); };
+        var bk = Q('[data-back]'); if (bk) bk.onclick = function () { out = null; paint(); };
+        var ag = Q('[data-again]'); if (ag) ag.onclick = function () { syncOut(); build(); paint(); };
+        QA('[data-sw]').forEach(function (b) { b.onclick = function () { syncOut(); var l = out.lines[+b.dataset.sw]; l.who = l.who === 'a' ? 'b' : 'a'; paint(); }; });
+        var sv = Q('[data-save]'); if (sv) sv.onclick = async function () {
+          syncOut(); sv.disabled = true; msg = 'بيحفظ…'; paint();
+          try {
+            var today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }), txt, lk;
+            if (out.type === 'dialogue') { lk = 'dialogues'; var n = await nextN(lk); txt = '<div><b>Dialogue ' + n + '</b></div>' + out.lines.map(function (l) { return '<div><b>' + html(l.who === 'a' ? names.a : names.b) + ':</b> ' + html(l.en) + '</div>'; }).join(''); }
+            else { lk = 'tefl'; var n2 = await nextN(lk); txt = '<div><b>Passage ' + n2 + '</b></div><div>' + html(out.text).replace(/\n+/g, '</div><div>') + '</div>'; }
+            await api('trainee_notes', 'POST', [{ trainee_id: ID, list_key: lk, entry_date: today, author: 'trainer', text: txt }]);
+            out.saved = true; logAdd(out.type === 'dialogue' ? 'حوار جديد' : 'نص جديد في الموارد', lk, 1); d.remove(); VE.refresh();
+          } catch (e) { msg = '❌ ' + e.message; paint(); }
+        };
+      }
+      function syncOut() { if (!out) return; var a = box.querySelector('[data-na]'), b = box.querySelector('[data-nb]'); if (a) names.a = a.value.trim() || names.a; if (b) names.b = b.value.trim() || names.b; box.querySelectorAll('[data-ln]').forEach(function (t) { out.lines[+t.dataset.ln].en = t.value; }); var p = box.querySelector('[data-pt]'); if (p) out.text = p.value; }
+      d.onclick = function (e) { if (e.target === d) close(); };
+      paint();
+    };
+    /* open a basket item again */
+    VE.mixOpen = async function (it) { await VE.mixer(it.type === 'dialogue' ? 'shuffle' : 'create'); };
   })();
 
   function btn() {
@@ -1304,6 +1394,8 @@
     mk('thVErv', '📚 Revision', '#7c3aed', VE.revReview);
     mk('thVEfl', '⚠ خد بالك', '#f59e0b', VE.flags);
     mk('thVEus', '🔥 Usage', '#dc2626', VE.usage);
+    mk('thVEmx', '🔀 Shuffle', '#2563eb', function () { VE.mixer('shuffle'); });
+    mk('thVEcr', '✨ Create', '#9333ea', function () { VE.mixer('create'); });
     mk('thVEcm', '📝 Comments', '#ca8a04', VE.comments);
     mk('thVEgd', '🖱 Guide', '#7c3aed', guideToggle);
     var pw = document.createElement('div'); pw.id = 'thVEpw'; pw.style.cssText = 'display:flex;direction:ltr;width:auto;min-width:130px;border-radius:999px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.45)'; bar.insertBefore(pw, bar.firstChild);

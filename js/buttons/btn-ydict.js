@@ -18,6 +18,7 @@
 
     /* ---- the screen ---- */
     const L = window.ThabitLists;
+    if (L) L.add({ key: 'dialogues', title: { en: 'Dialogues', ar: 'الحوارات' }, none: { en: 'No dialogues yet', ar: 'لسه مفيش حوارات' } });
     /* دندنة: كل يوم خلية (الجمل اللي اتبعتت له اليوم ده)، من أول يوم، من غير فلتر */
     if (L && !window.__thDndList) {
       window.__thDndList = 1;
@@ -45,7 +46,7 @@
         }
       });
     }
-    const S = L ? L.screen(ctx, ['dandana', 'qol']) : null;
+    const S = L ? L.screen(ctx, ['dandana', 'qol', 'dialogues']) : null;
     function render(b) {
       if (S) S.render(b); else ctx.ucPage(b, 'ydictMsg');
     }
