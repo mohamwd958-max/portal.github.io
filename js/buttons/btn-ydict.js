@@ -59,6 +59,9 @@
     /* دندنة: كل يوم خلية (الجمل اللي اتبعتت له اليوم ده)، من أول يوم، من غير فلتر */
     if (L && !window.__thDndList) {
       window.__thDndList = 1;
+      const FK = 'thDndFav', favGet = () => { try { return JSON.parse(localStorage.getItem(FK) || '[]') } catch (e) { return [] } };
+      window.__thDndFavHas = id => favGet().some(f => String(f.id) === String(id));
+      window.thDndFav = b => { const id = b.dataset.id; let a = favGet(); const on = a.some(f => String(f.id) === String(id)); a = on ? a.filter(f => String(f.id) !== String(id)) : [{ id: id, t: b.dataset.t, ar: b.dataset.ar || '', a: b.dataset.a || '' }].concat(a); try { localStorage.setItem(FK, JSON.stringify(a)) } catch (e) { } document.querySelectorAll('[data-dfv="' + id + '"]').forEach(x => { x.textContent = on ? '♡' : '♥'; x.style.color = on ? '' : '#f43f5e' }) };
       L.add({
         key: 'dandana', noear: true,
         title: { en: 'Dandana', ar: 'دندنة' },
@@ -70,13 +73,15 @@
           (Array.isArray(r[0]) ? r[0] : []).forEach(x => m.set(String(x.day).slice(0, 10), { date: String(x.day).slice(0, 10), items: x.items || [], rev: [] }));
           const T = r[1] || {}, nw = T.new || [], od = T.old || [];
           if (nw.length || od.length) { const e = m.get(today) || { date: today, items: [], rev: [] }; if (nw.length) e.items = nw.map(i => ({ id: i.id, t: i.t, ar: i.ar, a: i.a, heard: i.heard })); e.rev = od.map(i => ({ id: i.id, t: i.t, ar: i.ar, a: i.a, heard: i.heard })); m.set(today, e); }
-          return [...m.values()].sort((a, b) => b.date.localeCompare(a.date));
+          const out = [...m.values()].sort((a, b) => b.date.localeCompare(a.date)), fv = favGet();
+          if (fv.length) out.unshift({ date: '', fav: true, items: fv, rev: [] });
+          return out;
         }),
         preview: x => (x.items.length + x.rev.length) + ' · ' + (((x.items[0] || x.rev[0]) || {}).t || ''),
         body: (x, esc) => {
           const A = (typeof thDetectLang === 'function' ? thDetectLang() : 'ar') === 'ar', rate = window.__dndRate || 1;
           const one = (i, hear) => '<div class="dni' + (i.ar ? ' two' : '') + (hear ? ' td' : '') + '"><div class="e" dir="ltr">' + String(i.t).split(/(\s+)/).map(w => /\S/.test(w) ? '<span class="w" onclick="thDndWord(this)" data-w="' + esc(w.replace(/[^A-Za-z\'’-]/g, '')) + '">' + esc(w) + '</span>' : w).join('') + '</div>' + (i.ar ? '<div class="a" dir="rtl">' + esc(i.ar) + '</div>' : '')
-            + (window.__VE && i.id ? '<div style="grid-column:1/-1;display:flex;gap:6px;justify-content:flex-end"><button type="button" data-vea="ed" data-id="' + i.id + '" style="border:1px dashed #f59e0b;background:rgba(245,158,11,.15);color:#f59e0b;border-radius:8px;padding:2px 10px">✎</button><button type="button" data-vea="del" data-id="' + i.id + '" style="border:1px dashed #f59e0b;background:rgba(245,158,11,.15);color:#f59e0b;border-radius:8px;padding:2px 10px">🗑</button></div>' : '') + '<div class="ctl"><button type="button" onclick="thDndPlay(this)" data-t="' + esc(i.t) + '" data-au="' + esc(i.a || '') + '" aria-label="play">▶</button><button type="button" class="dnr" onclick="thDndRate(this)">' + rate + '×</button>'
+            + (window.__VE && i.id ? '<div style="grid-column:1/-1;display:flex;gap:6px;justify-content:flex-end"><button type="button" data-vea="ed" data-id="' + i.id + '" style="border:1px dashed #f59e0b;background:rgba(245,158,11,.15);color:#f59e0b;border-radius:8px;padding:2px 10px">✎</button><button type="button" data-vea="del" data-id="' + i.id + '" style="border:1px dashed #f59e0b;background:rgba(245,158,11,.15);color:#f59e0b;border-radius:8px;padding:2px 10px">🗑</button></div>' : '') + '<div class="ctl"><button type="button" data-dfv="' + (i.id || '') + '" data-id="' + (i.id || '') + '" data-t="' + esc(i.t) + '" data-ar="' + esc(i.ar || '') + '" data-a="' + esc(i.a || '') + '" onclick="thDndFav(this)" aria-label="favorite" style="' + (window.__thDndFavHas(i.id) ? 'color:#f43f5e' : '') + '">' + (window.__thDndFavHas(i.id) ? '♥' : '♡') + '</button><button type="button" onclick="thDndPlay(this)" data-t="' + esc(i.t) + '" data-au="' + esc(i.a || '') + '" aria-label="play">▶</button><button type="button" class="dnr" onclick="thDndRate(this)">' + rate + '×</button>'
             + (hear && i.id ? '<button type="button" class="g" onclick="thDndHear(this)" data-id="' + i.id + '">' + (i.heard ? '✓' : (A ? 'سمعتها ✓' : 'Heard ✓')) + '</button><button type="button" onclick="thDndMir()">🎤</button>' : '') + '</div></div>';
           return '<div class="dnl">' + (x.items.length > 3 ? '<div class="ccnt">' + x.items.length + (A ? ' عنصر' : ' items') + '</div>' : '') + x.items.map(i => one(i, !!x.today || x.date === new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }))).join('')
             + (x.rev && x.rev.length ? '<div class="sm" style="margin-top:4px">' + (A ? 'مراجعة' : 'Review') + '</div>' + x.rev.map(i => one(i, true)).join('') : '') + '</div>';
