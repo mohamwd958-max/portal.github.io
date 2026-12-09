@@ -40,9 +40,9 @@
         overall: 'العلامات الحيوية كلها', total: 'المجموع', none: 'لا توجد بيانات بعد', tap: 'اضغط على نقطة لمعرفة السبب', last: 'آخر يوم محسوب: ',
         loading: 'جاري التحميل…', login: 'سجّل دخول من جديد.', fail: 'تعذر تحميل بياناتك، حاول تاني.', h: 'س', m: 'د' }
     };
-    Object.assign(T.en, { storage: 'Storage', stUsed: 'Your files', stShare: 'Your share', stFiles: 'files', stPass: 'passages', total: 'Total', overall: 'All vital signs', stats: 'Insights', strong: 'Strong points', weak: 'Weak points', topbtn: 'Most used', missed: 'Sessions missed', tasks: 'Tasks',
+    Object.assign(T.en, { storage: 'Storage', stUsed: 'Your files', stShare: 'Your share', stFiles: 'files', stPass: 'passages', total: 'Total', overall: 'All vital signs', stats: 'Insights', strong: 'Strong points', weak: 'Developing', topbtn: 'Most used', missed: 'Sessions missed', tasks: 'Tasks',
       ontime: 'On time', late: 'Late', miss: 'Not done', open: 'Open', good: 'On track', warn: 'Needs attention', risk: 'At risk', noTasks: 'No tasks in this period', none2: 'Not enough data', last2: 'Last: ', noMiss: 'No missed sessions' });
-    Object.assign(T.ar, { storage: 'المساحة', stUsed: 'ملفاتك', stShare: 'نصيبك', stFiles: 'ملف', stPass: 'قطعة', total: 'المجموع', overall: 'العلامات الحيوية كلها', stats: 'إحصائيات', strong: 'نقاط القوة', weak: 'نقاط الضعف', topbtn: 'الأكثر استخدامًا', missed: 'جلسات فائتة', tasks: 'المهام',
+    Object.assign(T.ar, { storage: 'المساحة', stUsed: 'ملفاتك', stShare: 'نصيبك', stFiles: 'ملف', stPass: 'قطعة', total: 'المجموع', overall: 'العلامات الحيوية كلها', stats: 'إحصائيات', strong: 'نقاط القوة', weak: 'تتطور', topbtn: 'الأكثر استخدامًا', missed: 'جلسات فائتة', tasks: 'المهام',
       ontime: 'في وقتها', late: 'متأخرة', miss: 'لم تتم', open: 'مفتوحة', good: 'ماشي كويس', warn: 'محتاج انتباه', risk: 'في خطر', noTasks: 'لا توجد مهام في هذه الفترة', none2: 'بيانات غير كافية', last2: 'آخرها: ', noMiss: 'لا توجد جلسات فائتة' });
     const lg = () => (ctx.lang() === 'ar' ? 'ar' : 'en');
     const tt = () => T[lg()];
@@ -150,10 +150,10 @@
     }
     /* the box on top: the average of the scores (out of 10), drawn in the colours of the spectrum; follows the same filter */
     function overall(rows, S) {
-      const t = tt(), vals = rows.map(sumOf).filter(v => v != null), h = '<h4 class="rb">' + t.overall + '</h4>';
+      const t = tt(), vals = rows.map(sumOf).filter(v => v != null), h = '<h4>' + t.overall + '</h4>';
       if (!vals.length) return h + '<div class="sm">' + t.none + '</div>';
       const cur = vals[vals.length - 1], base = vals.length > 1 ? vals[vals.length - 2] : cur;
-      return h + '<div class="big"><span class="rb">' + cur + '</span> <span class="sm">/ ' + 10 * MET.length + '</span></div>' + delta(+(cur - base).toFixed(1)) + chart(S, ['total'], { W: 700, H: 280, L: 40, f: 11, w: 1.6, r: 2.4, hit: 16, lab: 10, grad: true, mul: MET.length, anim: true });
+      return h + '<div class="big"><span>' + cur + '</span> <span class="sm">/ ' + 10 * MET.length + '</span></div>' + delta(+(cur - base).toFixed(1)) + chart(S, ['total'], { W: 700, H: 280, L: 40, f: 11, w: 1.6, r: 2.4, hit: 16, lab: 10, grad: true, mul: MET.length, anim: true });
     }
 
     /* ---- insights under the cards ---- */
@@ -176,16 +176,13 @@
       const wp = rows.slice().reverse().map(r => String(r.weak_points || '').trim()).find(Boolean);
       let h = '<h4 class="sh">' + t.stats + '</h4><div class="grid ins">';
       h += '<div class="card"><h4>' + t.strong + '</h4>' + (strong.length ? strong.map(x => chip(x, 'g')).join('') : cm) + '</div>';
-      h += '<div class="card"><h4>' + t.weak + '</h4>' + (weak.length ? weak.map(x => chip(x, 'r')).join('') : cm) + (wp ? '<div class="sm" dir="auto" style="margin-top:8px">' + esc(wp.length > 160 ? wp.slice(0, 160) + '…' : wp) + '</div>' : '') + '</div>';
+      h += '<div class="card"><h4>' + t.weak + '</h4>' + (weak.length ? weak.map(x => chip(x, '')).join('') : cm) + (wp ? '<div class="sm" dir="auto" style="margin-top:8px">' + esc(wp.length > 160 ? wp.slice(0, 160) + '…' : wp) + '</div>' : '') + '</div>';
       const tb = BTN.filter(b => b !== 'dash').slice(0, 5);
       h += '<div class="card"><h4>' + t.topbtn + '</h4>' + (tb.length ? tb.map((b, i) => '<div class="chip"><span>' + (i + 1) + '. ' + esc((ctx.STR[L] && ctx.STR[L]['i_' + b]) || b) + '</span></div>').join('') : cm) + '</div>';
       if (STO) { const pc = STO.share_bytes ? Math.min(100, STO.library_bytes / STO.share_bytes * 100) : 0;
         h += '<div class="card"><h4>' + t.storage + '</h4><div class="big">' + mb(STO.library_bytes) + ' <span class="sm">/ ' + mb(STO.share_bytes) + '</span></div><div class="sm">' + t.stUsed + ': ' + STO.files + ' ' + t.stFiles + ' · ' + STO.passages + ' ' + t.stPass + '</div><div class="bar"><i style="width:' + pc.toFixed(1) + '%"></i></div><div class="sm">' + pc.toFixed(1) + '% · ' + t.stShare + '</div></div>'; }
       const ms = rows.filter(r => r.attendance != null && r.attendance !== '' && Number(r.attendance) === 0);
       h += '<div class="card"><h4>' + t.missed + '</h4><div class="big">' + ms.length + '</div>' + (ms.length ? '<div class="sm">' + t.last2 + esc(ms[ms.length - 1].supply_date) + '</div>' : '<div class="sm">' + t.noMiss + '</div>') + '</div>';
-      const k = taskStats(), fin = k.ok + k.late + k.miss, ratio = fin ? k.ok / fin : null;
-      const v = ratio == null ? '' : ratio >= .75 ? '<div class="up">● ' + t.good + '</div>' : ratio >= .5 ? '<div class="warn">● ' + t.warn + '</div>' : '<div class="down">● ' + t.risk + '</div>';
-      h += '<div class="card"><h4>' + t.tasks + '</h4>' + (fin + k.open ? '<div class="chip g"><span>' + t.ontime + '</span><b>' + k.ok + '</b></div><div class="chip w"><span>' + t.late + '</span><b>' + k.late + '</b></div><div class="chip r"><span>' + t.miss + '</span><b>' + k.miss + '</b></div><div class="chip"><span>' + t.open + '</span><b>' + k.open + '</b></div>' + v : '<div class="sm">' + t.noTasks + '</div>') + '</div>';
       return h + '</div>';
     }
 
@@ -204,8 +201,8 @@
       const keep = root.scrollTop, t = tt();
       autoApply();
       const all = D.rows, rows = CUR = all.filter(inRange), S = SER = series(rows), last = rows.length ? rows[rows.length - 1].supply_date : '';
-      let h = '<div class="rrow"><div class="sm note">' + (range !== 'today' && last ? t.last + esc(last) : '') + '</div><div class="rng"><button type="button" class="thrb' + (range === 'lmonth' ? ' lm' : '') + '" aria-haspopup="true" aria-label="' + esc(t[range]) + '"><span>' + esc(t[range]) + '</span></button></div></div>';
-      h += '<div class="card ovc">' + overall(rows, S) + '</div>';
+      let h = '<div class="rrow"><div class="sm note"></div><div class="rng"><button type="button" class="thrb' + (range === 'lmonth' ? ' lm' : '') + '" aria-haspopup="true" aria-label="' + esc(t[range]) + '"><span>' + esc(t[range]) + '</span></button></div></div>';
+      h += '<div class="card ovc">' + overall(rows, S) + '</div>' + (range !== 'today' && last ? '<div class="sm lastd">' + t.last + esc(last) + '</div>' : '');
       h += '<div class="card two"><div><h4>' + t.sessions + '</h4><div class="big">' + rows.length + '</div></div><div class="sep"><h4>' + t.duration + '</h4><div class="big">' + fmtDur(rows.reduce((a, r) => a + mins(r), 0)) + '</div></div></div>';
       h += '<div class="grid">' + MET.map(k => kpi(k, rows, all, S)).join('') + '</div>' + stats(rows);
       clearInterval(skT); const first = !played; root.innerHTML = h; root.scrollTop = keep;
@@ -284,12 +281,9 @@
       if (xv && xz && isFinite(cx) && isFinite(cy)) { xv.setAttribute('x1', cx); xv.setAttribute('x2', cx); xv.setAttribute('y1', cy); xv.setAttribute('y2', gb); xz.setAttribute('x1', gl); xz.setAttribute('x2', cx); xz.setAttribute('y1', cy); xz.setAttribute('y2', cy); xv.style.display = ''; xz.style.display = ''; }
       const i = +d.dataset.i, k = d.dataset.k, b = SER.bk[i], v = SER.cum[k][i], r = b.rows[b.rows.length - 1];
       const sc = b.rows.reduce((a, x) => a + (k === 'total' ? (sumOf(x) || 0) : (Number(x[k]) || 0)), 0);
-      const host = root; let tip = host.querySelector('.tip'); if (!tip) { tip = document.createElement('div'); tip.className = 'tip'; host.appendChild(tip); }
-      const rr = host.getBoundingClientRect(), bx = d.getBoundingClientRect();
-      tip.textContent = b.label + ' · ' + t[k] + ' ' + v + ' (+' + sc + ')';
-      tip.style.left = (bx.left + bx.width / 2 - rr.left + host.scrollLeft) + 'px'; tip.style.top = (bx.top - rr.top + host.scrollTop - 8) + 'px'; tip.hidden = false;
+      const host = root;
       const w = host.querySelector('[data-why="' + k + '"]'), why = k === 'performance' ? (r.why || r.performance_details) : k === 'attendance' ? (r.attendance_details || r.attendance_why) : r[k + '_details'];
-      if (w) w.innerHTML = esc(b.label) + ' · +' + sc + ' → ' + v + (why ? '<br><span dir="auto">' + esc(why) + '</span>' : '');
+      if (w) w.innerHTML = why ? '<span dir="auto">' + esc(why) + '</span>' : '';
     }
 
     /* ---- look (scoped to this screen only; colours follow the shell's theme variables) ---- */
@@ -339,12 +333,14 @@
 .vsw .ovc{max-width:820px;margin:0 auto 56px!important;padding:26px 22px;text-align:center}
 .vsw .two{max-width:820px;margin:0 auto 56px!important}.vsw .grid{margin-top:0!important}
 .vsw .card{padding:22px}.vsw h4{margin:0 0 14px}
-.vsw .sh{margin:110px auto 30px;text-align:center;font-size:19px}
+.vsw .sh{margin:110px auto 46px;text-align:center;font-size:19px}
+.vsw .lastd{max-width:820px;margin:-50px auto 56px;text-align:center}
+.vsw .ins .card h4{margin-bottom:22px}
 .vsw .sh::before{content:'';display:block;width:56px;height:2px;margin:0 auto 26px;border-radius:2px;background:var(--sbd)}
 .vsw .ins{gap:40px 28px}
 .vsw .ins .chip{margin:0 0 12px!important;padding:11px 14px!important}
 .vsw .ins .card .sm{margin-top:10px;line-height:1.9}
-.vsw .ins .card .big{margin:4px 0 8px}
+.vsw .ins .card .big{margin:16px 0 8px}
 /* skeleton while loading */
 .vsw .skc{color:var(--ink2)}
 .vsw .skb{display:block;height:12px;border-radius:8px;background:rgba(148,163,184,.16);margin:0 auto 12px;overflow:hidden;position:relative}

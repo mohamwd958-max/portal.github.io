@@ -1,6 +1,6 @@
 /* Thabit service worker: offline page + push notifications.
    Deliberately does NOT cache the app files, so updates always arrive immediately. */
-const VERSION = 'thabit-sw-107';
+const VERSION = 'thabit-sw-108';
 const OFFLINE = 'offline.html';
 /* same public (anon) values the dashboard already uses: needed only to report "delivered" / "clicked" */
 const SB = 'https://vkfexceitwjmxncwceqb.supabase.co';
