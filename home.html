@@ -2259,14 +2259,15 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
     var sec = document.createElement('div'); sec.className = 'tp-rqs tp-l';
     var hd = document.createElement('div'); hd.className = 'tp-hd'; hd.textContent = ar() ? 'المطلوب منك' : 'What is asked of you'; sec.appendChild(hd);
     RVALL.forEach(function (x) {
-      var age = Date.now() - Date.parse(x.created_at), fresh = x.status === 'open' && age < 864e5, open = x.status === 'open';
-      var r = document.createElement('div'); r.className = 'tp-rq' + (fresh ? ' open' : '') + (open && !fresh ? ' old' : '') + (x.status === 'done' ? ' old' : '');
+      var age = Date.now() - Date.parse(x.created_at), fresh = x.status === 'open' && age < 864e5, open = x.status === 'open', missed = x.status === 'missed';
+      var r = document.createElement('div'); r.className = 'tp-rq' + (fresh ? ' open' : '') + (open && !fresh ? ' old' : '') + (x.status === 'done' || missed ? ' old' : '');
       var tx = document.createElement('div'); tx.className = 'tx'; tx.dir = 'auto';
       if (x.subject) { var b = document.createElement('b'); b.textContent = x.subject; tx.appendChild(b); }
-      var t = document.createElement('span'); t.textContent = x.content || ''; tx.appendChild(t);
+      var t = document.createElement('span'); if (/^https?:\/\//i.test(String(x.content || '').trim())) { var al = document.createElement('a'); al.href = x.content; al.target = '_blank'; al.rel = 'noopener'; al.textContent = x.content; t.appendChild(al); } else t.textContent = x.content || ''; tx.appendChild(t);
       var sm = document.createElement('small'); sm.textContent = String(x.day || '').slice(0, 10) + (x.status === 'done' && x.done_at ? ' · ' + (ar() ? 'خلّصتها ' : 'done ') + String(x.done_at).slice(0, 10) : ''); tx.appendChild(sm);
       r.appendChild(tx);
       if (open) { var ck = document.createElement('button'); ck.type = 'button'; ck.className = 'ck'; ck.textContent = '\u2713'; ck.setAttribute('aria-label', 'done'); ck.onclick = function () { if (typeof VWM === 'undefined' || !VWM) rpc('trainee_review_done', { p_token: token, p_id: x.id }).catch(function () { }); x.status = 'done'; x.done_at = new Date().toISOString(); RVI = RVI.filter(function (z) { return z.id !== x.id; }); paintReq(); }; r.appendChild(ck); }
+      else if (missed) { var stm = document.createElement('span'); stm.className = 'st ex'; stm.textContent = ar() ? 'فاتت' : 'Missed'; r.appendChild(stm); }
       else { var st = document.createElement('span'); st.className = 'st ok'; st.textContent = ar() ? 'تم ✓' : 'Done ✓'; r.appendChild(st); }
       if (open && !fresh) { var ex = document.createElement('span'); ex.className = 'st ex'; ex.textContent = ar() ? 'فات ٢٤ ساعة' : '24h passed'; r.insertBefore(ex, r.lastChild); }
       sec.appendChild(r);

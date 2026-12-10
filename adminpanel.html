@@ -1853,6 +1853,15 @@ async function swReview(id){
     const v=k=>o.querySelector('#swv_'+k).value,st=v('s'),en=v('e'),day=v('d'),no=+v('n');
     if(!st||!en||!day||!(no>=1)){m.textContent='اكتب الرقم والتاريخ والبداية والنهاية';return}
     const mins=mins_(st,en);if(!mins){m.textContent='النهاية لازم تبقى بعد البداية';return}
+    if(b.dataset.swv==='ok'){
+      let pend=[];try{pend=await getJ('review_items?trainee_id=eq.'+r.id+'&revision_result=is.null&session_id=neq.'+id+'&session_id=not.is.null&select=id&limit=1')}catch(e9){}
+      if(pend.length){
+        const ov=document.createElement('div');ov.className='ibov';ov.innerHTML='<div><b>متأكد إنك مش عايز تراجع معاه؟</b><p class="hint" style="margin:6px 0 0">لسه في حاجات من المطلوب القديم ما اتقيّمتش (صح/غلط/ما تتحسبش).</p><div class="b"><button class="btn" data-o="rv">افتح المراجعة الأول</button><button class="btn ghost" data-o="go">اعتمد من غير مراجعة</button><button class="btn ghost" data-o="no">إلغاء</button></div></div>';
+        document.body.appendChild(ov);
+        const ch=await new Promise(res=>{ov.onclick=ev=>{const bb=ev.target.closest('[data-o]');if(bb)res(bb.dataset.o);else if(ev.target===ov)res('no')}});ov.remove();
+        if(ch==='no')return; if(ch==='rv'){m.textContent='افتح 📌 المطلوب من شريط أدوات الطالب وراجع، وبعدين ارجع اعتمد.';return}
+      }
+    }
     b.disabled=true;m.textContent='جاري الحفظ…';
     try{const ex=await getJ('daily_supply?select=id&trainee_id=eq.'+r.id+'&supply_date=eq.'+day+'&limit=1'),body={session_number:no,session_title:v('t')||null,sub_title:v('u')||null,start_time:st,end_time:en,total_minutes:mins,parts_count:1,session_type:'mono'};
       if(Array.isArray(ex)&&ex[0])await write('daily_supply?id=eq.'+ex[0].id,'PATCH',body);else await write('daily_supply','POST',Object.assign({trainee_id:r.id,supply_date:day},body));
