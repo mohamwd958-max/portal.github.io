@@ -2220,10 +2220,31 @@ function dashAct(a,i){
 }
 
 /* ===== History: المطلوبات · Requests (إجازات) · Finances · Vital signs · Dictation — كل حاجة متسجّلة، خلايا مطوية ===== */
-const HI={tab:'rv',data:null,open:{}};
+const HI={tab:'lg',data:null,open:{}};
 function hiWhen(v){return v?new Date(v).toLocaleString('en-GB',{timeZone:'Africa/Cairo',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):''}
 function hiDay(v){return v?String(v).slice(0,10):''}
 function hiFold(k,head,body){return '<div class="card ibc" style="margin:8px 0"><div data-hifold="'+esc(k)+'" style="cursor:pointer">'+head+'</div>'+(HI.open[k]?'<div style="margin-top:8px">'+body+'</div>':'')+'</div>'}
+const hiIc={play:'<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',open:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>',tap:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 12V5a1.5 1.5 0 0 1 3 0v6M12 11V4a1.5 1.5 0 0 1 3 0v7M15 11.5V6a1.5 1.5 0 0 1 3 0v8M9 12l-1.5-1.5a1.4 1.4 0 0 0-2 2L9 16c1 3 3 5 6 5h1a4 4 0 0 0 4-4v-4"/></svg>'};
+function hiLabel(e){const b=e.button||'';const nm={ydict:'قاموسك',dandana:'دندنة',qol:'كلمات وأصوات',dict:'إملاء',res:'الموارد',mirror:'المرآة',messenger:'المرسال',compass:'البوصلة',library:'الوسائط',space:'Space'}[b]||b;
+  return (e.action==='open'?'فتح ':e.action==='play'?'سمع ':'دخل ')+(nm||'')+(e.label?' · '+e.label:'')}
+function hiEvRow(e){return '<div style="display:flex;gap:8px;align-items:center;padding:4px 0;border-top:1px solid rgba(255,255,255,.06)"><span style="opacity:.75">'+(hiIc[e.action]||hiIc.tap)+'</span><span dir="auto" style="flex:1;font-size:12.5px">'+esc(hiLabel(e))+'</span><small class="hint" style="direction:ltr">'+new Date(e.at).toLocaleTimeString('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit'})+'</small></div>'}
+function hiGroupLog(d){
+  const evs=(d.log_events||[]).slice(),live=(d.log_sessions||[]).filter(s=>s.status==='done'||s.status==='running'||s.status==='pending');
+  const toMs=(day,t)=>new Date(day+'T'+(t||'00:00:00').slice(0,8)+'+02:00').getTime();
+  const mono=live.map(s=>({day:s.day,a:toMs(s.day,s.start_time),b:s.end_time?toMs(s.day,s.end_time):Date.now(),n:s.session_number}));
+  const used=new Set();const byDay={};
+  evs.forEach((e,i)=>{const t=new Date(e.at).getTime(),day=new Date(e.at).toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
+    const m=mono.find(s=>t>=s.a&&t<=s.b);byDay[day]=byDay[day]||{mono:{},solo:[]};
+    if(m){const k=m.n+':'+m.a;byDay[day].mono[k]=byDay[day].mono[k]||{n:m.n,events:[]};byDay[day].mono[k].events.push(e)}
+    else byDay[day].solo.push(e)});
+  return Object.keys(byDay).sort().reverse().map(day=>{
+    const g=byDay[day],monoKeys=Object.keys(g.mono),parts=[];
+    monoKeys.forEach(k=>{const mm=g.mono[k];parts.push(hiFold('lgm'+day+k,'<b>جلسة #'+(mm.n||'—')+' · mono</b> · <span class="hint">'+mm.events.length+' حركة</span>',mm.events.map(hiEvRow).join('')))});
+    if(g.solo.length)parts.push(hiFold('lgs'+day,'<b>استخدام لوحده · solo</b> · <span class="hint">'+g.solo.length+' حركة</span>',g.solo.map(hiEvRow).join('')));
+    const plain=monoKeys.map(k=>'جلسة #'+(g.mono[k].n||'—')+' (mono):\n'+g.mono[k].events.map(e=>'  '+new Date(e.at).toLocaleTimeString('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit'})+' — '+hiLabel(e)).join('\n')).concat(g.solo.length?['استخدام لوحده (solo):\n'+g.solo.map(e=>'  '+new Date(e.at).toLocaleTimeString('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit'})+' — '+hiLabel(e)).join('\n')]:[]).join('\n\n');
+    return hiFold('lgd'+day,'<b>'+hiDay(day)+'</b> · <span class="hint">'+(monoKeys.length?monoKeys.length+' mono':'')+(monoKeys.length&&g.solo.length?' + ':'')+(g.solo.length?'solo':'')+'</span><button type="button" data-hicopy="'+esc(encodeURIComponent(hiDay(day)+'\n\n'+plain))+'" style="float:left;border:0;background:#334155;color:#fff;border-radius:8px;padding:3px 10px;font-size:11px">Copy</button>',parts.join(''));
+  }).join('')||'<div class="pcard">مفيش حركة متسجّلة.</div>';
+}
 function hiRv(x){const st=x.status==='done'?'✓ تمّت':x.status==='missed'?'فاتت':'مفتوحة',rr=x.revision_result==='right'?'· مراجعة: صح':x.revision_result==='wrong'?'· مراجعة: غلط':x.revision_result==='out'?'· مراجعة: ما بتتحسبش':'';
   return hiFold('rv'+x.id,'<b dir="auto">'+esc(x.subject||'مطلوب')+'</b> · <span class="hint">'+hiDay(x.day)+' · '+st+(x.added_after_close?' · اتضاف بعد القفل':'')+'</span>',
     '<div dir="auto" style="white-space:pre-wrap">'+esc(x.content||'')+'</div><div class="hint" style="margin-top:4px">اتبعتت '+hiWhen(x.created_at)+(x.done_at?' · خلّصها '+hiWhen(x.done_at):'')+' '+rr+'</div>')}
@@ -2239,19 +2260,21 @@ function hiVit(x){return hiFold('vt'+x.id,'<b>جلسة #'+(x.session_number||'�
    +'<div class="hint">حضور '+(x.attendance??'—')+' · سلوك '+(x.attitude??'—')+' · مهارات '+(x.soft_skills??'—')+' · أداء '+(x.performance??'—')+'</div>')}
 function hiBody(){
   const d=HI.data;if(!d)return '<div class="pcard">جاري التحميل…</div>';
-  const tabs=[['rv','المطلوبات',d.review.length],['rq','Requests',d.requests.length],['fn','Finances',d.finances.length],['vt','Vital signs',d.vitals.length],['dc','Dictation',d.dictation.length]];
+  const tabs=[['lg','Log',(d.log_events||[]).length],['rv','المطلوبات',d.review.length],['rq','Requests',d.requests.length],['fn','Finances',d.finances.length],['vt','Vital signs',d.vitals.length],['dc','Dictation',d.dictation.length]];
+  if(HI.tab==='lg')return '<div class="seg ibseg" style="margin-bottom:12px">'+tabs.map(t=>'<button data-hitab="'+t[0]+'" class="'+(HI.tab===t[0]?'on':'')+'">'+t[1]+' · '+t[2]+'</button>').join('')+'</div>'+hiGroupLog(d);
   const list=HI.tab==='rv'?d.review.map(hiRv):HI.tab==='rq'?d.requests.map(hiReq):HI.tab==='fn'?d.finances.map(hiFin):HI.tab==='vt'?d.vitals.map(hiVit):d.dictation.map(hiDic);
   return '<div class="seg ibseg" style="margin-bottom:12px">'+tabs.map(t=>'<button data-hitab="'+t[0]+'" class="'+(HI.tab===t[0]?'on':'')+'">'+t[1]+' · '+t[2]+'</button>').join('')+'</div>'
    +(list.length?list.join(''):'<div class="pcard">مفيش حاجة هنا.</div>');
 }
 function histOpen(i){
-  HI.tab='rv';HI.data=null;HI.open={};
+  HI.tab='lg';HI.data=null;HI.open={};
   document.getElementById('histov')?.remove();
   const o=document.createElement('div');o.id='histov';o.style.cssText='position:fixed;inset:0;z-index:1002;background:rgba(0,0,0,.6);overflow:auto;padding:14px';
   const paint=()=>{o.innerHTML='<div class="wrap" style="max-width:560px;margin:0 auto"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">History · '+esc(ST[i][0])+'</h3><button class="btn ghost" data-histx style="height:32px">✕</button></div>'+hiBody()+'</div>'};
   o.onclick=e=>{
     if(e.target===o||e.target.closest('[data-histx]')){o.remove();return}
     const ft=e.target.closest('[data-hitab]');if(ft){HI.tab=ft.dataset.hitab;paint();return}
+    const cp=e.target.closest('[data-hicopy]');if(cp){const txt=decodeURIComponent(cp.dataset.hicopy);(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{cp.textContent='✓';setTimeout(()=>cp.textContent='Copy',1200)}).catch(()=>{cp.textContent='✗';setTimeout(()=>cp.textContent='Copy',1200)});return}
     const fo=e.target.closest('[data-hifold]');if(fo){const k=fo.dataset.hifold;HI.open[k]=!HI.open[k];paint();return}
   };
   paint();document.body.appendChild(o);
