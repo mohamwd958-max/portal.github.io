@@ -2063,7 +2063,7 @@ function dashRow(s,i){
   let h='<button class="st" data-di="'+i+'"><span class="av">'+esc(s[0].trim().charAt(0).toUpperCase())+'</span><span dir="auto">'+esc(s[0])+'</span>'+dwBadge(s[2])+'<i class="td" style="background:'+FL[s[3]||'all'][1]+'"></i></button>';
   if(DB.open===i)h+='<div class="card" style="margin:4px 0 10px;padding:10px">'+attSeg(i)+dwLoginBox(i)
     +(DB.msg&&DB.open===i?'<p class="hint" role="status" style="margin:10px 0 0;font-weight:700">'+esc(DB.msg)+(DB.link&&!DB.busy?' <a href="'+esc(DB.link)+'" target="_blank" rel="noopener" style="color:#60a5fa;font-weight:800">افتح صفحة المتدرب ↗</a>':'')+'</p>':'')
-    +'<div class="row" style="margin-top:10px"><button class="btn ghost" data-dact="prof" data-i="'+i+'">Profile</button><button class="btn ghost" data-dact="cal" data-i="'+i+'">Timeline</button><button class="btn ghost" data-dact="stu" data-i="'+i+'">المنهج</button><button class="btn ghost" data-dact="lib" data-i="'+i+'">الوسائط</button><button class="btn ghost" data-dact="view" data-i="'+i+'">View page</button><button class="btn ghost" data-dact="del" data-i="'+i+'" style="color:#ef4444">Delete account</button></div></div>';
+    +'<div class="row" style="margin-top:10px"><button class="btn ghost" data-dact="prof" data-i="'+i+'">Profile</button><button class="btn ghost" data-dact="hist" data-i="'+i+'">History</button><button class="btn ghost" data-dact="cal" data-i="'+i+'">Timeline</button><button class="btn ghost" data-dact="stu" data-i="'+i+'">المنهج</button><button class="btn ghost" data-dact="lib" data-i="'+i+'">الوسائط</button><button class="btn ghost" data-dact="view" data-i="'+i+'">View page</button><button class="btn ghost" data-dact="del" data-i="'+i+'" style="color:#ef4444">Delete account</button></div></div>';
   return h;
 }
 function dashList(){
@@ -2213,9 +2213,49 @@ async function dashDel(i){
 }
 function dashAct(a,i){
   if(a==='prof'){DB.view='profile';DB.prof=i;dashPaint();$('lbody').scrollTop=0}
+  else if(a==='hist')histOpen(i);
   else if(a==='view')dashOpen(i);else if(a==='del')dashDel(i);
   else if(a==='cal'||a==='lib'){cur=i;page=null;openPage(a)}
   else if(a==='stu'){if(!window.ThabitAdmin)return alert('ملف js/thabit-admin.js مش متحمّل.');ThabitAdmin.openStudent(ST[i][2].id)}
+}
+
+/* ===== History: المطلوبات · Requests (إجازات) · Finances · Vital signs · Dictation — كل حاجة متسجّلة، خلايا مطوية ===== */
+const HI={tab:'rv',data:null,open:{}};
+function hiWhen(v){return v?new Date(v).toLocaleString('en-GB',{timeZone:'Africa/Cairo',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):''}
+function hiDay(v){return v?String(v).slice(0,10):''}
+function hiFold(k,head,body){return '<div class="card ibc" style="margin:8px 0"><div data-hifold="'+esc(k)+'" style="cursor:pointer">'+head+'</div>'+(HI.open[k]?'<div style="margin-top:8px">'+body+'</div>':'')+'</div>'}
+function hiRv(x){const st=x.status==='done'?'✓ تمّت':x.status==='missed'?'فاتت':'مفتوحة',rr=x.revision_result==='right'?'· مراجعة: صح':x.revision_result==='wrong'?'· مراجعة: غلط':x.revision_result==='out'?'· مراجعة: ما بتتحسبش':'';
+  return hiFold('rv'+x.id,'<b dir="auto">'+esc(x.subject||'مطلوب')+'</b> · <span class="hint">'+hiDay(x.day)+' · '+st+(x.added_after_close?' · اتضاف بعد القفل':'')+'</span>',
+    '<div dir="auto" style="white-space:pre-wrap">'+esc(x.content||'')+'</div><div class="hint" style="margin-top:4px">اتبعتت '+hiWhen(x.created_at)+(x.done_at?' · خلّصها '+hiWhen(x.done_at):'')+' '+rr+'</div>')}
+function hiReq(x){return hiFold('rq'+x.id,'<b>'+esc(x.title||'إجازة')+'</b> · <span class="hint">'+hiWhen(x.created_at)+' · '+esc(x.status||'')+'</span>',
+    '<div dir="auto" style="white-space:pre-wrap">'+esc(x.details||'')+'</div>'+((x.dates||[]).length?'<div class="chips" style="margin-top:6px">'+x.dates.map(d=>'<span>'+hiDay(d)+'</span>').join('')+'</div>':'')+(x.admin_reply?'<div class="hint" style="margin-top:6px">الرد: '+esc(x.admin_reply)+'</div>':''))}
+function hiDic(x){return hiFold('dc'+x.id,'<b>إملاء #'+x.id+'</b> · <span class="hint">'+hiWhen(x.created_at)+' · '+(x.score!=null?x.score+'/10':x.submitted_at?'اتقيّمت':'لسه')+'</span>',
+    '<div dir="ltr" style="direction:ltr"><b>الصح:</b> '+esc(x.text||'')+'</div>'+(x.answer!=null?'<div dir="auto" style="margin-top:4px"><b>كتب:</b> '+esc(x.answer)+'</div>':'<div class="hint">لسه ما سلّمش</div>'))}
+function hiFin(x){return hiFold('fn'+x.id,'<b>'+esc(x.period||'')+'</b> · <span class="hint">'+(x.amount!=null?x.amount+' ج.م':'')+' · '+esc(x.status||'')+'</span>',
+    '<div class="hint">استحقاق: '+hiDay(x.due_on)+(x.issued_on?' · اتسجّلت '+hiDay(x.issued_on):'')+'</div>'+(x.paid_at?'<div class="hint">اتدفعت '+hiWhen(x.paid_at)+(x.paid_amount!=null?' · '+x.paid_amount+' ج.م':'')+'</div>':'<div class="hint">لسه ما اتدفعتش</div>'))}
+function hiVit(x){return hiFold('vt'+x.id,'<b>جلسة #'+(x.session_number||'—')+'</b> · <span class="hint">'+hiDay(x.supply_date)+'</span>',
+    '<div class="hint">الالتزام: '+(x.compliance!=null?x.compliance+'/10':'—')+(x.compliance_details?' ('+esc(x.compliance_details)+')':'')+'</div>'
+   +'<div class="hint">المراجعة: '+(x.revision!=null?x.revision+'/10':'—')+(x.revision_details?' ('+esc(x.revision_details)+')':'')+'</div>'
+   +'<div class="hint">حضور '+(x.attendance??'—')+' · سلوك '+(x.attitude??'—')+' · مهارات '+(x.soft_skills??'—')+' · أداء '+(x.performance??'—')+'</div>')}
+function hiBody(){
+  const d=HI.data;if(!d)return '<div class="pcard">جاري التحميل…</div>';
+  const tabs=[['rv','المطلوبات',d.review.length],['rq','Requests',d.requests.length],['fn','Finances',d.finances.length],['vt','Vital signs',d.vitals.length],['dc','Dictation',d.dictation.length]];
+  const list=HI.tab==='rv'?d.review.map(hiRv):HI.tab==='rq'?d.requests.map(hiReq):HI.tab==='fn'?d.finances.map(hiFin):HI.tab==='vt'?d.vitals.map(hiVit):d.dictation.map(hiDic);
+  return '<div class="seg ibseg" style="margin-bottom:12px">'+tabs.map(t=>'<button data-hitab="'+t[0]+'" class="'+(HI.tab===t[0]?'on':'')+'">'+t[1]+' · '+t[2]+'</button>').join('')+'</div>'
+   +(list.length?list.join(''):'<div class="pcard">مفيش حاجة هنا.</div>');
+}
+function histOpen(i){
+  HI.tab='rv';HI.data=null;HI.open={};
+  document.getElementById('histov')?.remove();
+  const o=document.createElement('div');o.id='histov';o.style.cssText='position:fixed;inset:0;z-index:1002;background:rgba(0,0,0,.6);overflow:auto;padding:14px';
+  const paint=()=>{o.innerHTML='<div class="wrap" style="max-width:560px;margin:0 auto"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">History · '+esc(ST[i][0])+'</h3><button class="btn ghost" data-histx style="height:32px">✕</button></div>'+hiBody()+'</div>'};
+  o.onclick=e=>{
+    if(e.target===o||e.target.closest('[data-histx]')){o.remove();return}
+    const ft=e.target.closest('[data-hitab]');if(ft){HI.tab=ft.dataset.hitab;paint();return}
+    const fo=e.target.closest('[data-hifold]');if(fo){const k=fo.dataset.hifold;HI.open[k]=!HI.open[k];paint();return}
+  };
+  paint();document.body.appendChild(o);
+  rpcA('admin_history',{p_tid:ST[i][2].id}).then(r=>{HI.data=r||{review:[],requests:[],finances:[],vitals:[],dictation:[]};paint()}).catch(e=>{o.querySelector('.wrap').insertAdjacentHTML('beforeend','<div class="pcard">❌ '+esc(e.message)+'</div>')});
 }
 
 $('sbtn').onclick=()=>side(!$('side').classList.contains('on'));
