@@ -394,6 +394,7 @@
   }
   /* opening the View page near his session time punches in by itself (no need to press Punch) */
   async function autoPunch() {
+    return; /* punch in is never automatic any more: the app asks first ("session time started - punch in?") */
     try {
       if (P.st !== 'idle') return;
       var r = await api('basic_info?select=session_time,first_session,days_a_week,status_as_of_today&id=eq.' + ID); r = r && r[0]; if (!r) return;
