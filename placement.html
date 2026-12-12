@@ -930,6 +930,54 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
 #pl-done .pd-btns{flex-direction:column;align-items:center}
 #pl-done .wa-primary{font-size:1.1rem;padding:15px 30px}
 </style>
+<style>
+/* ===== Batch scene: moon surface, chairs, trainer — shown once before the student path opens ===== */
+#bsc-ov{position:fixed;inset:0;z-index:900;background:radial-gradient(ellipse at 50% 20%,#0b1430 0%,#05070f 60%,#020206 100%);overflow:hidden;opacity:0;transition:opacity .5s}
+#bsc-ov.show{opacity:1}
+#bsc-ov .bsc-skip{position:absolute;top:14px;inset-inline-end:14px;z-index:30;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25);color:#cfd8ff;border-radius:999px;padding:7px 16px;font:700 .82rem var(--font-ar,sans-serif);cursor:pointer}
+#bsc-ov .bsc-star{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;opacity:.7;animation:bscTw 3s ease-in-out infinite}
+@keyframes bscTw{0%,100%{opacity:.15}50%{opacity:.9}}
+#bsc-ov .bsc-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;perspective:1100px}
+#bsc-ov .bsc-moon{position:absolute;left:50%;bottom:-38vmin;width:150vmin;height:150vmin;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.05),rgba(255,255,255,0) 55%);border:1px solid rgba(140,170,255,.35);box-shadow:0 0 90px rgba(90,120,220,.18) inset}
+#bsc-ov .bsc-moon::before{content:'';position:absolute;inset:0;border-radius:50%;background-image:repeating-linear-gradient(0deg,rgba(130,170,255,.22) 0 1px,transparent 1px 7.5%),repeating-linear-gradient(90deg,rgba(130,170,255,.22) 0 1px,transparent 1px 7.5%);-webkit-mask-image:radial-gradient(circle at 50% 30%,#000 62%,transparent 72%);mask-image:radial-gradient(circle at 50% 30%,#000 62%,transparent 72%)}
+#bsc-ov .bsc-arena{position:relative;width:min(92vw,620px);height:min(92vw,620px);transform:rotateX(52deg);transform-style:preserve-3d}
+#bsc-ov .bsc-chair{position:absolute;top:50%;left:50%;width:46px;height:46px;margin:-23px;transform-style:preserve-3d;cursor:pointer;transition:filter .2s}
+#bsc-ov .bsc-chair svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}
+#bsc-ov .bsc-chair .bsc-cn{fill:#cfe0ff;font:800 13px var(--font-en,sans-serif);text-anchor:middle}
+#bsc-ov .bsc-chair.taken svg{opacity:.3}
+#bsc-ov .bsc-chair.mine svg path,#bsc-ov .bsc-chair.mine svg line{stroke:#34d399!important}
+#bsc-ov .bsc-chair:not(.taken):hover svg path,#bsc-ov .bsc-chair:not(.taken):hover svg line{stroke:#ffd166}
+#bsc-ov .bsc-chair.pickable{animation:bscPulse 1.4s ease-in-out infinite}
+@keyframes bscPulse{0%,100%{filter:drop-shadow(0 0 0 rgba(255,209,102,0))}50%{filter:drop-shadow(0 0 10px rgba(255,209,102,.65))}}
+#bsc-ov .bsc-table{position:absolute;top:50%;left:50%;width:54px;height:54px;margin:-27px;transform-style:preserve-3d}
+#bsc-ov .bsc-table svg{width:100%;height:100%;overflow:visible}
+#bsc-ov .bsc-trainer{position:absolute;top:50%;left:50%;width:78px;height:120px;margin:-100px 0 0 -39px;transform-style:preserve-3d;transform:rotateX(-52deg);cursor:pointer;z-index:5}
+#bsc-ov .bsc-trainer svg{width:100%;height:100%;overflow:visible}
+#bsc-ov .bsc-trainer .bsc-visor{transition:transform .5s cubic-bezier(.2,1.4,.4,1)}
+#bsc-ov .bsc-trainer.greet .bsc-visor{transform:translateY(-7px) rotate(-8deg)}
+#bsc-ov .bsc-trainer .bsc-shine{opacity:0;transform:translateX(-30px)}
+#bsc-ov .bsc-trainer.greet .bsc-shine{animation:bscShine 1s ease .15s 1}
+@keyframes bscShine{0%{opacity:0;transform:translateX(-30px)}30%{opacity:1}100%{opacity:0;transform:translateX(30px)}}
+#bsc-ov .bsc-trainer .bsc-arm{transform-origin:62% 40%;transition:transform .45s cubic-bezier(.2,1.4,.4,1)}
+#bsc-ov .bsc-trainer.greet .bsc-arm{transform:rotate(-55deg)}
+#bsc-ov .bsc-bub{position:absolute;left:50%;top:14%;transform:translateX(-50%);width:min(88vw,300px);background:#10162a;border:1px solid #3b4a7a;color:#e8ecff;border-radius:16px;padding:14px 16px;text-align:center;font:700 .98rem/1.7 var(--font-ar,sans-serif);box-shadow:0 10px 30px rgba(0,0,0,.5);z-index:20;opacity:0;pointer-events:none;transition:opacity .35s,transform .35s}
+#bsc-ov .bsc-bub.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#bsc-ov .bsc-bub .bb-row{display:flex;gap:8px;justify-content:center;margin-top:10px}
+#bsc-ov .bsc-bub button{border:0;border-radius:999px;padding:9px 20px;font:800 .9rem var(--font-ar,sans-serif);cursor:pointer}
+#bsc-ov .bsc-bub .bb-y{background:#34d399;color:#03241a}
+#bsc-ov .bsc-bub .bb-n{background:rgba(255,255,255,.12);color:#e8ecff}
+#bsc-ov .bsc-term{position:absolute;inset:auto 0 0 0;margin:0 auto;bottom:0;width:min(94vw,460px);max-height:62vh;overflow:auto;background:#000;border:1px solid #1f6b3a;border-radius:14px 14px 0 0;padding:16px 16px 22px;font:14px/1.7 'Courier New',monospace;color:#39ff6a;text-shadow:0 0 6px rgba(57,255,106,.55);white-space:pre-wrap;z-index:25;transform:translateY(100%);transition:transform .4s}
+#bsc-ov .bsc-term.show{transform:translateY(0)}
+#bsc-ov .bsc-term .bt-cur{display:inline-block;width:8px;background:#39ff6a;animation:bscBlink 1s step-end infinite}
+@keyframes bscBlink{50%{opacity:0}}
+#bsc-ov .bsc-term .bt-close{display:block;margin:12px auto 0;background:none;border:1px solid #1f6b3a;color:#39ff6a;border-radius:8px;padding:6px 18px;font:700 .85rem monospace;cursor:pointer}
+#bsc-ov .bsc-wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:28;background:rgba(2,4,12,.72);opacity:0;pointer-events:none;transition:opacity .35s}
+#bsc-ov .bsc-wrap.show{opacity:1;pointer-events:auto}
+#bsc-ov .bsc-wrap>div{width:min(88vw,340px);background:#10162a;border:1px solid #3b4a7a;border-radius:18px;padding:22px 20px;text-align:center;color:#e8ecff;font:700 .98rem/1.9 var(--font-ar,sans-serif)}
+#bsc-ov .bsc-wrap .bw-chair{font-size:2.3rem;font-weight:900;color:#34d399;margin:4px 0}
+#bsc-ov .bsc-wrap button{margin-top:12px;border:0;border-radius:999px;padding:11px 26px;font:800 .95rem var(--font-ar,sans-serif);background:#34d399;color:#03241a;cursor:pointer}
+@media (max-width:480px){#bsc-ov .bsc-arena{width:92vmin;height:92vmin}#bsc-ov .bsc-trainer{width:64px;height:98px;margin:-84px 0 0 -32px}}
+</style>
 </head>
 <body>
 
@@ -2912,6 +2960,195 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
 })();
 </script>
 <script>
+/* ===== Batch scene: moon / chairs / trainer — shown once to a student before stage1 opens ===== */
+(function () {
+  var SBU = 'https://vkfexceitwjmxncwceqb.supabase.co', KEYA = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZrZmV4Y2VpdHdqbXhuY3djZXFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzMzY5MTEsImV4cCI6MjEwNTkxMjkxMX0.6ArXtykrZhdNInphpg_LQTIvULkpwnnlzHA3dKhrNoI';
+  function sid() { try { var s = localStorage.getItem('thabit_pl_sid'); if (!s) { s = 's' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36); localStorage.setItem('thabit_pl_sid', s); } return s; } catch (e) { return 's' + Math.random().toString(36).slice(2, 14); } }
+  function rpc(fn, b) { return fetch(SBU + '/rest/v1/rpc/' + fn, { method: 'POST', keepalive: true, headers: { apikey: KEYA, Authorization: 'Bearer ' + KEYA, 'Content-Type': 'application/json' }, body: JSON.stringify(b || {}) }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
+  var geo = null;
+  function fetchGeo() {
+    try {
+      return Promise.race([
+        fetch('https://ipapi.co/json/').then(function (r) { return r.ok ? r.json() : null; }),
+        new Promise(function (res) { setTimeout(function () { res(null); }, 2500); })
+      ]).then(function (j) { geo = j ? { ip: j.ip, country: j.country_name, region: j.region } : null; return geo; }).catch(function () { return null; });
+    } catch (e) { return Promise.resolve(null); }
+  }
+  function tone(freq, dur, type) {
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
+      if (!tone._c) tone._c = new Ctx();
+      var c = tone._c, o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'square'; o.frequency.value = freq; o.connect(g); g.connect(c.destination);
+      g.gain.setValueAtTime(.05, c.currentTime); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + dur);
+      o.start(); o.stop(c.currentTime + dur);
+    } catch (e) {}
+  }
+  function blip() { tone(620 + Math.random() * 420, .02, 'square'); }
+  function radarPing() { tone(880, .12, 'sine'); setTimeout(function () { tone(440, .18, 'sine'); }, 130); }
+
+  var CHAIR_SVG = '<svg viewBox="0 0 40 40"><g fill="none" stroke="#8aa0ff" stroke-width="2.2" stroke-linecap="round"><path d="M10 14 Q10 8 20 8 Q30 8 30 14"/><path d="M10 14 L10 26"/><path d="M30 14 L30 26"/><path d="M8 26 L32 26"/><path d="M9 26 L7 36"/><path d="M31 26 L33 36"/><path d="M13 26 L12 34"/><path d="M27 26 L28 34"/><path d="M10 14 Q20 20 30 14"/></g><text class="bsc-cn" x="20" y="22"></text></svg>';
+  var TABLE_SVG = '<svg viewBox="0 0 44 44"><g fill="none" stroke="#6b7fc9" stroke-width="2"><ellipse cx="22" cy="14" rx="14" ry="5"/><path d="M10 14 L13 34"/><path d="M34 14 L31 34"/><ellipse cx="22" cy="35" rx="9" ry="3"/><path d="M17 10 Q22 4 27 10" stroke-width="1.6"/></g></svg>';
+  var TRAINER_SVG = '<svg viewBox="0 0 78 120"><g fill="none" stroke="#cfe0ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
+    '<circle cx="39" cy="28" r="20"/>' +
+    '<g class="bsc-visor"><path d="M21 26 Q39 36 57 26" stroke-width="3"/><rect x="21" y="20" width="36" height="8" rx="4" fill="rgba(140,170,255,.18)" stroke="#8aa0ff"/><rect x="41" y="40" width="0" height="0"/>' +
+      '<g class="bsc-shine"><line x1="24" y1="10" x2="30" y2="34" stroke="#fff" stroke-width="1.4" opacity=".8"/></g></g>' +
+    '<path d="M39 48 L39 85" stroke-width="5"/>' +
+    '<path d="M39 85 L26 116" stroke-width="5"/><path d="M39 85 L52 116" stroke-width="5"/>' +
+    '<g class="bsc-arm"><path d="M39 54 L62 70" stroke-width="5"/><circle cx="62" cy="70" r="3.4" fill="#cfe0ff"/></g>' +
+    '<path d="M39 54 L18 68 L14 86" stroke-width="5"/>' +
+    '</g></svg>';
+
+  var ov, arena, trainerEl, bubbleTimer, state = {};
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+
+  function layoutChairs(n, radius) {
+    var arr = [];
+    for (var i = 0; i < n; i++) {
+      var ang = (-90 + i * 360 / n) * Math.PI / 180;
+      arr.push({ n: i + 1, x: Math.cos(ang) * radius, y: Math.sin(ang) * radius });
+    }
+    return arr;
+  }
+
+  function bubble(html, autoHideMs) {
+    clearTimeout(bubbleTimer);
+    var old = ov.querySelector('.bsc-bub'); if (old) old.remove();
+    var b = el('div', 'bsc-bub', html); ov.querySelector('.bsc-stage').appendChild(b);
+    requestAnimationFrame(function () { b.classList.add('show'); });
+    if (autoHideMs) bubbleTimer = setTimeout(function () { b.classList.remove('show'); setTimeout(function () { b.remove(); }, 350); }, autoHideMs);
+    return b;
+  }
+  function hideBubble() { var b = ov.querySelector('.bsc-bub'); if (b) { b.classList.remove('show'); setTimeout(function () { b.remove(); }, 350); } }
+
+  function startJoinFlow() {
+    var b = bubble('ناوي تدخل الدفعة دي يا بطل؟<div class="bb-row"><button class="bb-y" data-a="jy">أيوه</button><button class="bb-n" data-a="jn">لأ</button></div>');
+    b.onclick = function (e) {
+      var a = e.target.closest('[data-a]'); if (!a) return;
+      hideBubble(); rpc('pub_batch_decision', { p_wave: state.wave.id, p_sid: sid(), p_wants: a.dataset.a === 'jy' });
+      if (a.dataset.a === 'jy') startChairPick();
+      else {
+        var when = state.wave.closes_on ? ' قبل يوم ' + fmtDay(state.wave.closes_on) : '';
+        bubble('ولا يهمّك يا صديقي 🙂 بس يا ريت ترجع' + when + ' لو غيّرت رأيك، لأن التسجيل بيقفل بعد كده.', 4200);
+        setTimeout(finish, 4400);
+      }
+    };
+  }
+  function fmtDay(d) { var MON = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']; var x = String(d).split('-'); return +x[2] + ' ' + MON[+x[1] - 1]; }
+
+  function startChairPick() {
+    bubble('قشطة! اختار كرسيك من اللي فاضي. الكرسي الأول بياخد أولوية في اختيار مواعيده، وكل ما الرقم يتأخر شوية بتقل المرونة — ميزة بسيطة لمين بيوصل بدري.', 6000);
+    rpc('pub_batch_chairs', { p_wave: state.wave.id }).then(function (taken) {
+      taken = Array.isArray(taken) ? taken : [];
+      arena.querySelectorAll('.bsc-chair').forEach(function (c) {
+        var n = +c.dataset.n;
+        if (taken.indexOf(n) === -1) c.classList.add('pickable'); else c.classList.add('taken');
+      });
+    });
+  }
+
+  function pickChair(n, c) {
+    if (c.classList.contains('taken')) return;
+    rpc('pub_batch_chair_pick', { p_wave: state.wave.id, p_sid: sid(), p_chair: n }).then(function (r) {
+      if (r && r.ok) {
+        arena.querySelectorAll('.bsc-chair.pickable').forEach(function (x) { x.classList.remove('pickable'); });
+        c.classList.add('mine');
+        showWrap(n);
+      } else {
+        c.classList.add('taken'); c.classList.remove('pickable');
+        bubble('آه للأسف حد سبقك على الكرسي ده، اختار غيره 🙂', 2600);
+      }
+    });
+  }
+
+  function showWrap(n) {
+    var w = el('div', 'bsc-wrap show', '<div><div>تمام يا بطل، اتسجّلت مبدئيًا في<br><b dir="auto">' + esc1(state.wave.name) + '</b></div><div class="bw-chair">كرسي رقم ' + n + '</div><div style="font-size:.85rem;opacity:.8">هنفضّل محتفظين بمكانك، وتقدر تكمّل باقي الخطوات دلوقتي</div><button data-a="go">يلا نكمّل</button></div>');
+    ov.appendChild(w);
+    w.onclick = function (e) { if (e.target.closest('[data-a]')) finish(); };
+  }
+
+  function trainerGreet() {
+    if (state.greeted) return; state.greeted = true;
+    trainerEl.classList.add('greet');
+    radarPing();
+    rpc('pub_batch_touch', { p_wave: state.wave.id, p_sid: sid() }).then(function () { if (geo) rpc('pub_batch_touch', { p_wave: state.wave.id, p_sid: sid(), p_ip: geo.ip, p_country: geo.country, p_region: geo.region }); });
+    rpc('pub_batch_event', { p_wave: state.wave.id, p_sid: sid(), p_kind: 'scene_open' });
+    setTimeout(function () {
+      var b = bubble('أعمل لك قهوة؟ ☕<div class="bb-row"><button class="bb-y" data-a="cy">آه ياريت</button><button class="bb-n" data-a="cn">لأ شكرًا</button></div>', 6500);
+      b.onclick = function (e) {
+        var a = e.target.closest('[data-a]'); if (!a) return;
+        rpc('pub_batch_event', { p_wave: state.wave.id, p_sid: sid(), p_kind: a.dataset.a === 'cy' ? 'coffee_yes' : 'coffee_no' });
+        hideBubble();
+        bubble(a.dataset.a === 'cy' ? 'هههه طب خليها، كنت بهزر بس 😄' : 'تمام، أصلًا ما كنتش هعملها، كنت بهزر معاك 😄', 2600);
+        setTimeout(startJoinFlow, 2800);
+      };
+    }, 650);
+  }
+
+  function trainerChallenge() {
+    rpc('pub_batch_event', { p_wave: state.wave.id, p_sid: sid(), p_kind: 'trainer_click' });
+    var b = bubble('ما تهزرش معايا، أنت ما تعرفش أنا مين والّا إيه؟<div class="bb-row"><button class="bb-y" data-a="yk">أعرفك</button><button class="bb-n" data-a="nk">لأ</button></div>');
+    b.onclick = function (e) {
+      var a = e.target.closest('[data-a]'); if (!a) return; hideBubble();
+      if (a.dataset.a === 'nk') showTerminal();
+    };
+  }
+
+  function esc1(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  function showTerminal() {
+    rpc('pub_batch_event', { p_wave: state.wave.id, p_sid: sid(), p_kind: 'bio_reveal' });
+    var txt = (state.wave.bio && String(state.wave.bio).trim()) || 'لسه المدرب ما كتبش نبذة عنه هنا 👀';
+    var term = el('div', 'bsc-term', '<div class="bt-out"></div><button class="bt-close">[ اقفل ]</button>');
+    ov.appendChild(term); requestAnimationFrame(function () { term.classList.add('show'); });
+    term.querySelector('.bt-close').onclick = function () { term.classList.remove('show'); setTimeout(function () { term.remove(); }, 400); };
+    var out = term.querySelector('.bt-out'), i = 0, full = '> جاري فتح ملف المدرب...\n\n' + txt;
+    var iv = setInterval(function () {
+      out.textContent = full.slice(0, i) ; i++;
+      if (i % 2 === 0) blip();
+      if (i > full.length) { clearInterval(iv); out.innerHTML = esc1(full) + '<span class="bt-cur"> </span>'; }
+    }, 22);
+  }
+
+  function finish() {
+    if (ov) { ov.classList.remove('show'); setTimeout(function () { if (ov && ov.parentNode) ov.remove(); }, 450); }
+    try { localStorage.setItem('thabit_batch_seen', '1'); } catch (e) {}
+    if (typeof state.onDone === 'function') state.onDone();
+  }
+
+  window.thBatchScene = function (onDone) {
+    var force = /[?&]scene\b/.test(location.search);
+    var seen = false; try { seen = !!localStorage.getItem('thabit_batch_seen'); } catch (e) {}
+    if (seen && !force) { onDone(); return; }
+    state = { onDone: onDone, greeted: false };
+    rpc('pub_batch_scene', {}).then(function (w) {
+      if (!w || !w.id) { onDone(); return; }
+      state.wave = w;
+      ov = el('div', '', ''); ov.id = 'bsc-ov';
+      var stars = ''; for (var s = 0; s < 36; s++) stars += '<i class="bsc-star" style="left:' + (Math.random() * 100) + '%;top:' + (Math.random() * 70) + '%;animation-delay:' + (Math.random() * 3) + 's"></i>';
+      ov.innerHTML = stars + '<button class="bsc-skip" data-a="skip">تخطّي ‹‹</button><div class="bsc-stage"><div class="bsc-moon"></div><div class="bsc-arena"></div></div>';
+      document.body.appendChild(ov);
+      arena = ov.querySelector('.bsc-arena');
+      var n = Math.max(3, Math.min(16, w.seats || 8)), radius = Math.min(230, 40 + n * 14);
+      layoutChairs(n, radius).forEach(function (p) {
+        var c = el('div', 'bsc-chair', CHAIR_SVG); c.dataset.n = p.n;
+        c.style.transform = 'translate3d(' + p.x + 'px,' + p.y + 'px,0)';
+        var txt = c.querySelector('.bsc-cn'); if (txt) txt.textContent = p.n;
+        c.addEventListener('click', function () { pickChair(+c.dataset.n, c); });
+        arena.appendChild(c);
+      });
+      var table = el('div', 'bsc-table', TABLE_SVG); arena.appendChild(table);
+      trainerEl = el('div', 'bsc-trainer', TRAINER_SVG); arena.appendChild(trainerEl);
+      trainerEl.addEventListener('click', function (e) { e.stopPropagation(); trainerChallenge(); });
+      ov.addEventListener('click', function (e) { if (e.target.closest('[data-a="skip"]')) finish(); });
+      requestAnimationFrame(function () { ov.classList.add('show'); });
+      fetchGeo();
+      setTimeout(trainerGreet, 900);
+    }).catch(function () { onDone(); });
+  };
+})();
+</script>
+<script>
 /* مسار الطالب / المدرب: مسار واحد في كل مرة، وتقدر تغيّر رأيك لحد ما توصل للآخر */
 (function () {
   var b = document.body, S = document.getElementById('pick-student'), T = document.getElementById('pick-trainer'), tp = document.getElementById('trainer-path');
@@ -2928,7 +3165,7 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
     try { if (k) sessionStorage.setItem(PK, k); else sessionStorage.removeItem(PK); } catch (e) {}
     if (go) setTimeout(function () { scrollTo(k === 's' ? document.getElementById('stage1-main') : k === 't' ? tp : null); }, 60);
   }
-  S.addEventListener('click', function () { set('s', true); });
+  S.addEventListener('click', function () { if (window.thBatchScene && !b.classList.contains('path-student')) thBatchScene(function () { set('s', true); }); else set('s', true); });
   T.addEventListener('click', function () { set('t', true); });
   document.getElementById('tp-back').addEventListener('click', function () { set(null); var st = document.querySelector('#swipe .stage'); if (st) st.scrollTo({ top: 0, behavior: 'smooth' }); });
   var k0 = null; try { k0 = sessionStorage.getItem(PK); } catch (e) {}
