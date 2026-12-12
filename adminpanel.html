@@ -2263,11 +2263,15 @@ function hiVit(x){return hiFold('vt'+x.id,'<b>جلسة #'+(x.session_number||'�
     '<div class="hint">الالتزام: '+(x.compliance!=null?x.compliance+'/10':'—')+(x.compliance_details?' ('+esc(x.compliance_details)+')':'')+'</div>'
    +'<div class="hint">المراجعة: '+(x.revision!=null?x.revision+'/10':'—')+(x.revision_details?' ('+esc(x.revision_details)+')':'')+'</div>'
    +'<div class="hint">حضور '+(x.attendance??'—')+' · سلوك '+(x.attitude??'—')+' · مهارات '+(x.soft_skills??'—')+' · أداء '+(x.performance??'—')+'</div>')}
+function hiSt(x){const lb=x.kind==='password'?'تغيير الباسورد':'تغيير الحالة';
+  return hiFold('sl'+x.id,'<b>'+lb+'</b> · <span class="hint">'+hiWhen(x.created_at)+'</span>',
+    (x.kind==='password'?'<div class="hint">اتعمل باسورد جديد</div>':'<div class="hint">من «'+esc(x.old_value||'—')+'» لـ«'+esc(x.new_value||'—')+'»</div>')
+   +'<div class="hint">بواسطة: '+esc(x.by||'—')+'</div>')}
 function hiBody(){
   const d=HI.data;if(!d)return '<div class="pcard">جاري التحميل…</div>';
-  const tabs=[['lg','Log',(d.log_events||[]).length],['rv','المطلوبات',d.review.length],['rq','Requests',d.requests.length],['fn','Finances',d.finances.length],['vt','Vital signs',d.vitals.length],['dc','Dictation',d.dictation.length]];
+  const tabs=[['lg','Log',(d.log_events||[]).length],['rv','المطلوبات',d.review.length],['rq','Requests',d.requests.length],['fn','Finances',d.finances.length],['vt','Vital signs',d.vitals.length],['dc','Dictation',d.dictation.length],['sl','Status',(d.status_log||[]).length]];
   if(HI.tab==='lg')return '<div class="seg ibseg" style="margin-bottom:12px">'+tabs.map(t=>'<button data-hitab="'+t[0]+'" class="'+(HI.tab===t[0]?'on':'')+'">'+t[1]+' · '+t[2]+'</button>').join('')+'</div>'+hiGroupLog(d);
-  const list=HI.tab==='rv'?d.review.map(hiRv):HI.tab==='rq'?d.requests.map(hiReq):HI.tab==='fn'?d.finances.map(hiFin):HI.tab==='vt'?d.vitals.map(hiVit):d.dictation.map(hiDic);
+  const list=HI.tab==='rv'?d.review.map(hiRv):HI.tab==='rq'?d.requests.map(hiReq):HI.tab==='fn'?d.finances.map(hiFin):HI.tab==='vt'?d.vitals.map(hiVit):HI.tab==='sl'?(d.status_log||[]).map(hiSt):d.dictation.map(hiDic);
   return '<div class="seg ibseg" style="margin-bottom:12px">'+tabs.map(t=>'<button data-hitab="'+t[0]+'" class="'+(HI.tab===t[0]?'on':'')+'">'+t[1]+' · '+t[2]+'</button>').join('')+'</div>'
    +(list.length?list.join(''):'<div class="pcard">مفيش حاجة هنا.</div>');
 }
