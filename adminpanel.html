@@ -995,29 +995,52 @@ function closePage(){if(dsBusy()||(page==='ds'&&!canLeave()))return;D=null;MG.op
 
 
 /* ===== Batch (under Updates): current / next / past waves, edited by hand; the public part is shown to applicants on the placement page ===== */
-const WS={waves:[],ed:null,msg:'',err:'',busy:0};
+const WS={waves:[],ed:null,open:{},msg:'',err:'',busy:0};
 const wsToday=()=>new Date(Date.now()+2*3600e3).toISOString().slice(0,10);
 function wsKind(w){const t=wsToday();if(w.ends_on&&w.ends_on<t)return'past';if(w.starts_on&&w.starts_on>t)return'next';if(!w.starts_on&&w.id!==0)return'next';return'cur'}
+function wsOpenId(){const c=WS.waves.filter(w=>w.id!==0&&w.visible&&(!w.ends_on||w.ends_on>=wsToday())&&(!w.closes_on||w.closes_on>=wsToday()));c.sort((a,b)=>(a.starts_on?0:1)-(b.starts_on?0:1)||(a.starts_on||'').localeCompare(b.starts_on||'')||a.id-b.id);return c[0]?c[0].id:null}
 async function wsInit(){WS.ed=null;WS.msg='';WS.err='';wsPaint();try{WS.waves=await getJ('waves?select=*&order=starts_on.asc.nullsfirst,id.asc')}catch(e){WS.err=e.message}wsPaint()}
 function wsCard(w){
-  if(WS.ed===w.id)return'<div class="card"><h4>'+esc(w.name)+'</h4><label class="hint">الاسم</label><input class="in" dir="auto" data-wsf="name" value="'+esc(w.name)+'"><label class="hint">تاريخ البداية</label><input class="in" type="date" data-wsf="starts_on" value="'+esc(w.starts_on||'')+'"><label class="hint">تاريخ النهاية</label><input class="in" type="date" data-wsf="ends_on" value="'+esc(w.ends_on||'')+'"><label class="hint">عدد المنضمين</label><input class="in" type="number" min="0" max="999" data-wsf="joined" value="'+esc(w.joined==null?'':w.joined)+'"><label class="hint">عدد المقاعد</label><input class="in" type="number" min="0" max="999" data-wsf="seats" value="'+esc(w.seats==null?'':w.seats)+'"><label class="hint">المدرّب</label><input class="in" dir="auto" data-wsf="trainer" value="'+esc(w.trainer||'')+'"><label class="hint">ملاحظة (بتظهر للمتقدمين)</label><input class="in" dir="auto" data-wsf="note" value="'+esc(w.note||'')+'"><label class="hint" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" data-wsf="visible"'+(w.visible?' checked':'')+'> يظهر للمتقدمين على الموقع</label><div class="row"><button class="btn ac" data-wssave="'+w.id+'">Save</button><button class="btn ghost" data-wscancel>Cancel</button></div></div>';
-  const k=wsKind(w),lb={cur:'الحالية',next:'القادمة',past:'السابقة'}[k];
-  return'<div class="card"><h4><span dir="auto">'+esc(w.name)+'</span><small>'+lb+(w.visible?'':' · مخفية عن الموقع')+'</small></h4><div>'+(w.starts_on?dayLbl(w.starts_on):'بدون تاريخ بداية')+' ← '+(w.ends_on?dayLbl(w.ends_on):'بدون تاريخ نهاية')+'</div><div class="hint">المنضمين: <b>'+(w.joined==null?'—':esc(w.joined))+'</b>'+(w.seats!=null?' · المقاعد: <b>'+esc(w.seats)+'</b>':'')+' · المدرّب: <b dir="auto">'+(w.trainer?esc(w.trainer):'—')+'</b></div>'+(w.note?'<div class="hint" dir="auto">'+esc(w.note)+'</div>':'')+'<button class="btn ghost" data-wsedit="'+w.id+'" style="margin-top:8px">تعديل</button></div>';
+  const onDuty=w.id===wsOpenId();
+  if(WS.ed===w.id)return'<div class="card"><h4><span dir="auto">'+esc(w.name)+'</span>'+(onDuty?'<small>⭐ المفتوحة للتسجيل دلوقتي</small>':'')+'</h4><label class="hint">الاسم</label><input class="in" dir="auto" data-wsf="name" value="'+esc(w.name)+'"><label class="hint">تاريخ البداية</label><input class="in" type="date" data-wsf="starts_on" value="'+esc(w.starts_on||'')+'"><label class="hint">تاريخ النهاية</label><input class="in" type="date" data-wsf="ends_on" value="'+esc(w.ends_on||'')+'"><label class="hint">آخر يوم للتسجيل (بعده بيتقفل)</label><input class="in" type="date" data-wsf="closes_on" value="'+esc(w.closes_on||'')+'"><label class="hint">سعة الدفعة (كام مقعد)</label><input class="in" type="number" min="0" max="999" data-wsf="seats" value="'+esc(w.seats==null?'':w.seats)+'"><label class="hint">عدد المنضمين فعلاً (بيتحسب تلقائي، للعرض بس)</label><input class="in" type="number" min="0" max="999" data-wsf="joined" value="'+esc(w.joined==null?'':w.joined)+'"><label class="hint">المدرّب</label><input class="in" dir="auto" data-wsf="trainer" value="'+esc(w.trainer||'')+'"><label class="hint">ملاحظة (بتظهر للمتقدمين)</label><input class="in" dir="auto" data-wsf="note" value="'+esc(w.note||'')+'"><label class="hint">نبذة عن المدرب (اسمه، سنه، عايش فين، مهاراته — هتتعرض لزوّار الموقع في كارت المدرب)</label><textarea class="in" dir="auto" rows="3" data-wsf="bio" placeholder="الاسم، السن، فين، المهارات...">'+esc(w.bio||'')+'</textarea><label class="hint" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" data-wsf="visible"'+(w.visible?' checked':'')+'> يظهر للمتقدمين على الموقع</label><div class="row"><button class="btn ac" data-wssave="'+w.id+'">Save</button><button class="btn ghost" data-wscancel>Cancel</button></div></div>';
+  const k=wsKind(w),lb={cur:'الحالية',next:'القادمة',past:'السابقة'}[k],op=!!WS.open[w.id];
+  const seats=w.seats==null?null:w.seats,taken=w.joined==null?0:w.joined,free=seats!=null?Math.max(seats-taken,0):null;
+  const row='<div class="card ws-fold" data-wsrow="'+w.id+'"><div class="ws-foldhead" data-wstoggle="'+w.id+'" style="display:flex;align-items:center;gap:8px;cursor:pointer"><span dir="auto" style="font-weight:800">'+esc(w.name)+'</span><small>'+lb+(onDuty?' · ⭐ المناوبة':'')+(w.visible?'':' · مخفية')+'</small><span style="margin-inline-start:auto;font-size:.85em;opacity:.8">'+(free!=null?free+' فاضي من '+seats:'')+'</span><span style="transform:rotate('+(op?90:0)+'deg);transition:.15s">›</span></div>'+(op?'<div class="ws-foldbody" style="margin-top:10px">'+'<div>'+(w.starts_on?dayLbl(w.starts_on):'بدون تاريخ بداية')+' ← '+(w.ends_on?dayLbl(w.ends_on):'بدون تاريخ نهاية')+'</div><div class="hint">المنضمين: <b>'+(w.joined==null?'—':esc(w.joined))+'</b>'+(seats!=null?' · المقاعد: <b>'+esc(seats)+'</b> · الفاضي: <b>'+free+'</b>':'')+' · المدرّب: <b dir="auto">'+(w.trainer?esc(w.trainer):'—')+'</b></div>'+(w.closes_on?'<div class="hint">آخر يوم للتسجيل: '+dayLbl(w.closes_on)+'</div>':'')+(w.note?'<div class="hint" dir="auto">'+esc(w.note)+'</div>':'')+'<div class="row" style="margin-top:8px"><button class="btn ghost" data-wsedit="'+w.id+'">تعديل</button><button class="btn ghost" data-wsdel="'+w.id+'" style="color:#f87171">حذف</button></div></div>':'')+'</div>';
+  return row;
 }
 function wsPaint(){
   const e=$('ws_ui');if(!e||page!=='wavs')return;
   if(WS.err){e.innerHTML='<div class="wrap"><div class="pcard">❌ '+esc(WS.err)+'<br><button class="btn ghost" data-wsretry>حاول تاني</button></div></div>';return}
   const sec=(k,t)=>{const a=WS.waves.filter(w=>wsKind(w)===k);if(k==='past')a.reverse();return a.length?'<div class="tkg">'+t+'</div>'+a.map(wsCard).join(''):''};
-  e.innerHTML='<div class="wrap"><p class="hint">كل اللي هنا بيظهر للمتقدمين في صفحة التسجيل (إلا اللي مخفي). بتعدّله بإيدك.</p><button class="btn ac" data-wsnew>+ Batch جديدة</button>'+(WS.msg?'<p class="hint" role="status">'+esc(WS.msg)+'</p>':'')+sec('cur','الحالية')+sec('next','القادمة')+sec('past','السابقة')+(WS.waves.length?'':'<div class="pcard">جاري التحميل…</div>')+'</div>';
+  e.innerHTML='<div class="wrap"><p class="hint">كل اللي هنا بيظهر للمتقدمين في صفحة التسجيل (إلا اللي مخفي). بتعدّله بإيدك، وما فيش Batch بتتعمل لوحدها.</p><button class="btn ac" data-wsnew>+ Batch جديدة</button>'+(WS.msg?'<p class="hint" role="status">'+esc(WS.msg)+'</p>':'')+sec('cur','الحالية')+sec('next','القادمة')+sec('past','السابقة')+(WS.waves.length?'':'<div class="pcard">جاري التحميل…</div>')+'</div>';
+}
+async function wsAskDelete(w){
+  return new Promise(res=>{
+    const ov=document.createElement('div');ov.className='ibov';
+    ov.innerHTML='<div><b dir="auto">تمسح "'+esc(w.name)+'" نهائي؟</b><p class="hint" style="margin:6px 0 0">الخطوة دي نهائية ومش هترجع.</p><div class="b"><button class="btn" data-o="yes" style="background:#f87171">أيوه امسحها</button><button class="btn ghost" data-o="no">إلغاء</button></div></div>';
+    document.body.appendChild(ov);
+    ov.onclick=ev=>{const b=ev.target.closest('[data-o]');if(b){ov.remove();res(b.dataset.o==='yes')}else if(ev.target===ov){ov.remove();res(false)}};
+  });
 }
 async function wsClick(e){
   const g=k=>e.target.closest('['+k+']');let t;if(WS.busy)return;
   if(g('data-wsretry')){wsInit();return}
+  if(t=g('data-wstoggle')){const id=+t.dataset.wstoggle;WS.open[id]=!WS.open[id];wsPaint();return}
   if(t=g('data-wsedit')){WS.ed=+t.dataset.wsedit;wsPaint();return}
   if(g('data-wscancel')){WS.ed=null;wsPaint();return}
   try{
     if(g('data-wsnew')){const id=Math.max(0,...WS.waves.map(x=>x.id))+1;WS.busy=1;await write('waves','POST',{id,name:'Batch '+id,seats:11,visible:true});WS.busy=0;WS.ed=id;await wsInit2();return}
     if(t=g('data-wssave')){const b={};document.querySelectorAll('#ws_ui [data-wsf]').forEach(i=>{const k=i.dataset.wsf;if(k==='visible'){b[k]=i.checked;return}const v=i.value.trim();b[k]=(k==='joined'||k==='seats')?(v===''?null:Math.max(0,+v||0)):(v||null)});if(!b.name)b.name='Batch';WS.busy=1;await write('waves?id=eq.'+t.dataset.wssave,'PATCH',b);WS.busy=0;WS.ed=null;WS.msg='اتحفظ ✓ وظهر للمتقدمين';await wsInit2();return}
+    if(t=g('data-wsdel')){
+      const id=+t.dataset.wsdel,w=WS.waves.find(x=>x.id===id);if(!w)return;
+      let real=0;try{const a=await getJ('basic_info?select=id&wave_id=eq.'+id+'&limit=1');real=Array.isArray(a)&&a.length?1:0}catch(e9){}
+      if(!real){try{const a=await getJ('placement_requests?select=id&wave_id=eq.'+id+'&status=neq.rejected&limit=1');real=Array.isArray(a)&&a.length?1:0}catch(e9){}}
+      if(real){if(!await wsAskDelete(w))return}
+      WS.busy=1;WS.msg='';
+      try{await rpcA('admin_wave_delete',{p_wave:id});WS.busy=0;WS.msg='اتمسحت ✓';await wsInit2()}
+      catch(x){WS.busy=0;WS.msg=x.message&&x.message.includes('has_members')?'❌ فيها ناس منضمين فعلاً، ما ينفعش تتمسح':'❌ '+x.message;wsPaint()}
+      return;
+    }
   }catch(x){WS.busy=0;WS.msg='❌ '+x.message;wsPaint()}
 }
 async function wsInit2(){try{WS.waves=await getJ('waves?select=*&order=starts_on.asc.nullsfirst,id.asc')}catch(e){WS.err=e.message}wsPaint()}
