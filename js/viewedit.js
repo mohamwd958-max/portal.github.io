@@ -367,7 +367,9 @@
   async function liveEnd() {
     try {
       var d = cDay(), rows = await api('session_live?select=*&trainee_id=eq.' + ID + '&status=eq.running&order=id.desc&limit=1'), r = rows && rows[0]; if (!r) return;
-      var en = cHms(); await api('session_live?id=eq.' + r.id, 'PATCH', { end_time: en, status: 'pending', ask_at: null, updated_at: new Date().toISOString() });
+      var en = cHms(); var ps = (r.paused_s || 0) + (r.paused_at ? Math.max(0, Math.round((Date.now() - new Date(r.paused_at)) / 1000)) : 0);
+      if (ps > 0) { var ec = cNow(); ec.setSeconds(ec.getSeconds() - ps); en = c2(ec.getHours()) + ':' + c2(ec.getMinutes()) + ':' + c2(ec.getSeconds()); } /* paused minutes are not counted */
+      await api('session_live?id=eq.' + r.id, 'PATCH', { end_time: en, status: 'pending', ask_at: null, paused_at: null, updated_at: new Date().toISOString() });
       var sm = /^(\d+):(\d+)/.exec(r.start_time), em = /^(\d+):(\d+)/.exec(en), mn = sm && em ? (+em[1] * 60 + +em[2]) - (+sm[1] * 60 + +sm[2]) : 0;
       if (mn > 0) {
         var bd = { session_number: r.session_number, start_time: r.start_time.slice(0, 5), end_time: en.slice(0, 5), total_minutes: mn, parts_count: 1, session_type: 'mono' };
@@ -404,8 +406,15 @@
     } catch (e) { }
   }
   function pIn() { P = { st: 'run', startAt: Date.now(), acc: 0, since: Date.now(), next: HOUR, alertAt: 0, split: false, live: true }; pSave(); pPaint(); liveStart(); setTimeout(function () { try { VE.flagsAuto(); } catch (e) { } }, 600); }
-  function pPause() { P.note = ''; P.acc = pEl(); P.st = 'pause'; P.split = false; P.alertAt = 0; pSave(); pPaint(); }
-  function pResume() { P.note = ''; P.since = Date.now(); P.st = 'run'; P.split = false; pSave(); pPaint(); }
+  async function livePause(on) { /* pause/resume lives on the shared session_live row, so the admin Open tab and the app count the same minutes */
+    try {
+      var rows = await api('session_live?select=id,paused_at,paused_s&trainee_id=eq.' + ID + '&status=eq.running&order=id.desc&limit=1'), r = rows && rows[0]; if (!r) return; var now = new Date();
+      if (on) { if (!r.paused_at) await api('session_live?id=eq.' + r.id, 'PATCH', { paused_at: now.toISOString() }); }
+      else if (r.paused_at) { var add = Math.max(0, Math.round((now - new Date(r.paused_at)) / 1000)); await api('session_live?id=eq.' + r.id, 'PATCH', { paused_s: (r.paused_s || 0) + add, paused_at: null }); }
+    } catch (e) { }
+  }
+  function pPause() { livePause(true); P.note = ''; P.acc = pEl(); P.st = 'pause'; P.split = false; P.alertAt = 0; pSave(); pPaint(); }
+  function pResume() { livePause(false); P.note = ''; P.since = Date.now(); P.st = 'run'; P.split = false; pSave(); pPaint(); }
   function pEnd() {
     var ms = pEl(), rec = { startAt: P.startAt, endAt: Date.now(), ms: ms };
     try { localStorage.setItem(PL, JSON.stringify(rec)); } catch (e) { }
@@ -413,6 +422,7 @@
     pToast('الجلسة خلصت · ' + pFmt(ms)); setTimeout(function () { try { VE.nextRev(); } catch (e) { } }, 900);
   }
   function pAuto() { /* nobody answered: pause, and don't count the minutes nobody was there */
+    livePause(true);
     var ms = Math.min(pEl(), P.next); pAlertClose(); P.acc = ms; P.st = 'pause'; P.alertAt = 0; P.split = false; pSave(); pPaint();
     P.note = 'في جلسة مفتوحة · التايمر اتوقّف لوحده عند ' + pFmt(ms) + ' (محدّش رد)'; pSave(); pPaint();
   }
