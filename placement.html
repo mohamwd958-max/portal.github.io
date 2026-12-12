@@ -3229,14 +3229,17 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
     try { if (k) sessionStorage.setItem(PK, k); else sessionStorage.removeItem(PK); } catch (e) {}
     if (go) setTimeout(function () { scrollTo(k === 's' ? document.getElementById('stage1-main') : k === 't' ? tp : null); }, 60);
   }
-  S.addEventListener('click', function () { if (window.thBatchScene && !b.classList.contains('path-student')) thBatchScene(function () { set('s', true); }); else set('s', true); });
+  function goStudent(go) { if (window.thBatchScene) thBatchScene(function () { set('s', go); }); else set('s', go); }
+  S.addEventListener('click', function () { goStudent(true); });
   T.addEventListener('click', function () { set('t', true); });
   document.getElementById('tp-back').addEventListener('click', function () { set(null); var st = document.querySelector('#swipe .stage'); if (st) st.scrollTo({ top: 0, behavior: 'smooth' }); });
   var k0 = null; try { k0 = sessionStorage.getItem(PK); } catch (e) {}
-  if (b.classList.contains('pl-done') || (document.getElementById('pl-done') && !document.getElementById('pl-done').hidden)) k0 = 's';
+  var forced = false;
+  if (b.classList.contains('pl-done') || (document.getElementById('pl-done') && !document.getElementById('pl-done').hidden)) { k0 = 's'; forced = true; }
   var sentRec = false; try { sentRec = !!localStorage.getItem('thabit_pl_sent'); } catch (e) {}
-  if (sentRec) k0 = 's';
-  if (k0 === 's' || k0 === 't') set(k0, false);
+  if (sentRec) { k0 = 's'; forced = true; }
+  if (k0 === 't') set('t', false);
+  else if (k0 === 's') { if (forced) set('s', false); else goStudent(false); }
   if (sentRec) b.classList.add('pl-locked');
   window.thabitPathLock = function () { set('s', false); b.classList.add('pl-locked'); };
 })();
