@@ -937,28 +937,28 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
 #bsc-ov .bsc-skip{position:absolute;top:14px;inset-inline-end:14px;z-index:30;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25);color:#cfd8ff;border-radius:999px;padding:7px 16px;font:700 .82rem var(--font-ar,sans-serif);cursor:pointer}
 #bsc-ov .bsc-star{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;opacity:.7;animation:bscTw 3s ease-in-out infinite}
 @keyframes bscTw{0%,100%{opacity:.15}50%{opacity:.9}}
-#bsc-ov .bsc-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;perspective:1100px}
-#bsc-ov .bsc-moon{position:absolute;left:50%;bottom:-38vmin;width:150vmin;height:150vmin;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.05),rgba(255,255,255,0) 55%);border:1px solid rgba(140,170,255,.35);box-shadow:0 0 90px rgba(90,120,220,.18) inset}
-#bsc-ov .bsc-moon::before{content:'';position:absolute;inset:0;border-radius:50%;background-image:repeating-linear-gradient(0deg,rgba(130,170,255,.22) 0 1px,transparent 1px 7.5%),repeating-linear-gradient(90deg,rgba(130,170,255,.22) 0 1px,transparent 1px 7.5%);-webkit-mask-image:radial-gradient(circle at 50% 30%,#000 62%,transparent 72%);mask-image:radial-gradient(circle at 50% 30%,#000 62%,transparent 72%)}
-#bsc-ov .bsc-arena{position:relative;width:min(92vw,620px);height:min(92vw,620px);transform:rotateX(52deg);transform-style:preserve-3d}
-#bsc-ov .bsc-chair{position:absolute;top:50%;left:50%;width:46px;height:46px;margin:-23px;transform-style:preserve-3d;cursor:pointer;transition:filter .2s}
-#bsc-ov .bsc-chair svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}
-#bsc-ov .bsc-chair .bsc-cn{fill:#cfe0ff;font:800 13px var(--font-en,sans-serif);text-anchor:middle}
-#bsc-ov .bsc-chair.taken svg{opacity:.3}
-#bsc-ov .bsc-chair.mine svg path,#bsc-ov .bsc-chair.mine svg line{stroke:#34d399!important}
-#bsc-ov .bsc-chair:not(.taken):hover svg path,#bsc-ov .bsc-chair:not(.taken):hover svg line{stroke:#ffd166}
+#bsc-ov .bsc-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;perspective:1400px}
+#bsc-ov .bsc-moon{position:absolute;left:50%;bottom:-34vmin;width:170vmin;height:170vmin;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle at 50% 28%,rgba(255,255,255,.06),rgba(255,255,255,0) 58%);border:1px solid rgba(140,170,255,.35);box-shadow:0 0 110px rgba(90,120,220,.18) inset;overflow:hidden}
+#bsc-ov .bsc-moon svg{position:absolute;inset:0;width:100%;height:100%}
+#bsc-ov .bsc-arena{position:relative;width:min(94vw,clamp(380px,78vmin,760px));height:min(94vw,clamp(380px,78vmin,760px));transform:rotateX(40deg);transform-style:preserve-3d}
+#bsc-ov .bsc-chair{position:absolute;top:50%;left:50%;width:clamp(58px,11vmin,88px);height:clamp(58px,11vmin,88px);transform-style:preserve-3d;cursor:pointer;transition:filter .2s}
+#bsc-ov .bsc-chair svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 7px rgba(0,0,0,.65))}
+#bsc-ov .bsc-chair .bsc-cn{fill:#cfe0ff;font:800 12px var(--font-en,sans-serif);text-anchor:middle}
+#bsc-ov .bsc-chair.taken svg{opacity:.32}
+#bsc-ov .bsc-chair.mine svg .bsc-ck{stroke:#34d399!important}
+#bsc-ov .bsc-chair:not(.taken):hover svg .bsc-ck{stroke:#ffd166}
 #bsc-ov .bsc-chair.pickable{animation:bscPulse 1.4s ease-in-out infinite}
-@keyframes bscPulse{0%,100%{filter:drop-shadow(0 0 0 rgba(255,209,102,0))}50%{filter:drop-shadow(0 0 10px rgba(255,209,102,.65))}}
-#bsc-ov .bsc-table{position:absolute;top:50%;left:50%;width:54px;height:54px;margin:-27px;transform-style:preserve-3d}
+@keyframes bscPulse{0%,100%{filter:drop-shadow(0 0 0 rgba(255,209,102,0))}50%{filter:drop-shadow(0 0 12px rgba(255,209,102,.65))}}
+#bsc-ov .bsc-table{position:absolute;top:50%;left:50%;width:clamp(66px,13vmin,100px);height:clamp(66px,13vmin,100px);transform-style:preserve-3d;transform:translate(-50%,-50%)}
 #bsc-ov .bsc-table svg{width:100%;height:100%;overflow:visible}
-#bsc-ov .bsc-trainer{position:absolute;top:50%;left:50%;width:78px;height:120px;margin:-100px 0 0 -39px;transform-style:preserve-3d;transform:rotateX(-52deg);cursor:pointer;z-index:5}
+#bsc-ov .bsc-trainer{position:absolute;top:50%;left:50%;width:clamp(96px,17vmin,150px);height:clamp(150px,27vmin,230px);transform-style:preserve-3d;transform:translate(-50%,-50%) rotateX(-40deg) translateY(6%);cursor:pointer;z-index:5}
 #bsc-ov .bsc-trainer svg{width:100%;height:100%;overflow:visible}
 #bsc-ov .bsc-trainer .bsc-visor{transition:transform .5s cubic-bezier(.2,1.4,.4,1)}
 #bsc-ov .bsc-trainer.greet .bsc-visor{transform:translateY(-7px) rotate(-8deg)}
 #bsc-ov .bsc-trainer .bsc-shine{opacity:0;transform:translateX(-30px)}
 #bsc-ov .bsc-trainer.greet .bsc-shine{animation:bscShine 1s ease .15s 1}
 @keyframes bscShine{0%{opacity:0;transform:translateX(-30px)}30%{opacity:1}100%{opacity:0;transform:translateX(30px)}}
-#bsc-ov .bsc-trainer .bsc-arm{transform-origin:62% 40%;transition:transform .45s cubic-bezier(.2,1.4,.4,1)}
+#bsc-ov .bsc-trainer .bsc-arm{transform-origin:62% 27%;transition:transform .45s cubic-bezier(.2,1.4,.4,1)}
 #bsc-ov .bsc-trainer.greet .bsc-arm{transform:rotate(-55deg)}
 #bsc-ov .bsc-bub{position:absolute;left:50%;top:14%;transform:translateX(-50%);width:min(88vw,300px);background:#10162a;border:1px solid #3b4a7a;color:#e8ecff;border-radius:16px;padding:14px 16px;text-align:center;font:700 .98rem/1.7 var(--font-ar,sans-serif);box-shadow:0 10px 30px rgba(0,0,0,.5);z-index:20;opacity:0;pointer-events:none;transition:opacity .35s,transform .35s}
 #bsc-ov .bsc-bub.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -976,7 +976,13 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
 #bsc-ov .bsc-wrap>div{width:min(88vw,340px);background:#10162a;border:1px solid #3b4a7a;border-radius:18px;padding:22px 20px;text-align:center;color:#e8ecff;font:700 .98rem/1.9 var(--font-ar,sans-serif)}
 #bsc-ov .bsc-wrap .bw-chair{font-size:2.3rem;font-weight:900;color:#34d399;margin:4px 0}
 #bsc-ov .bsc-wrap button{margin-top:12px;border:0;border-radius:999px;padding:11px 26px;font:800 .95rem var(--font-ar,sans-serif);background:#34d399;color:#03241a;cursor:pointer}
-@media (max-width:480px){#bsc-ov .bsc-arena{width:92vmin;height:92vmin}#bsc-ov .bsc-trainer{width:64px;height:98px;margin:-84px 0 0 -32px}}
+#bsc-ov .bsc-crater{fill:none;stroke:rgba(140,170,255,.4);stroke-width:1.1}
+#bsc-ov .bsc-stove{transform-origin:50% 90%}
+#bsc-ov .bsc-flame{animation:bscFlame 1.1s ease-in-out infinite alternate}
+@keyframes bscFlame{0%{transform:scaleY(.82) translateY(1px)}100%{transform:scaleY(1.08)}}
+#bsc-ov .bsc-steam{opacity:.75;animation:bscSteam 2.6s ease-in-out infinite}
+#bsc-ov .bsc-steam.s2{animation-delay:.9s}
+@keyframes bscSteam{0%{opacity:0;transform:translateY(0) scale(.7)}30%{opacity:.7}100%{opacity:0;transform:translateY(-14px) scale(1.15)}}
 </style>
 </head>
 <body>
@@ -2987,17 +2993,54 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
   function blip() { tone(620 + Math.random() * 420, .02, 'square'); }
   function radarPing() { tone(880, .12, 'sine'); setTimeout(function () { tone(440, .18, 'sine'); }, 130); }
 
-  var CHAIR_SVG = '<svg viewBox="0 0 40 40"><g fill="none" stroke="#8aa0ff" stroke-width="2.2" stroke-linecap="round"><path d="M10 14 Q10 8 20 8 Q30 8 30 14"/><path d="M10 14 L10 26"/><path d="M30 14 L30 26"/><path d="M8 26 L32 26"/><path d="M9 26 L7 36"/><path d="M31 26 L33 36"/><path d="M13 26 L12 34"/><path d="M27 26 L28 34"/><path d="M10 14 Q20 20 30 14"/></g><text class="bsc-cn" x="20" y="22"></text></svg>';
-  var TABLE_SVG = '<svg viewBox="0 0 44 44"><g fill="none" stroke="#6b7fc9" stroke-width="2"><ellipse cx="22" cy="14" rx="14" ry="5"/><path d="M10 14 L13 34"/><path d="M34 14 L31 34"/><ellipse cx="22" cy="35" rx="9" ry="3"/><path d="M17 10 Q22 4 27 10" stroke-width="1.6"/></g></svg>';
-  var TRAINER_SVG = '<svg viewBox="0 0 78 120"><g fill="none" stroke="#cfe0ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
-    '<circle cx="39" cy="28" r="20"/>' +
-    '<g class="bsc-visor"><path d="M21 26 Q39 36 57 26" stroke-width="3"/><rect x="21" y="20" width="36" height="8" rx="4" fill="rgba(140,170,255,.18)" stroke="#8aa0ff"/><rect x="41" y="40" width="0" height="0"/>' +
-      '<g class="bsc-shine"><line x1="24" y1="10" x2="30" y2="34" stroke="#fff" stroke-width="1.4" opacity=".8"/></g></g>' +
-    '<path d="M39 48 L39 85" stroke-width="5"/>' +
-    '<path d="M39 85 L26 116" stroke-width="5"/><path d="M39 85 L52 116" stroke-width="5"/>' +
-    '<g class="bsc-arm"><path d="M39 54 L62 70" stroke-width="5"/><circle cx="62" cy="70" r="3.4" fill="#cfe0ff"/></g>' +
-    '<path d="M39 54 L18 68 L14 86" stroke-width="5"/>' +
-    '</g></svg>';
+  var CHAIR_SVG = '<svg viewBox="0 0 64 72">' +
+    '<g class="bsc-ck" fill="none" stroke="#8aa0ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M14 46 L10 68 M50 46 L54 68 M18 50 L15 70 M46 50 L49 70"/>' +
+    '<path d="M12 44 Q12 36 20 36 L44 36 Q52 36 52 44 L52 50 Q52 54 46 54 L18 54 Q12 54 12 50 Z"/>' +
+    '<path d="M16 36 L14 10 Q14 4 22 4 L42 4 Q50 4 50 10 L48 36"/>' +
+    '<path d="M12 44 L8 30 Q8 24 14 24 M52 44 L56 30 Q56 24 50 24"/>' +
+    '</g>' +
+    '<g fill="none" stroke="#cfe0ff" stroke-width="1.6" stroke-linecap="round">' +
+    '<circle cx="32" cy="26" r="12.5"/><path d="M20 26 Q32 33 44 26"/>' +
+    '<rect x="21" y="21" width="22" height="7" rx="3.5" fill="rgba(140,170,255,.14)"/>' +
+    '<path d="M39 15 L43 8" stroke-width="1.3"/><circle cx="43" cy="8" r="1.3" fill="#cfe0ff"/>' +
+    '</g>' +
+    '<text class="bsc-cn" x="32" y="67"></text></svg>';
+  var TABLE_SVG = '<svg viewBox="0 0 56 70">' +
+    '<g fill="none" stroke="#6b7fc9" stroke-width="1.8" stroke-linecap="round">' +
+    '<path d="M10 66 L22 40 M46 66 L34 40 M28 66 L28 40"/>' +
+    '<ellipse cx="28" cy="40" rx="15" ry="4"/><ellipse cx="28" cy="36" rx="10" ry="3"/>' +
+    '</g>' +
+    '<g class="bsc-flame" fill="rgba(255,184,107,.18)" stroke="#ffb86b" stroke-width="1.5">' +
+    '<path d="M28 34 Q24 27 28 21 Q32 27 28 34 Z"/></g>' +
+    '<g fill="none" stroke="#cfe0ff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M18 22 Q18 14 28 14 Q38 14 38 22 L37 30 L19 30 Z"/>' +
+    '<path d="M38 20 Q46 20 46 26 Q46 30 40 30"/>' +
+    '<path d="M24 14 L24 9 L32 9 L32 14"/>' +
+    '</g>' +
+    '<g class="bsc-steam" stroke="#cfe0ff" stroke-width="1.2" fill="none"><path d="M25 9 Q22 4 25 -1"/></g>' +
+    '<g class="bsc-steam s2" stroke="#cfe0ff" stroke-width="1.2" fill="none"><path d="M31 9 Q34 4 31 -1"/></g>' +
+    '</svg>';
+  var TRAINER_SVG = '<svg viewBox="0 0 100 190">' +
+    '<g fill="none" stroke="#cfe0ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
+    '<rect x="34" y="46" width="32" height="38" rx="7"/>' +
+    '<path d="M38 52 L22 70 L20 96"/><circle cx="20" cy="98" r="3.2" fill="#cfe0ff"/>' +
+    '<g class="bsc-arm"><path d="M62 52 L80 66 L84 90"/><circle cx="84" cy="92" r="3.2" fill="#cfe0ff"/></g>' +
+    '<path d="M42 44 Q50 50 58 44"/>' +
+    '<path d="M50 46 L36 50 L34 108 Q34 118 44 118 L56 118 Q66 118 66 108 L64 50 Z"/>' +
+    '<line x1="36" y1="106" x2="64" y2="106"/>' +
+    '<rect x="44" y="60" width="12" height="10" rx="2" stroke-width="1.6"/>' +
+    '<path d="M44 118 L40 178 L50 178 L50 150 M56 118 L60 178 L50 178"/>' +
+    '<path d="M38 178 L34 187 L48 187 L48 178" stroke-width="2"/><path d="M52 178 L52 187 L66 187 L62 178" stroke-width="2"/>' +
+    '</g>' +
+    '<g>' +
+    '<circle cx="50" cy="26" r="17" fill="none" stroke="#cfe0ff" stroke-width="2.4"/>' +
+    '<path d="M58 11 L63 2" stroke="#cfe0ff" stroke-width="1.5"/><circle cx="63" cy="2" r="1.6" fill="#cfe0ff"/>' +
+    '<g class="bsc-visor">' +
+    '<rect x="33" y="19" width="34" height="9" rx="4.5" fill="rgba(140,170,255,.16)" stroke="#8aa0ff" stroke-width="1.8"/>' +
+    '<path d="M34 26 Q50 35 66 26" fill="none" stroke="#cfe0ff" stroke-width="2.6" stroke-linecap="round"/>' +
+    '<g class="bsc-shine"><line x1="38" y1="8" x2="44" y2="34" stroke="#fff" stroke-width="1.6" opacity=".85"/></g>' +
+    '</g></g></svg>';
 
   var ov, arena, trainerEl, bubbleTimer, state = {};
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -3011,28 +3054,47 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
     return arr;
   }
 
-  function bubble(html, autoHideMs) {
+  function bubble(html, autoHideMs, onClick, keepPending) {
     clearTimeout(bubbleTimer);
     var old = ov.querySelector('.bsc-bub'); if (old) old.remove();
     var b = el('div', 'bsc-bub', html); ov.querySelector('.bsc-stage').appendChild(b);
+    if (onClick) b.onclick = onClick;
     requestAnimationFrame(function () { b.classList.add('show'); });
-    if (autoHideMs) bubbleTimer = setTimeout(function () { b.classList.remove('show'); setTimeout(function () { b.remove(); }, 350); }, autoHideMs);
+    if (keepPending !== false) state.pending = { html: html, onClick: onClick || null };
+    if (autoHideMs) bubbleTimer = setTimeout(function () { hideBubble(false); }, autoHideMs);
     return b;
   }
-  function hideBubble() { var b = ov.querySelector('.bsc-bub'); if (b) { b.classList.remove('show'); setTimeout(function () { b.remove(); }, 350); } }
+  function hideBubble(keepPending) {
+    var b = ov && ov.querySelector('.bsc-bub'); if (b) { b.classList.remove('show'); setTimeout(function () { b.remove(); }, 350); }
+    if (!keepPending) state.pending = null;
+  }
+  function trainerTap() {
+    if (state.pending) { bubble(state.pending.html, 0, state.pending.onClick); return; }
+    trainerChallenge();
+  }
+  function craterSvg() {
+    var s = '<svg viewBox="0 0 220 220" preserveAspectRatio="xMidYMid slice">';
+    s += '<g fill="none" stroke="rgba(140,170,255,.18)" stroke-width="1">';
+    for (var r = 18; r < 150; r += 18) s += '<circle cx="110" cy="70" r="' + r + '"/>';
+    for (var a = 0; a < 360; a += 30) { var rad = a * Math.PI / 180; s += '<line x1="110" y1="70" x2="' + (110 + Math.cos(rad) * 150) + '" y2="' + (70 + Math.sin(rad) * 150) + '"/>'; }
+    s += '</g><g class="bsc-crater">';
+    var seeds = [[40, 150, 16], [170, 40, 11], [60, 40, 8], [150, 160, 22], [190, 120, 9], [25, 90, 10], [120, 190, 14], [95, 15, 7], [200, 70, 13], [15, 30, 6], [170, 200, 10], [70, 110, 9]];
+    seeds.forEach(function (c) { s += '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + c[2] + '"/><circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + (c[2] * .55) + '" opacity=".6"/>'; });
+    s += '</g></svg>';
+    return s;
+  }
 
   function startJoinFlow() {
-    var b = bubble('ناوي تدخل الدفعة دي يا بطل؟<div class="bb-row"><button class="bb-y" data-a="jy">أيوه</button><button class="bb-n" data-a="jn">لأ</button></div>');
-    b.onclick = function (e) {
+    bubble('ناوي تدخل الدفعة دي يا بطل؟<div class="bb-row"><button class="bb-y" data-a="jy">أيوه</button><button class="bb-n" data-a="jn">لأ</button></div>', 0, function (e) {
       var a = e.target.closest('[data-a]'); if (!a) return;
       hideBubble(); rpc('pub_batch_decision', { p_wave: state.wave.id, p_sid: sid(), p_wants: a.dataset.a === 'jy' });
       if (a.dataset.a === 'jy') startChairPick();
       else {
         var when = state.wave.closes_on ? ' قبل يوم ' + fmtDay(state.wave.closes_on) : '';
-        bubble('ولا يهمّك يا صديقي 🙂 بس يا ريت ترجع' + when + ' لو غيّرت رأيك، لأن التسجيل بيقفل بعد كده.', 4200);
+        bubble('ولا يهمّك يا صديقي 🙂 بس يا ريت ترجع' + when + ' لو غيّرت رأيك، لأن التسجيل بيقفل بعد كده.', 4200, null, false);
         setTimeout(finish, 4400);
       }
-    };
+    });
   }
   function fmtDay(d) { var MON = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']; var x = String(d).split('-'); return +x[2] + ' ' + MON[+x[1] - 1]; }
 
@@ -3074,24 +3136,22 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
     rpc('pub_batch_touch', { p_wave: state.wave.id, p_sid: sid() }).then(function () { if (geo) rpc('pub_batch_touch', { p_wave: state.wave.id, p_sid: sid(), p_ip: geo.ip, p_country: geo.country, p_region: geo.region }); });
     rpc('pub_batch_event', { p_wave: state.wave.id, p_sid: sid(), p_kind: 'scene_open' });
     setTimeout(function () {
-      var b = bubble('أعمل لك قهوة؟ ☕<div class="bb-row"><button class="bb-y" data-a="cy">آه ياريت</button><button class="bb-n" data-a="cn">لأ شكرًا</button></div>', 6500);
-      b.onclick = function (e) {
+      bubble('أعمل لك قهوة؟ ☕<div class="bb-row"><button class="bb-y" data-a="cy">آه ياريت</button><button class="bb-n" data-a="cn">لأ شكرًا</button></div>', 6500, function (e) {
         var a = e.target.closest('[data-a]'); if (!a) return;
         rpc('pub_batch_event', { p_wave: state.wave.id, p_sid: sid(), p_kind: a.dataset.a === 'cy' ? 'coffee_yes' : 'coffee_no' });
         hideBubble();
-        bubble(a.dataset.a === 'cy' ? 'هههه طب خليها، كنت بهزر بس 😄' : 'تمام، أصلًا ما كنتش هعملها، كنت بهزر معاك 😄', 2600);
+        bubble(a.dataset.a === 'cy' ? 'هههه طب خليها، كنت بهزر بس 😄' : 'تمام، أصلًا ما كنتش هعملها، كنت بهزر معاك 😄', 2600, null, false);
         setTimeout(startJoinFlow, 2800);
-      };
+      });
     }, 650);
   }
 
   function trainerChallenge() {
     rpc('pub_batch_event', { p_wave: state.wave.id, p_sid: sid(), p_kind: 'trainer_click' });
-    var b = bubble('ما تهزرش معايا، أنت ما تعرفش أنا مين والّا إيه؟<div class="bb-row"><button class="bb-y" data-a="yk">أعرفك</button><button class="bb-n" data-a="nk">لأ</button></div>');
-    b.onclick = function (e) {
+    bubble('ما تهزرش معايا، أنت ما تعرفش أنا مين والّا إيه؟<div class="bb-row"><button class="bb-y" data-a="yk">أعرفك</button><button class="bb-n" data-a="nk">لأ</button></div>', 0, function (e) {
       var a = e.target.closest('[data-a]'); if (!a) return; hideBubble();
       if (a.dataset.a === 'nk') showTerminal();
-    };
+    });
   }
 
   function esc1(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -3126,21 +3186,25 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
       state.wave = w;
       ov = el('div', '', ''); ov.id = 'bsc-ov';
       var stars = ''; for (var s = 0; s < 36; s++) stars += '<i class="bsc-star" style="left:' + (Math.random() * 100) + '%;top:' + (Math.random() * 70) + '%;animation-delay:' + (Math.random() * 3) + 's"></i>';
-      ov.innerHTML = stars + '<button class="bsc-skip" data-a="skip">تخطّي ‹‹</button><div class="bsc-stage"><div class="bsc-moon"></div><div class="bsc-arena"></div></div>';
+      ov.innerHTML = stars + '<button class="bsc-skip" data-a="skip">رجوع ‹‹</button><div class="bsc-stage"><div class="bsc-moon">' + craterSvg() + '</div><div class="bsc-arena"></div></div>';
       document.body.appendChild(ov);
       arena = ov.querySelector('.bsc-arena');
-      var n = Math.max(3, Math.min(16, w.seats || 8)), radius = Math.min(230, 40 + n * 14);
+      var aw = arena.getBoundingClientRect().width || 400, n = Math.max(3, Math.min(16, w.seats || 8)), radius = aw * .36;
       layoutChairs(n, radius).forEach(function (p) {
         var c = el('div', 'bsc-chair', CHAIR_SVG); c.dataset.n = p.n;
-        c.style.transform = 'translate3d(' + p.x + 'px,' + p.y + 'px,0)';
+        c.style.transform = 'translate(-50%,-50%) translate3d(' + p.x + 'px,' + p.y + 'px,0)';
         var txt = c.querySelector('.bsc-cn'); if (txt) txt.textContent = p.n;
-        c.addEventListener('click', function () { pickChair(+c.dataset.n, c); });
+        c.addEventListener('click', function (e) { e.stopPropagation(); pickChair(+c.dataset.n, c); });
         arena.appendChild(c);
       });
       var table = el('div', 'bsc-table', TABLE_SVG); arena.appendChild(table);
       trainerEl = el('div', 'bsc-trainer', TRAINER_SVG); arena.appendChild(trainerEl);
-      trainerEl.addEventListener('click', function (e) { e.stopPropagation(); trainerChallenge(); });
-      ov.addEventListener('click', function (e) { if (e.target.closest('[data-a="skip"]')) finish(); });
+      trainerEl.addEventListener('click', function (e) { e.stopPropagation(); trainerTap(); });
+      ov.addEventListener('click', function (e) {
+        if (e.target.closest('[data-a="skip"]')) { finish(); return; }
+        if (e.target.closest('.bsc-bub') || e.target.closest('.bsc-chair') || e.target.closest('.bsc-trainer') || e.target.closest('.bsc-term') || e.target.closest('.bsc-wrap')) return;
+        hideBubble(true);
+      });
       requestAnimationFrame(function () { ov.classList.add('show'); });
       fetchGeo();
       setTimeout(trainerGreet, 900);
