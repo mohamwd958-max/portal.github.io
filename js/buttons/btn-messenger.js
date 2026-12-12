@@ -689,7 +689,7 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
     }
     const i = M.msgs.indexOf(tmp);
     if (r && r.ok && r.message && !r.message.url && r.message.media_path) r.message.url = SB + '/storage/v1/object/public/' + (r.message.media_bucket || 'messenger') + '/' + r.message.media_path;
-    if (r && r.ok && r.message) { if (i >= 0) M.msgs.splice(i, 1); if (!M.msgs.some(x => x.id === r.message.id)) M.msgs.push(r.message); }
+    if (r && r.ok && r.message) { if (i >= 0) M.msgs.splice(i, 1); if (!M.msgs.some(x => x.id === r.message.id)) M.msgs.push(r.message); if (tmp.kind === 'image' && r.message.url && typeof window.thEv === 'function') window.thEv('messenger', 'send_image', 'بعت صورة في المرسال', { url: r.message.url }); }
     else { tmp._st = 'fail'; itToast(MXT().fail); }          /* stays in the chat with a red dot; tap it to send again */
     M.sig = mSig(M.msgs); M.loaded = false; mRenderAll();
   }

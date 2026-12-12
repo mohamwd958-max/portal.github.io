@@ -2085,7 +2085,7 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
     try { fetch(URL_ + '/rest/v1/rpc/trainee_events_batch', { method: 'POST', keepalive: true, headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: token, p_events: b }) }).catch(function () { }); } catch (e) { }
   }
   function evCur() { var W = R.getElementById('W'); if (!W || !W.classList.contains('lay')) return 'home'; var o = R.querySelector('#side .sdi.on'); return (o && o.dataset.k) || 'home'; }
-  window.thEv = function (b, a, l) { EVQ.push({ b: b || evCur(), a: a, l: String(l || '').replace(/\s+/g, ' ').trim().slice(0, 120), t: Date.now() }); if (!EVT) EVT = setTimeout(evFlush, 3000); if (EVQ.length >= 40) { clearTimeout(EVT); evFlush(); } };
+  window.thEv = function (b, a, l, m) { var e = { b: b || evCur(), a: a, l: String(l || '').replace(/\s+/g, ' ').trim().slice(0, 120), t: Date.now() }; if (m && m.url) e.m = { url: String(m.url).slice(0, 500) }; EVQ.push(e); if (!EVT) EVT = setTimeout(evFlush, 3000); if (EVQ.length >= 40) { clearTimeout(EVT); evFlush(); } };
   var thHit0 = window.thHit; window.thHit = function (k) { if (k && k !== 'home') window.thEv(k, 'open', ''); thHit0(k); };
   R.addEventListener('click', function (e) {
     var t = e.target; if (!t || !t.closest || t.closest('#side .sdi')) return;
