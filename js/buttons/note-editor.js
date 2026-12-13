@@ -77,15 +77,24 @@ span.ne-selx{background:rgba(52,211,153,.2)}
 .ne-ask button.y{background:#f87171;color:#fff}`;
   const THEME = `
 /* ---- pages ---- */
-.ne.lay-stack .ne-page::after{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--ph,1000px) - 2px),rgba(128,128,128,.55) calc(var(--ph,1000px) - 2px),rgba(128,128,128,.55) var(--ph,1000px))}
-.ne.lay-side .ne-page,.ne.lay-flip .ne-page{margin:0;border-radius:0;box-shadow:none;background:transparent;overflow:visible}
-.ne.lay-side .ne-page::before,.ne.lay-flip .ne-page::before{content:'';position:absolute;inset:0;z-index:0;background-image:repeating-linear-gradient(to right,var(--pg,#0b0b0c) 0,var(--pg,#0b0b0c) calc(var(--pw) - 10px),transparent calc(var(--pw) - 10px),transparent var(--pw));border-radius:14px}
-.ne.light.lay-side .ne-page,.ne.light.lay-flip .ne-page{--pg:#fff}
-.ne.lay-side .ne-scroll,.ne.lay-flip .ne-scroll{overflow-y:hidden}
-.ne.lay-side .ne-txt,.ne.lay-flip .ne-txt{box-shadow:none}
-.ne-pgn{position:absolute;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(122px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:6px;padding:2px 8px;border-radius:99px;background:rgba(30,30,34,.85);color:#fff;font:700 12px Cairo,Inter,sans-serif}
+.ne-pgs{display:flex;gap:14px;padding:6px 0 140px;align-items:flex-start}
+.ne-pgs.lay-stack{flex-direction:column;align-items:center}
+.ne-pgs.lay-side{flex-direction:row;overflow:visible;width:max-content;min-width:100%}
+.ne-pgs.lay-flip{justify-content:center}
+.ne-pgs.lay-flip .ne-card:not(.cur){display:none}
+.ne-card{position:relative;flex:none;border-radius:14px;overflow:hidden;background:var(--pg,#0b0b0c);box-shadow:0 0 0 1px rgba(255,255,255,.1)}
+.ne.light .ne-card{--pg:#fff;box-shadow:0 1px 10px rgba(0,0,0,.14)}
+.ne-card:not(.cur){opacity:.75;cursor:pointer}
+.ne-card.cur{box-shadow:0 0 0 2px #fff}.ne.light .ne-card.cur{box-shadow:0 0 0 2px #111}
+.ne-card .ne-page{width:100%;height:100%;min-height:0;margin:0;border-radius:0;box-shadow:none;background:transparent;overflow-y:auto;overflow-x:hidden}
+.ne-card .ne-prev{position:absolute;inset:0;pointer-events:none}
+.ne-pn{position:absolute;bottom:8px;inset-inline-end:10px;font:700 12px Cairo,Inter,sans-serif;font-style:normal;opacity:.6}
+.ne.pen .ne-card .ne-page{overflow-y:hidden}
+.ne-title{flex:1;min-width:0;background:transparent;border:0;color:inherit;text-align:center;font:700 15px Cairo,Inter,sans-serif;outline:0}
+.ne-title::placeholder{opacity:.45}
+.ne-pgn{position:absolute;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(122px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;background:rgba(30,30,34,.9);color:#fff;font:700 12px Cairo,Inter,sans-serif}
 .ne-pgn[hidden]{display:none}
-.ne.light .ne-pgn{background:rgba(255,255,255,.92);color:#111;box-shadow:0 1px 6px rgba(0,0,0,.2)}
+.ne.light .ne-pgn{background:rgba(255,255,255,.95);color:#111;box-shadow:0 1px 6px rgba(0,0,0,.2)}
 /* ---- Thabit black & white, laid out like Samsung Notes: slim top bar, paper page, tool bar + dock above the keyboard ---- */
 .ne{background:#000;color:#f2f2f2}.ne.light{background:#efeff1;color:#111}
 .ne-top{border-bottom:0;padding-bottom:4px}
@@ -189,14 +198,20 @@ span.ne-selx{background:rgba(255,255,255,.18)}`;
     txt.dataset.ph = T.ph; txt.innerHTML = clean(e0.text || '');
     let base = e0.base || null;
     /* ink: strokes in page units (x as a fraction of the page width, y in the same unit), so they fit any screen */
-    let ink = Array.isArray(e0.ink) ? e0.ink.filter(q => q && q.t !== 'meta') : [], redo = [], tool = 'pen', col = '#3b82f6', wid = 4;
+    let ink = Array.isArray(e0.ink) ? e0.ink.filter(q => q && q.t !== 'meta' && q.t !== 'pages') : [], redo = [], tool = 'pen', col = '#3b82f6', wid = 4;
     const m0 = (Array.isArray(e0.ink) ? e0.ink : []).find(q => q && q.t === 'meta');
     let picScale = m0 && m0.s >= .2 && m0.s <= 1 ? m0.s : 1;
     const applyScale = () => { pic.style.width = (picScale * 100) + '%'; pic.style.margin = '0 auto'; };
     /* ---- autosave: about a second after the last change; the page never has a Save button ---- */
     const ind = el.querySelector('.ne-ind'); let tm = 0, saving = null, again = false, wrote = false, lastSig = '';
     function showInd(t, cls) { ind.textContent = t; ind.className = 'ne-ind on' + (cls ? ' ' + cls : ''); clearTimeout(ind._h); if (!cls) ind._h = setTimeout(() => ind.classList.remove('on'), 1600); }
-    function rec() { const real = ink.filter(q => q.p && q.p.length); const meta = base && picScale < 1 ? [{ t: 'meta', s: Math.round(picScale * 100) / 100, c: '#000000', w: 0, p: [] }] : []; const all = meta.concat(real); const html = clean(txt.innerHTML); return { text: txt.textContent.trim() ? html : null, image: null, base: base, ink: all.length ? all : null, page_w: Math.round(page.clientWidth) }; }
+    function rec() {
+      pages[pgi] = snapPage(); const p0 = pages[0] || { text: null, ink: [], base: null, s: 1 };
+      const meta = p0.base && p0.s < 1 ? [{ t: 'meta', s: Math.round(p0.s * 100) / 100, c: '#000000', w: 0, p: [] }] : [];
+      const extra = pages.length > 1 || title ? [{ t: 'pages', title: title, pages: pages.slice(1), c: '#000000', w: 0, p: [] }] : [];
+      const all = meta.concat(p0.ink || []).concat(extra);
+      return { text: p0.text, image: null, base: p0.base, ink: all.length ? all : null, page_w: Math.round(page.clientWidth), title: title };
+    }
     function flush() {
       clearTimeout(tm); tm = 0;
       if (saving) { again = true; return saving; }
@@ -209,59 +224,60 @@ span.ne-selx{background:rgba(255,255,255,.18)}`;
     function dirty() { clearTimeout(tm); tm = setTimeout(flush, 1000); }
     ind.onclick = () => { if (ind.classList.contains('err')) flush(); };
     if (base) { pic.src = base; pic.hidden = false; applyScale(); }
-    if (e0.page_w) page.style.width = 'min(' + e0.page_w + 'px,100%)';
     /* Samsung-style dock: modes + picture sit at the bottom, undo / redo at the top */
     { const dock = document.createElement('div'); dock.className = 'ne-dock'; dock.appendChild(el.querySelector('.ne-mode')); dock.appendChild(el.querySelector('[data-a=img]')); el.insertBefore(dock, el.querySelector('input[type=file]'));
       const top = el.querySelector('.ne-top'), h4 = top.querySelector('h4'); const mk = (a, ic, t) => { const b = document.createElement('button'); b.className = 'ne-b'; b.dataset.a = a; b.title = t; b.innerHTML = sv(ic); return b; };
-      const lb = document.createElement('button'); lb.className = 'ne-b'; lb.dataset.a = 'layout'; lb.title = 'الصفحات'; lb.textContent = '▦'; h4.after(lb, mk('uundo', I.un, 'تراجع'), mk('uredo', I.re, 'إعادة')); }
+      const ti = document.createElement('input'); ti.className = 'ne-title'; ti.placeholder = o.title || 'اسم الملاحظة'; ti.oninput = () => { title = ti.value; dirty(); }; h4.replaceWith(ti); window.__neti = ti;
+      const lb = document.createElement('button'); lb.className = 'ne-b'; lb.dataset.a = 'layout'; lb.title = 'الصفحات'; lb.textContent = '▦'; ti.after(lb, mk('uundo', I.un, 'تراجع'), mk('uredo', I.re, 'إعادة')); }
     host.appendChild(el);
     try { document.execCommand('styleWithCSS', false, true); } catch (x) { }
     const ctx = cv.getContext('2d');
     function size() {
-      const w = page.clientWidth, h = layout !== 'stack' ? PHf() : Math.max(page.scrollHeight, el.querySelector('.ne-scroll').clientHeight, txt.offsetHeight + (pic.hidden ? 0 : pic.offsetHeight));
+      const w = page.clientWidth, h = Math.max(page.scrollHeight, page.clientHeight, txt.offsetHeight + (pic.hidden ? 0 : pic.offsetHeight));
       const d = Math.min(2, devicePixelRatio || 1); cv.width = w * d; cv.height = h * d; cv.style.height = h + 'px'; ctx.setTransform(d, 0, 0, d, 0, 0); draw();
     }
-    /* ---- pages: stack (one under the other) / side by side / flip (one at a time). Ink is stored in "stack" units, so any layout can show it. ---- */
-    const HH = 1.414;   /* page height in page-width units (A4) */
-    let layout = 'stack', curPW = 600, N = 1; try { layout = localStorage.getItem('ne_layout') || 'stack'; } catch (x) { }
-    if (layout !== 'stack' && layout !== 'side' && layout !== 'flip') layout = 'stack';
-    const PHf = () => curPW * HH;
-    function PWf() { return layout === 'stack' ? page.clientWidth : curPW; }
-    function toScr(q, W) {
-      if (layout === 'stack') return [q[0] * W, q[1] * W];
-      const k = Math.max(0, Math.min(N - 1, Math.floor(q[1] / HH))), col = ar ? N - 1 - k : k;
-      return [(col + q[0]) * W, (q[1] - k * HH) * W];
-    }
-    function fromScr(X, Y, W) {
-      if (layout === 'stack') return [X / W, Y / W];
-      const col = Math.max(0, Math.min(N - 1, Math.floor(X / W))), k = ar ? N - 1 - col : col;
-      return [(X - col * W) / W, k * HH + Y / W];
-    }
-    const pgn = document.createElement('div'); pgn.className = 'ne-pgn'; pgn.hidden = true;
-    pgn.innerHTML = ar ? '<button data-a="pgnext" class="ne-b sm">›</button><span></span><button data-a="pgprev" class="ne-b sm">‹</button>' : '<button data-a="pgprev" class="ne-b sm">‹</button><span></span><button data-a="pgnext" class="ne-b sm">›</button>'; el.appendChild(pgn);
-    const curPage = () => Math.max(0, Math.min(N - 1, Math.round(Math.abs(scr0().scrollLeft) / curPW)));
+    /* ---- pages (like Samsung Notes): a note has a name and any number of pages you add yourself.
+       Page 1 lives in the usual text / ink / base fields; the others ride inside ink as one {t:'pages'} entry. ---- */
+    const HH = 1.414;   /* page height / page width (A4) */
+    let layout = 'flip', pages = [null], pgi = 0, title = '';
+    try { layout = localStorage.getItem('ne_layout') || 'flip'; } catch (x) { }
+    if (layout !== 'stack' && layout !== 'side' && layout !== 'flip') layout = 'flip';
+    { const pm = (Array.isArray(e0.ink) ? e0.ink : []).find(q => q && q.t === 'pages'); if (pm) { title = String(pm.title || ''); (pm.pages || []).forEach(pg => pages.push(pg)); } }
+    { const t0 = el.querySelector('.ne-title'); if (t0) t0.value = title; }
+    const toScr = (q, W) => [q[0] * W, q[1] * W], fromScr = (X, Y, W) => [X / W, Y / W];
+    const PWf = () => page.clientWidth;
     const scr0 = () => el.querySelector('.ne-scroll');
-    function goPage(i) { i = Math.max(0, Math.min(N - 1, i)); scr0().scrollTo({ left: (ar ? -1 : 1) * i * curPW, behavior: 'smooth' }); setTimeout(pgLabel, 350); }
-    function pgLabel() { pgn.querySelector('span').textContent = (curPage() + 1) + ' / ' + N; }
-    function measurePages() {
-      const inner = curPW - 36, c = txt.cloneNode(true); c.removeAttribute('contenteditable'); c.style.cssText = 'position:absolute;visibility:hidden;left:-9999px;top:0;width:' + inner + 'px;height:auto;padding:0;columns:auto;column-width:auto;min-height:0';
-      page.appendChild(c); const h = c.scrollHeight; c.remove();
-      return Math.max(1, Math.ceil((h + 4) / Math.max(100, PHf() - 36)));
+    const wrap = document.createElement('div'); wrap.className = 'ne-pgs'; scr0().appendChild(wrap);
+    const pgn = document.createElement('div'); pgn.className = 'ne-pgn';
+    pgn.innerHTML = '<button data-a="pgprev" class="ne-b sm">' + (ar ? '›' : '‹') + '</button><span></span><button data-a="pgnext" class="ne-b sm">' + (ar ? '‹' : '›') + '</button><button data-a="pgadd" class="ne-b sm" title="صفحة جديدة">＋</button><button data-a="pgdel" class="ne-b sm ne-del" title="مسح الصفحة دي">🗑</button>'; el.appendChild(pgn);
+    function snapPage() { const real = ink.filter(q => q.p && q.p.length); return { text: (txt.textContent.trim() || txt.querySelector('img,audio')) ? clean(txt.innerHTML) : null, ink: real, base: base, s: picScale }; }
+    function loadPage(pg) {
+      txt.innerHTML = clean((pg && pg.text) || ''); ink = ((pg && pg.ink) || []).filter(q => q && q.p && q.p.length); redo = [];
+      base = (pg && pg.base) || null; picScale = (pg && pg.s >= .2 && pg.s <= 1) ? pg.s : 1;
+      if (base) { pic.src = base; pic.hidden = false; applyScale(); } else { pic.hidden = true; pic.removeAttribute('src'); }
+      draw();
     }
-    function applyLayout() {
-      if (base && layout !== 'stack') { layout = 'stack'; }
-      el.classList.remove('lay-side', 'lay-flip', 'lay-stack'); el.classList.add('lay-' + (layout === 'stack' ? 'stack' : layout));
-      const sc = scr0(), vw = sc.clientWidth - 20;
-      if (layout === 'stack') {
-        page.style.width = ''; page.style.height = ''; page.style.minHeight = ''; page.style.setProperty('--ph', (Math.min(760, vw) * HH) + 'px'); txt.style.cssText = ''; pgn.hidden = true; sc.style.overflowX = ''; size(); return;
-      }
-      curPW = layout === 'flip' ? Math.min(vw, 640) : Math.min(vw * .84, 520);
-      N = measurePages();
-      page.style.width = (N * curPW) + 'px'; page.style.minHeight = '0'; page.style.height = PHf() + 'px';
-      txt.style.cssText = 'width:' + (N * curPW) + 'px;height:' + PHf() + 'px;min-height:0;padding:18px;column-width:' + (curPW - 36) + 'px;column-gap:36px;column-fill:auto;overflow:visible';
-      page.style.setProperty('--pw', curPW + 'px'); pgn.hidden = false; sc.style.overflowX = layout === 'flip' ? 'hidden' : 'auto'; pgLabel(); size();
+    function cardW() { const vw = scr0().clientWidth - 20; return layout === 'stack' ? Math.min(vw, 760) : layout === 'side' ? Math.min(vw * .84, 520) : Math.min(vw, 640); }
+    function pgLabel() { const sp = pgn.querySelector('span'); if (sp) sp.textContent = (pgi + 1) + ' / ' + pages.length; pgn.querySelector('[data-a=pgdel]').disabled = pages.length < 2; }
+    function renderCards(keepScroll) {
+      pages[pgi] = snapPage(); const W = cardW(), H = W * HH;
+      if (page.parentNode) page.remove(); wrap.innerHTML = ''; wrap.className = 'ne-pgs lay-' + layout; el.classList.remove('lay-stack', 'lay-side', 'lay-flip'); el.classList.add('lay-' + layout);
+      pages.forEach((pg, i) => {
+        const c = document.createElement('div'); c.className = 'ne-card' + (i === pgi ? ' cur' : ''); c.dataset.i = i; c.style.cssText = 'width:' + W + 'px;height:' + H + 'px';
+        if (i === pgi) c.appendChild(page);
+        else { const bx = document.createElement('div'); bx.className = 'ne-prev'; bx.innerHTML = view(Object.assign({}, pg || {}, { page_w: W }), ar ? 'rtl' : 'ltr'); c.appendChild(bx); const n = document.createElement('i'); n.className = 'ne-pn'; n.textContent = i + 1; c.appendChild(n); }
+        wrap.appendChild(c);
+      });
+      pgLabel(); pgn.hidden = false;
+      setTimeout(() => { fit(wrap, box => { const c = box.closest('.ne-card'); return c ? Object.assign({}, pages[+c.dataset.i] || {}) : null; }); size(); const cc = wrap.querySelector('.ne-card.cur'); if (cc && !keepScroll) { try { cc.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); } catch (x) { } } }, 30);
     }
-    let layT = 0; const relayout = () => { if (layout === 'stack') return; clearTimeout(layT); layT = setTimeout(applyLayout, 120); };
+    function goPage(i) { if (i < 0 || i >= pages.length || i === pgi) return; pages[pgi] = snapPage(); pgi = i; loadPage(pages[pgi]); renderCards(); }
+    function addPage() { pages[pgi] = snapPage(); pages.splice(pgi + 1, 0, { text: null, ink: [], base: null, s: 1 }); pgi++; loadPage(pages[pgi]); renderCards(); dirty(); showInd('صفحة ' + (pgi + 1)); }
+    async function delPage() {
+      if (pages.length < 2) return; if (!(await ask('تمسح الصفحة ' + (pgi + 1) + '؟'))) return;
+      pages.splice(pgi, 1); pgi = Math.min(pgi, pages.length - 1); loadPage(pages[pgi]); renderCards(); dirty();
+    }
+    const applyLayout = () => renderCards(), relayout = () => { };
     let layEl = null; const closeLay = () => { if (layEl) { layEl.remove(); layEl = null; } };
     function layMenu(btn) {
       if (layEl) { closeLay(); return; }
@@ -269,10 +285,11 @@ span.ne-selx{background:rgba(255,255,255,.18)}`;
       layEl.innerHTML = [['stack', 'تحت بعض', '☰'], ['side', 'جنب بعض', '▥'], ['flip', 'قلب الصفحات', '📖']].map(x => '<button class="ne-b' + (layout === x[0] ? ' on' : '') + '" style="width:auto;justify-content:flex-start;gap:8px;padding:0 12px" data-lay="' + x[0] + '"><span>' + x[2] + '</span><span style="font-size:13px">' + x[1] + '</span></button>').join('');
       el.appendChild(layEl);
     }
-    function setLayout(l) { layout = l; try { localStorage.setItem('ne_layout', l); } catch (x) { } if (base && l !== 'stack') { layout = 'stack'; showInd('الصفحات مش متاحة مع صورة خلفية'); } applyLayout(); }
+    function setLayout(l) { layout = l; try { localStorage.setItem('ne_layout', l); } catch (x) { } renderCards(); }
+    wrap.addEventListener('click', e => { const c = e.target.closest('.ne-card'); if (c && !c.classList.contains('cur')) goPage(+c.dataset.i); });
     let sx = null;
     scr0().addEventListener('touchstart', e => { sx = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
-    scr0().addEventListener('touchend', e => { if (sx == null || layout !== 'flip' || el.classList.contains('pen')) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 60) { const d = (dx < 0) !== ar ? 1 : -1; goPage(curPage() + d); } }, { passive: true });
+    scr0().addEventListener('touchend', e => { if (sx == null || layout !== 'flip' || el.classList.contains('pen') || e.target.closest('.ne-txt')) { sx = null; return; } const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 70) goPage(pgi + ((dx < 0) !== ar ? 1 : -1)); }, { passive: true });
     function line(s, W) {
       if (!s.p.length) return;
       ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -292,7 +309,7 @@ span.ne-selx{background:rgba(255,255,255,.18)}`;
     cv.addEventListener('pointermove', e => { if (!cur) return; const p = pt(e); if (cur.er) { eraseAt(p); return; } const l = cur.p[cur.p.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) > .0015) { cur.p.push(p); draw(); } });
     const up = () => { if (cur) dirty(); if (cur && !cur.er) cur.p = cur.p.map(q => [Math.round(q[0] * 1e4) / 1e4, Math.round(q[1] * 1e4) / 1e4]); cur = null; };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-    const ro = new ResizeObserver(() => { size(); relayout(); }); ro.observe(page); ro.observe(txt); pic.onload = size; setTimeout(() => { if (layout !== 'stack') applyLayout(); else applyLayout(); }, 40);
+    const ro = new ResizeObserver(() => { size(); relayout(); }); ro.observe(page); ro.observe(txt); pic.onload = size; setTimeout(() => { renderCards(true); }, 40);
     function mode(m) {
       deselect(); closeWheel();
       el.classList.toggle('pen', m === 'pen'); el.classList.toggle('sel', m === 'sel');
@@ -401,9 +418,9 @@ span.ne-selx{background:rgba(255,255,255,.18)}`;
       let rc = r.getClientRects()[0];
       if (!rc || (!rc.height && !rc.width)) { let n = s.anchorNode; if (n && n.nodeType === 3) n = n.parentNode; if (n && n.getBoundingClientRect) rc = n.getBoundingClientRect(); }
       if (!rc) return;
-      const sr = scr.getBoundingClientRect(), pad = 36;
-      if (rc.bottom > sr.bottom - pad) scr.scrollTop += rc.bottom - sr.bottom + pad + 24;
-      else if (rc.top < sr.top + 8) scr.scrollTop -= sr.top - rc.top + 24;
+      const sr = page.getBoundingClientRect(), vb = (window.visualViewport ? window.visualViewport.offsetTop + window.visualViewport.height : innerHeight) - 130, lim = Math.min(sr.bottom, vb), pad = 36;
+      if (rc.bottom > lim - pad) page.scrollTop += rc.bottom - lim + pad + 24;
+      else if (rc.top < sr.top + 8) page.scrollTop -= sr.top - rc.top + 24;
     }
     function fitVV() {
       if (!vv) return;
@@ -482,8 +499,10 @@ span.ne-selx{background:rgba(255,255,255,.18)}`;
       if (a === 'rec') { recToggle(b); return; }
       if (a === 'hlc') { cmd('hiliteColor', col); dirty(); return; }
       if (b.dataset.o) { optAct(b.dataset.o); return; }
-      if (a === 'pgnext') { goPage(curPage() + 1); return; }
-      if (a === 'pgprev') { goPage(curPage() - 1); return; }
+      if (a === 'pgnext') { goPage(pgi + 1); return; }
+      if (a === 'pgprev') { goPage(pgi - 1); return; }
+      if (a === 'pgadd') { addPage(); return; }
+      if (a === 'pgdel') { delPage(); return; }
       if (a === 'layout') { layMenu(b); return; }
       if (b.dataset.lay) { setLayout(b.dataset.lay); closeLay(); return; }
       if (a === 'uundo') { if (el.classList.contains('pen')) { if (ink.length) { redo.push(ink.pop()); draw(); dirty(); } } else cmd('undo'); return; }
@@ -530,7 +549,7 @@ span.ne-selx{background:rgba(255,255,255,.18)}`;
       const go = () => {
         const W = box.clientWidth || pw, sc = W / pw;
         let h = 0; [...inn.children].forEach(c => { if (c !== cv) h = Math.max(h, c.offsetTop + c.offsetHeight); });
-        const ink = n && Array.isArray(n.ink) ? n.ink : [];
+        const ink = n && Array.isArray(n.ink) ? n.ink.filter(q => q && Array.isArray(q.p) && q.p.length) : [];
         const iy = ink.reduce((m, st) => Math.max(m, ...st.p.map(q => q[1])), 0) * pw + 16; h = Math.max(h, iy, 40);
         inn.style.height = h + 'px'; inn.style.transform = 'scale(' + sc + ')'; box.style.height = (h * sc) + 'px';
         if (cv) {
