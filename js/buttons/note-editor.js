@@ -76,6 +76,16 @@ span.ne-selx{background:rgba(52,211,153,.2)}
 .ne-ask .row{display:flex;gap:8px;margin-top:14px}.ne-ask button{flex:1;height:40px;border:0;border-radius:12px;font:800 14px Cairo,Inter,sans-serif;cursor:pointer;background:rgba(148,163,184,.2);color:inherit}
 .ne-ask button.y{background:#f87171;color:#fff}`;
   const THEME = `
+/* ---- pages ---- */
+.ne.lay-stack .ne-page::after{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--ph,1000px) - 2px),rgba(128,128,128,.55) calc(var(--ph,1000px) - 2px),rgba(128,128,128,.55) var(--ph,1000px))}
+.ne.lay-side .ne-page,.ne.lay-flip .ne-page{margin:0;border-radius:0;box-shadow:none;background:transparent;overflow:visible}
+.ne.lay-side .ne-page::before,.ne.lay-flip .ne-page::before{content:'';position:absolute;inset:0;z-index:0;background-image:repeating-linear-gradient(to right,var(--pg,#0b0b0c) 0,var(--pg,#0b0b0c) calc(var(--pw) - 10px),transparent calc(var(--pw) - 10px),transparent var(--pw));border-radius:14px}
+.ne.light.lay-side .ne-page,.ne.light.lay-flip .ne-page{--pg:#fff}
+.ne.lay-side .ne-scroll,.ne.lay-flip .ne-scroll{overflow-y:hidden}
+.ne.lay-side .ne-txt,.ne.lay-flip .ne-txt{box-shadow:none}
+.ne-pgn{position:absolute;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(122px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:6px;padding:2px 8px;border-radius:99px;background:rgba(30,30,34,.85);color:#fff;font:700 12px Cairo,Inter,sans-serif}
+.ne-pgn[hidden]{display:none}
+.ne.light .ne-pgn{background:rgba(255,255,255,.92);color:#111;box-shadow:0 1px 6px rgba(0,0,0,.2)}
 /* ---- Thabit black & white, laid out like Samsung Notes: slim top bar, paper page, tool bar + dock above the keyboard ---- */
 .ne{background:#000;color:#f2f2f2}.ne.light{background:#efeff1;color:#111}
 .ne-top{border-bottom:0;padding-bottom:4px}
@@ -203,33 +213,86 @@ span.ne-selx{background:rgba(255,255,255,.18)}`;
     /* Samsung-style dock: modes + picture sit at the bottom, undo / redo at the top */
     { const dock = document.createElement('div'); dock.className = 'ne-dock'; dock.appendChild(el.querySelector('.ne-mode')); dock.appendChild(el.querySelector('[data-a=img]')); el.insertBefore(dock, el.querySelector('input[type=file]'));
       const top = el.querySelector('.ne-top'), h4 = top.querySelector('h4'); const mk = (a, ic, t) => { const b = document.createElement('button'); b.className = 'ne-b'; b.dataset.a = a; b.title = t; b.innerHTML = sv(ic); return b; };
-      h4.after(mk('uundo', I.un, 'تراجع'), mk('uredo', I.re, 'إعادة')); }
+      const lb = document.createElement('button'); lb.className = 'ne-b'; lb.dataset.a = 'layout'; lb.title = 'الصفحات'; lb.textContent = '▦'; h4.after(lb, mk('uundo', I.un, 'تراجع'), mk('uredo', I.re, 'إعادة')); }
     host.appendChild(el);
     try { document.execCommand('styleWithCSS', false, true); } catch (x) { }
     const ctx = cv.getContext('2d');
     function size() {
-      const w = page.clientWidth, h = Math.max(page.scrollHeight, el.querySelector('.ne-scroll').clientHeight, txt.offsetHeight + (pic.hidden ? 0 : pic.offsetHeight));
+      const w = page.clientWidth, h = layout !== 'stack' ? PHf() : Math.max(page.scrollHeight, el.querySelector('.ne-scroll').clientHeight, txt.offsetHeight + (pic.hidden ? 0 : pic.offsetHeight));
       const d = Math.min(2, devicePixelRatio || 1); cv.width = w * d; cv.height = h * d; cv.style.height = h + 'px'; ctx.setTransform(d, 0, 0, d, 0, 0); draw();
     }
+    /* ---- pages: stack (one under the other) / side by side / flip (one at a time). Ink is stored in "stack" units, so any layout can show it. ---- */
+    const HH = 1.414;   /* page height in page-width units (A4) */
+    let layout = 'stack', curPW = 600, N = 1; try { layout = localStorage.getItem('ne_layout') || 'stack'; } catch (x) { }
+    if (layout !== 'stack' && layout !== 'side' && layout !== 'flip') layout = 'stack';
+    const PHf = () => curPW * HH;
+    function PWf() { return layout === 'stack' ? page.clientWidth : curPW; }
+    function toScr(q, W) {
+      if (layout === 'stack') return [q[0] * W, q[1] * W];
+      const k = Math.max(0, Math.min(N - 1, Math.floor(q[1] / HH))), col = ar ? N - 1 - k : k;
+      return [(col + q[0]) * W, (q[1] - k * HH) * W];
+    }
+    function fromScr(X, Y, W) {
+      if (layout === 'stack') return [X / W, Y / W];
+      const col = Math.max(0, Math.min(N - 1, Math.floor(X / W))), k = ar ? N - 1 - col : col;
+      return [(X - col * W) / W, k * HH + Y / W];
+    }
+    const pgn = document.createElement('div'); pgn.className = 'ne-pgn'; pgn.hidden = true;
+    pgn.innerHTML = ar ? '<button data-a="pgnext" class="ne-b sm">›</button><span></span><button data-a="pgprev" class="ne-b sm">‹</button>' : '<button data-a="pgprev" class="ne-b sm">‹</button><span></span><button data-a="pgnext" class="ne-b sm">›</button>'; el.appendChild(pgn);
+    const curPage = () => Math.max(0, Math.min(N - 1, Math.round(Math.abs(scr0().scrollLeft) / curPW)));
+    const scr0 = () => el.querySelector('.ne-scroll');
+    function goPage(i) { i = Math.max(0, Math.min(N - 1, i)); scr0().scrollTo({ left: (ar ? -1 : 1) * i * curPW, behavior: 'smooth' }); setTimeout(pgLabel, 350); }
+    function pgLabel() { pgn.querySelector('span').textContent = (curPage() + 1) + ' / ' + N; }
+    function measurePages() {
+      const inner = curPW - 36, c = txt.cloneNode(true); c.removeAttribute('contenteditable'); c.style.cssText = 'position:absolute;visibility:hidden;left:-9999px;top:0;width:' + inner + 'px;height:auto;padding:0;columns:auto;column-width:auto;min-height:0';
+      page.appendChild(c); const h = c.scrollHeight; c.remove();
+      return Math.max(1, Math.ceil((h + 4) / Math.max(100, PHf() - 36)));
+    }
+    function applyLayout() {
+      if (base && layout !== 'stack') { layout = 'stack'; }
+      el.classList.remove('lay-side', 'lay-flip', 'lay-stack'); el.classList.add('lay-' + (layout === 'stack' ? 'stack' : layout));
+      const sc = scr0(), vw = sc.clientWidth - 20;
+      if (layout === 'stack') {
+        page.style.width = ''; page.style.height = ''; page.style.minHeight = ''; page.style.setProperty('--ph', (Math.min(760, vw) * HH) + 'px'); txt.style.cssText = ''; pgn.hidden = true; sc.style.overflowX = ''; size(); return;
+      }
+      curPW = layout === 'flip' ? Math.min(vw, 640) : Math.min(vw * .84, 520);
+      N = measurePages();
+      page.style.width = (N * curPW) + 'px'; page.style.minHeight = '0'; page.style.height = PHf() + 'px';
+      txt.style.cssText = 'width:' + (N * curPW) + 'px;height:' + PHf() + 'px;min-height:0;padding:18px;column-width:' + (curPW - 36) + 'px;column-gap:36px;column-fill:auto;overflow:visible';
+      page.style.setProperty('--pw', curPW + 'px'); pgn.hidden = false; sc.style.overflowX = layout === 'flip' ? 'hidden' : 'auto'; pgLabel(); size();
+    }
+    let layT = 0; const relayout = () => { if (layout === 'stack') return; clearTimeout(layT); layT = setTimeout(applyLayout, 120); };
+    let layEl = null; const closeLay = () => { if (layEl) { layEl.remove(); layEl = null; } };
+    function layMenu(btn) {
+      if (layEl) { closeLay(); return; }
+      layEl = document.createElement('div'); layEl.className = 'ne-opt'; layEl.style.cssText = 'position:absolute;top:54px;left:10px;transform:none;flex-direction:column;min-width:150px;z-index:9';
+      layEl.innerHTML = [['stack', 'تحت بعض', '☰'], ['side', 'جنب بعض', '▥'], ['flip', 'قلب الصفحات', '📖']].map(x => '<button class="ne-b' + (layout === x[0] ? ' on' : '') + '" style="width:auto;justify-content:flex-start;gap:8px;padding:0 12px" data-lay="' + x[0] + '"><span>' + x[2] + '</span><span style="font-size:13px">' + x[1] + '</span></button>').join('');
+      el.appendChild(layEl);
+    }
+    function setLayout(l) { layout = l; try { localStorage.setItem('ne_layout', l); } catch (x) { } if (base && l !== 'stack') { layout = 'stack'; showInd('الصفحات مش متاحة مع صورة خلفية'); } applyLayout(); }
+    let sx = null;
+    scr0().addEventListener('touchstart', e => { sx = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+    scr0().addEventListener('touchend', e => { if (sx == null || layout !== 'flip' || el.classList.contains('pen')) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 60) { const d = (dx < 0) !== ar ? 1 : -1; goPage(curPage() + d); } }, { passive: true });
     function line(s, W) {
       if (!s.p.length) return;
       ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       if (s.t === 'hl') { ctx.globalAlpha = .35; ctx.globalCompositeOperation = 'multiply'; }
       ctx.strokeStyle = s.c; ctx.lineWidth = s.w * W / 400 * (s.t === 'hl' ? 3 : 1);
-      ctx.beginPath(); ctx.moveTo(s.p[0][0] * W, s.p[0][1] * W);
-      for (let i = 1; i < s.p.length; i++) { const a = s.p[i - 1], b = s.p[i]; ctx.quadraticCurveTo(a[0] * W, a[1] * W, (a[0] + b[0]) / 2 * W, (a[1] + b[1]) / 2 * W); }
-      if (s.p.length === 1) ctx.lineTo(s.p[0][0] * W + .1, s.p[0][1] * W);
+      const P = s.p.map(q => toScr(q, W));
+      ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]);
+      for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i]; if (Math.hypot(a[0] - b[0], a[1] - b[1]) > W * 1.2) { ctx.moveTo(b[0], b[1]); continue; } ctx.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); }
+      if (P.length === 1) ctx.lineTo(P[0][0] + .1, P[0][1]);
       ctx.stroke(); ctx.restore();
     }
-    function draw() { const W = page.clientWidth; ctx.clearRect(0, 0, cv.width, cv.height); ink.forEach(s => line(s, W)); }
-    const pt = e => { const r = cv.getBoundingClientRect(), W = page.clientWidth; return [(e.clientX - r.left) / W, (e.clientY - r.top) / W]; };
+    function draw() { const W = PWf(); ctx.clearRect(0, 0, cv.width, cv.height); ink.forEach(s => line(s, W)); }
+    const pt = e => { const r = cv.getBoundingClientRect(), W = PWf(); return fromScr(e.clientX - r.left, e.clientY - r.top, W); };
     let cur = null;
-    function eraseAt(p) { const W = page.clientWidth, r = 14 / W; const n = ink.length; ink = ink.filter(s => !s.p.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < r)); if (ink.length !== n) { redo = []; draw(); dirty(); } }
+    function eraseAt(p) { const W = PWf(), r = 14 / W; const n = ink.length; ink = ink.filter(s => !s.p.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < r)); if (ink.length !== n) { redo = []; draw(); dirty(); } }
     cv.addEventListener('pointerdown', e => { if (!el.classList.contains('pen')) return; e.preventDefault(); cv.setPointerCapture(e.pointerId); const p = pt(e); if (tool === 'er') { cur = { er: 1 }; eraseAt(p); return; } cur = { t: tool, c: tool === 'hl' && col === '#111827' ? '#fde047' : col, w: wid, p: [p] }; ink.push(cur); redo = []; draw(); });
     cv.addEventListener('pointermove', e => { if (!cur) return; const p = pt(e); if (cur.er) { eraseAt(p); return; } const l = cur.p[cur.p.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) > .0015) { cur.p.push(p); draw(); } });
     const up = () => { if (cur) dirty(); if (cur && !cur.er) cur.p = cur.p.map(q => [Math.round(q[0] * 1e4) / 1e4, Math.round(q[1] * 1e4) / 1e4]); cur = null; };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-    const ro = new ResizeObserver(size); ro.observe(page); ro.observe(txt); pic.onload = size; setTimeout(size, 30);
+    const ro = new ResizeObserver(() => { size(); relayout(); }); ro.observe(page); ro.observe(txt); pic.onload = size; setTimeout(() => { if (layout !== 'stack') applyLayout(); else applyLayout(); }, 40);
     function mode(m) {
       deselect(); closeWheel();
       el.classList.toggle('pen', m === 'pen'); el.classList.toggle('sel', m === 'sel');
@@ -381,7 +444,7 @@ span.ne-selx{background:rgba(255,255,255,.18)}`;
       const s = document.getSelection(); let n = s.anchorNode; while (n && n !== txt && n.nodeName !== 'UL') n = n.parentNode;
       if (n && n.nodeName === 'UL') n.classList.toggle('ck');
     }
-    txt.addEventListener('input', dirty);
+    txt.addEventListener('input', () => { dirty(); relayout(); });
     txt.addEventListener('click', e => { const li = e.target.closest('ul.ck > li'); if (!li) return; const r = li.getBoundingClientRect(), x = ar ? r.right - e.clientX : e.clientX - r.left; if (x < 30) { li.classList.toggle('done'); dirty(); } });
     el.addEventListener('pointerdown', e => { if (e.target.closest('.ne-bar button')) e.preventDefault(); });   /* keeps the keyboard and the selection while formatting */
     let busy = false;
@@ -419,6 +482,10 @@ span.ne-selx{background:rgba(255,255,255,.18)}`;
       if (a === 'rec') { recToggle(b); return; }
       if (a === 'hlc') { cmd('hiliteColor', col); dirty(); return; }
       if (b.dataset.o) { optAct(b.dataset.o); return; }
+      if (a === 'pgnext') { goPage(curPage() + 1); return; }
+      if (a === 'pgprev') { goPage(curPage() - 1); return; }
+      if (a === 'layout') { layMenu(b); return; }
+      if (b.dataset.lay) { setLayout(b.dataset.lay); closeLay(); return; }
       if (a === 'uundo') { if (el.classList.contains('pen')) { if (ink.length) { redo.push(ink.pop()); draw(); dirty(); } } else cmd('undo'); return; }
       if (a === 'uredo') { if (el.classList.contains('pen')) { if (redo.length) { ink.push(redo.pop()); draw(); dirty(); } } else cmd('redo'); return; }
       if (a === 'un') { if (ink.length) { redo.push(ink.pop()); draw(); dirty(); } return; }
