@@ -95,6 +95,19 @@ span.ne-selx{background:rgba(52,211,153,.2)}
 .ne-pgn{position:absolute;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(122px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;background:rgba(30,30,34,.9);color:#fff;font:700 12px Cairo,Inter,sans-serif}
 .ne-pgn[hidden]{display:none}
 .ne.light .ne-pgn{background:rgba(255,255,255,.95);color:#111;box-shadow:0 1px 6px rgba(0,0,0,.2)}
+/* ---- overview of all pages ---- */
+.ne-over{position:absolute;inset:0;z-index:30;background:#000;color:#f2f2f2;display:flex;flex-direction:column}
+.ne.light .ne-over{background:#efeff1;color:#111}
+.ne-over .oh{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 8px;font:800 15px Cairo,Inter,sans-serif}
+.ne-over .og{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(2,1fr);gap:16px 12px;padding:8px 16px 40px;justify-items:center;align-content:start}
+.ne-over .oc{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer}
+.ne-over .ot{background:#0b0b0c;border-radius:10px;overflow:hidden;position:relative;box-shadow:0 0 0 1px rgba(255,255,255,.14)}
+.ne.light .ne-over .ot{background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.18)}
+.ne-over .oc.cur .ot{box-shadow:0 0 0 2px #fff}.ne.light .ne-over .oc.cur .ot{box-shadow:0 0 0 2px #111}
+.ne-over .ob{position:absolute;inset:0;pointer-events:none}
+.ne-over .of{display:flex;align-items:center;gap:8px;font:700 13px Cairo,Inter,sans-serif}
+.ne-over .of .ne-del{color:#f87171}
+.ne-ask{z-index:40}
 /* ---- pull-to-add ring, seamless vertical pages ---- */
 .ne-pgs.lay-stack{gap:0;padding-top:0}
 .ne-pgs.lay-stack .ne-card{border-radius:0;box-shadow:none;border-bottom:1px solid rgba(128,128,128,.55)}
@@ -242,7 +255,7 @@ span.ne-selx{background:rgba(255,255,255,.18)}`;
     { const dock = document.createElement('div'); dock.className = 'ne-dock'; dock.appendChild(el.querySelector('.ne-mode')); dock.appendChild(el.querySelector('[data-a=img]')); el.insertBefore(dock, el.querySelector('input[type=file]'));
       const top = el.querySelector('.ne-top'), h4 = top.querySelector('h4'); const mk = (a, ic, t) => { const b = document.createElement('button'); b.className = 'ne-b'; b.dataset.a = a; b.title = t; b.innerHTML = sv(ic); return b; };
       const ti = document.createElement('input'); ti.className = 'ne-title'; ti.placeholder = o.title || 'اسم الملاحظة'; ti.oninput = () => { title = ti.value; dirty(); }; h4.replaceWith(ti); window.__neti = ti;
-      const lb = document.createElement('button'); lb.className = 'ne-b'; lb.dataset.a = 'layout'; lb.title = 'الصفحات'; lb.textContent = '▦'; ti.after(lb); { const dk = el.querySelector('.ne-dock'); const ib = dk.querySelector('[data-a=img]'); ib.dataset.a = 'pimg'; ib.title = 'صور'; dk.insertBefore(mk('uredo', I.re, 'إعادة'), dk.firstChild); dk.insertBefore(mk('uundo', I.un, 'تراجع'), dk.firstChild); } }
+      const lb = document.createElement('button'); lb.className = 'ne-b'; lb.dataset.a = 'layout'; lb.title = 'الصفحات'; lb.textContent = '▦'; const ob = document.createElement('button'); ob.className = 'ne-b'; ob.dataset.a = 'over'; ob.title = 'كل الصفحات'; ob.innerHTML = sv('<path d="M12 2.5c.8 0 1.3 1 1.3 2.4v3.2l8.2 4.4v2.2l-8.2-1.9v3.3l2.6 2.2v1.6L12 18.4l-3.9 1.5v-1.6l2.6-2.2v-3.3l-8.2 1.9v-2.2l8.2-4.4V4.9c0-1.4.5-2.4 1.3-2.4z"/>'); ti.after(ob, lb); { const dk = el.querySelector('.ne-dock'); const ib = dk.querySelector('[data-a=img]'); ib.dataset.a = 'pimg'; ib.title = 'صور'; dk.insertBefore(mk('uredo', I.re, 'إعادة'), dk.firstChild); dk.insertBefore(mk('uundo', I.un, 'تراجع'), dk.firstChild); } }
     host.appendChild(el);
     try { document.execCommand('styleWithCSS', false, true); } catch (x) { }
     const ctx = cv.getContext('2d');
@@ -263,7 +276,7 @@ span.ne-selx{background:rgba(255,255,255,.18)}`;
     const scr0 = () => el.querySelector('.ne-scroll');
     const wrap = document.createElement('div'); wrap.className = 'ne-pgs'; scr0().appendChild(wrap);
     const pgn = document.createElement('div'); pgn.className = 'ne-pgn';
-    pgn.innerHTML = '<button data-a="pgprev" class="ne-b sm">' + (ar ? '›' : '‹') + '</button><span></span><button data-a="pgnext" class="ne-b sm">' + (ar ? '‹' : '›') + '</button><button data-a="pgadd" class="ne-b sm" title="صفحة جديدة">＋</button><button data-a="pgdel" class="ne-b sm ne-del" title="مسح الصفحة دي">🗑</button>'; el.appendChild(pgn);
+    pgn.innerHTML = '<button data-a="pgprev" class="ne-b sm">' + (ar ? '›' : '‹') + '</button><span></span><button data-a="pgnext" class="ne-b sm">' + (ar ? '‹' : '›') + '</button>'; el.appendChild(pgn);
     function snapPage() { const real = ink.filter(q => q.p && q.p.length); return { text: (txt.textContent.trim() || txt.querySelector('img,audio')) ? clean(txt.innerHTML) : null, ink: real, base: base, s: picScale }; }
     function loadPage(pg) {
       txt.innerHTML = clean((pg && pg.text) || ''); ink = ((pg && pg.ink) || []).filter(q => q && q.p && q.p.length); redo = [];
@@ -272,7 +285,7 @@ span.ne-selx{background:rgba(255,255,255,.18)}`;
       draw();
     }
     function cardW() { const vw = scr0().clientWidth - 20; return layout === 'stack' ? Math.min(vw, 760) : Math.min(vw * .9, 520); }
-    function pgLabel() { const sp = pgn.querySelector('span'); if (sp) sp.textContent = (pgi + 1) + ' / ' + pages.length; pgn.querySelector('[data-a=pgdel]').disabled = pages.length < 2; }
+    function pgLabel() { const sp = pgn.querySelector('span'); if (sp) sp.textContent = (pgi + 1) + ' / ' + pages.length; }
     function renderCards(keepScroll) {
       pages[pgi] = snapPage(); const W = cardW(), H = W * HH;
       if (page.parentNode) page.remove(); wrap.innerHTML = ''; wrap.className = 'ne-pgs lay-' + layout; el.classList.remove('lay-stack', 'lay-side', 'lay-flip'); el.classList.add('lay-' + layout);
@@ -292,9 +305,36 @@ span.ne-selx{background:rgba(255,255,255,.18)}`;
       if (!canAdd()) { showInd('كمّل الصفحة اللي أنت فيها الأول'); return false; }
       pages[pgi] = snapPage(); pages.push({ text: null, ink: [], base: null, s: 1 }); pgi = pages.length - 1; loadPage(pages[pgi]); renderCards(); dirty(); showInd('صفحة ' + (pgi + 1)); return true;
     }
-    async function delPage() {
-      if (pages.length < 2) return; if (!(await ask('تمسح الصفحة ' + (pgi + 1) + '؟'))) return;
-      pages.splice(pgi, 1); pgi = Math.min(pgi, pages.length - 1); loadPage(pages[pgi]); renderCards(); dirty();
+    function deleteAt(i) { if (pages.length < 2) return; pages[pgi] = snapPage(); pages.splice(i, 1); if (pgi >= i) pgi = Math.max(0, pgi - (pgi === i ? 0 : 1)); pgi = Math.min(pgi, pages.length - 1); loadPage(pages[pgi]); renderCards(true); dirty(); }
+    /* the bird's-eye view: every page of the note as a thumbnail; open one, or delete it (after asking) */
+    function confirmBox(msg, yes, no) {
+      return new Promise(res => {
+        const a = document.createElement('div'); a.style.cssText = 'position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);padding:16px';
+        a.innerHTML = '<div style="width:min(320px,100%);border-radius:18px;padding:18px;background:#1c1c1f;color:#f2f2f2;text-align:center;font:700 15px Cairo,Inter,sans-serif;box-shadow:0 0 0 1px rgba(255,255,255,.12)"><div class="m" style="line-height:1.6"></div><div style="display:flex;gap:10px;margin-top:16px"><button data-v="0" style="flex:1;height:44px;border:0;border-radius:12px;background:#38383d;color:#fff;font:800 15px Cairo,Inter,sans-serif;cursor:pointer"></button><button data-v="1" style="flex:1;height:44px;border:0;border-radius:12px;background:#ef4444;color:#fff;font:800 15px Cairo,Inter,sans-serif;cursor:pointer"></button></div></div>';
+        a.querySelector('.m').textContent = msg; a.querySelector('[data-v="0"]').textContent = no; a.querySelector('[data-v="1"]').textContent = yes;
+        a.onclick = e => { const b = e.target.closest('button'); if (b) { a.remove(); res(b.dataset.v === '1'); } }; el.appendChild(a);
+      });
+    }
+    function overview() {
+      pages[pgi] = snapPage(); const ov = document.createElement('div'); ov.className = 'ne-over';
+      const paint = () => {
+        const W = Math.floor((Math.min(el.clientWidth, 760) - 48) / 2);
+        ov.innerHTML = '<div class="oh"><b>' + (title || o.title || 'الصفحات') + ' · ' + pages.length + '</b><button class="ne-b" data-ov="x">' + sv(I.x) + '</button></div><div class="og"></div>';
+        const g = ov.querySelector('.og');
+        pages.forEach((pg, i) => {
+          const c = document.createElement('div'); c.className = 'oc' + (i === pgi ? ' cur' : ''); c.dataset.i = i;
+          c.innerHTML = '<div class="ot" style="width:' + W + 'px;height:' + (W * HH) + 'px"><div class="ob"></div></div><div class="of"><span>' + (i + 1) + '</span>' + (pages.length > 1 ? '<button class="ne-b sm" data-ov="d" data-i="' + i + '" title="مسح">' + sv(I.del) + '</button>' : '') + '</div>';
+          c.querySelector('.ob').innerHTML = view(Object.assign({}, pg || {}, { page_w: 380 }), ar ? 'rtl' : 'ltr'); g.appendChild(c);
+        });
+        setTimeout(() => fit(g, box => { const c = box.closest('.oc'); return c ? pages[+c.dataset.i] || {} : null; }), 20);
+      };
+      paint(); el.appendChild(ov);
+      ov.onclick = async e => {
+        const b = e.target.closest('[data-ov]'), c = e.target.closest('.oc');
+        if (b && b.dataset.ov === 'x') { ov.remove(); return; }
+        if (b && b.dataset.ov === 'd') { const i = +b.dataset.i; if (await confirmBox('تمسح الصفحة ' + (i + 1) + '؟', 'امسح', 'لا')) { deleteAt(i); paint(); } return; }
+        if (c) { ov.remove(); goPage(+c.dataset.i); }
+      };
     }
     const applyLayout = () => renderCards(), relayout = () => { };
     let layEl = null; const closeLay = () => { if (layEl) { layEl.remove(); layEl = null; } };
@@ -533,8 +573,7 @@ span.ne-selx{background:rgba(255,255,255,.18)}`;
       if (b.dataset.o) { optAct(b.dataset.o); return; }
       if (a === 'pgnext') { goPage(pgi + 1); return; }
       if (a === 'pgprev') { goPage(pgi - 1); return; }
-      if (a === 'pgadd') { addPage(); return; }
-      if (a === 'pgdel') { delPage(); return; }
+      if (a === 'over') { overview(); return; }
       if (a === 'layout') { layMenu(b); return; }
       if (b.dataset.lay) { setLayout(b.dataset.lay); closeLay(); return; }
       if (a === 'uundo') { if (el.classList.contains('pen')) { if (ink.length) { redo.push(ink.pop()); draw(); dirty(); } } else cmd('undo'); return; }
