@@ -549,7 +549,7 @@ span.ne-selx{background:rgba(255,255,255,.18)}`;
       ink.forEach(st => { tmp.save(); tmp.lineCap = 'round'; tmp.lineJoin = 'round'; if (st.t === 'hl') { tmp.globalAlpha = .35; tmp.globalCompositeOperation = 'multiply'; } tmp.strokeStyle = st.c; tmp.lineWidth = st.w * W / 400 * (st.t === 'hl' ? 3 : 1); tmp.beginPath(); tmp.moveTo(st.p[0][0] * W, st.p[0][1] * W); for (let i = 1; i < st.p.length; i++) { const a = st.p[i - 1], b = st.p[i]; tmp.quadraticCurveTo(a[0] * W, a[1] * W, (a[0] + b[0]) / 2 * W, (a[1] + b[1]) / 2 * W); } if (st.p.length === 1) tmp.lineTo(st.p[0][0] * W + .1, st.p[0][1] * W); tmp.stroke(); tmp.restore(); });
       void keep; return ph ? c.toDataURL('image/jpeg', .82) : c.toDataURL('image/png');
     }
-    function close() { if (vv) { vv.removeEventListener('resize', fitVV); vv.removeEventListener('scroll', fitVV); } try { if (mr && mr.state === 'recording') mr.stop(); } catch (x) { } ro.disconnect(); document.removeEventListener('selectionchange', onSel); el.remove(); }
+    function close() { try { if (o.onClose) o.onClose(); } catch (x) { } if (vv) { vv.removeEventListener('resize', fitVV); vv.removeEventListener('scroll', fitVV); } try { if (mr && mr.state === 'recording') mr.stop(); } catch (x) { } ro.disconnect(); document.removeEventListener('selectionchange', onSel); el.remove(); }
     async function closeSave() { try { await flush(); } catch (x) { } if (saving) { try { await saving; } catch (x) { } } if (ind.classList.contains('err')) { if (!(await ask(T.retry + ' — ' + T.no + '?'))) return; } close(); }
     el.addEventListener('click', async e => {
       const b = e.target.closest('button'); if (!b || busy) return;
