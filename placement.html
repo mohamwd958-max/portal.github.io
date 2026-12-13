@@ -937,21 +937,23 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
 #bsc-ov .bsc-skip{position:absolute;top:14px;inset-inline-end:14px;z-index:30;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25);color:#cfd8ff;border-radius:999px;padding:7px 16px;font:700 .82rem var(--font-ar,sans-serif);cursor:pointer}
 #bsc-ov .bsc-star{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;opacity:.7;animation:bscTw 3s ease-in-out infinite}
 @keyframes bscTw{0%,100%{opacity:.15}50%{opacity:.9}}
-#bsc-ov .bsc-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;perspective:1400px}
+#bsc-ov .bsc-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;perspective:1400px;transform-origin:50% 50%}
 #bsc-ov .bsc-moon{position:absolute;left:50%;bottom:-34vmin;width:170vmin;height:170vmin;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle at 50% 28%,rgba(255,255,255,.06),rgba(255,255,255,0) 58%);border:1px solid rgba(140,170,255,.35);box-shadow:0 0 110px rgba(90,120,220,.18) inset;overflow:hidden}
 #bsc-ov .bsc-moon svg{position:absolute;inset:0;width:100%;height:100%}
-#bsc-ov .bsc-arena{position:relative;width:min(94vw,clamp(380px,78vmin,760px));height:min(94vw,clamp(380px,78vmin,760px));transform:rotateX(40deg);transform-style:preserve-3d}
+#bsc-ov .bsc-arena{position:relative;width:min(94vw,clamp(380px,78vmin,760px));height:min(94vw,clamp(380px,78vmin,760px));transform:rotateX(25deg);transform-style:preserve-3d}
 #bsc-ov .bsc-chair{position:absolute;top:50%;left:50%;width:clamp(58px,11vmin,88px);height:clamp(58px,11vmin,88px);transform-style:preserve-3d;cursor:pointer;transition:filter .2s}
 #bsc-ov .bsc-chair svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 7px rgba(0,0,0,.65))}
 #bsc-ov .bsc-chair .bsc-cn{fill:#cfe0ff;font:800 12px var(--font-en,sans-serif);text-anchor:middle}
-#bsc-ov .bsc-chair.taken svg{opacity:.32}
+#bsc-ov .bsc-chair .bsc-occ{opacity:0;transition:opacity .35s}
+#bsc-ov .bsc-chair.taken .bsc-occ,#bsc-ov .bsc-chair.mine .bsc-occ{opacity:1}
+#bsc-ov .bsc-chair.taken .bsc-chairhelm,#bsc-ov .bsc-chair.mine .bsc-chairhelm{opacity:0}
 #bsc-ov .bsc-chair.mine svg .bsc-ck{stroke:#34d399!important}
 #bsc-ov .bsc-chair:not(.taken):hover svg .bsc-ck{stroke:#ffd166}
 #bsc-ov .bsc-chair.pickable{animation:bscPulse 1.4s ease-in-out infinite}
 @keyframes bscPulse{0%,100%{filter:drop-shadow(0 0 0 rgba(255,209,102,0))}50%{filter:drop-shadow(0 0 12px rgba(255,209,102,.65))}}
 #bsc-ov .bsc-table{position:absolute;top:50%;left:50%;width:clamp(66px,13vmin,100px);height:clamp(66px,13vmin,100px);transform-style:preserve-3d;transform:translate(-50%,-50%)}
 #bsc-ov .bsc-table svg{width:100%;height:100%;overflow:visible}
-#bsc-ov .bsc-trainer{position:absolute;top:50%;left:50%;width:clamp(96px,17vmin,150px);height:clamp(150px,27vmin,230px);transform-style:preserve-3d;transform:translate(-50%,-50%) rotateX(-40deg) translateY(6%);cursor:pointer;z-index:5}
+#bsc-ov .bsc-trainer{position:absolute;top:50%;left:50%;width:clamp(96px,17vmin,150px);height:clamp(150px,27vmin,230px);transform-style:preserve-3d;transform:translate(-50%,-50%) rotateX(-25deg) translateY(6%);cursor:pointer;z-index:5}
 #bsc-ov .bsc-trainer svg{width:100%;height:100%;overflow:visible}
 #bsc-ov .bsc-trainer .bsc-visor{transition:transform .5s cubic-bezier(.2,1.4,.4,1)}
 #bsc-ov .bsc-trainer.greet .bsc-visor{transform:translateY(-7px) rotate(-8deg)}
@@ -982,6 +984,10 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
 @keyframes bscFlame{0%{transform:scaleY(.82) translateY(1px)}100%{transform:scaleY(1.08)}}
 #bsc-ov .bsc-steam{opacity:.75;animation:bscSteam 2.6s ease-in-out infinite}
 #bsc-ov .bsc-steam.s2{animation-delay:.9s}
+#bsc-ov .bsc-welcome{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center;color:#eaf0ff;font:800 1.45rem/1.6 var(--font-ar,sans-serif);opacity:0;transition:opacity .6s;padding:0 24px}
+#bsc-ov .bsc-welcome.show{opacity:1}
+#bsc-ov .bsc-welcome b{color:#7ad1ff}
+#bsc-ov .bsc-welcome span{font-size:.95rem;font-weight:700;opacity:.85}
 @keyframes bscSteam{0%{opacity:0;transform:translateY(0) scale(.7)}30%{opacity:.7}100%{opacity:0;transform:translateY(-14px) scale(1.15)}}
 </style>
 </head>
@@ -2993,19 +2999,32 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
   function blip() { tone(620 + Math.random() * 420, .02, 'square'); }
   function radarPing() { tone(880, .12, 'sine'); setTimeout(function () { tone(440, .18, 'sine'); }, 130); }
 
-  var CHAIR_SVG = '<svg viewBox="0 0 64 72">' +
-    '<g class="bsc-ck" fill="none" stroke="#8aa0ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
-    '<path d="M14 46 L10 68 M50 46 L54 68 M18 50 L15 70 M46 50 L49 70"/>' +
-    '<path d="M12 44 Q12 36 20 36 L44 36 Q52 36 52 44 L52 50 Q52 54 46 54 L18 54 Q12 54 12 50 Z"/>' +
-    '<path d="M16 36 L14 10 Q14 4 22 4 L42 4 Q50 4 50 10 L48 36"/>' +
-    '<path d="M12 44 L8 30 Q8 24 14 24 M52 44 L56 30 Q56 24 50 24"/>' +
-    '</g>' +
-    '<g fill="none" stroke="#cfe0ff" stroke-width="1.6" stroke-linecap="round">' +
-    '<circle cx="32" cy="26" r="12.5"/><path d="M20 26 Q32 33 44 26"/>' +
-    '<rect x="21" y="21" width="22" height="7" rx="3.5" fill="rgba(140,170,255,.14)"/>' +
-    '<path d="M39 15 L43 8" stroke-width="1.3"/><circle cx="43" cy="8" r="1.3" fill="#cfe0ff"/>' +
-    '</g>' +
-    '<text class="bsc-cn" x="32" y="67"></text></svg>';
+  function chairSvg(v) {
+    v = v % 3;
+    var occArm = [
+      '<path d="M25 33 L39 29 M39 33 L25 29"/>',
+      '<path d="M32 30 L45 23 M32 30 L21 39"/>',
+      '<path d="M27 43 L21 51 M37 43 L43 51"/>'
+    ][v];
+    var occG = v === 2 ? 'translate(0,4)' : v === 1 ? 'rotate(-4 32 34)' : '';
+    return '<svg viewBox="0 0 64 72">' +
+      '<g class="bsc-ck" fill="none" stroke="#8aa0ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M14 46 L10 68 M50 46 L54 68 M18 50 L15 70 M46 50 L49 70"/>' +
+      '<path d="M12 44 Q12 36 20 36 L44 36 Q52 36 52 44 L52 50 Q52 54 46 54 L18 54 Q12 54 12 50 Z"/>' +
+      '<path d="M16 36 L14 10 Q14 4 22 4 L42 4 Q50 4 50 10 L48 36"/>' +
+      '<path d="M12 44 L8 30 Q8 24 14 24 M52 44 L56 30 Q56 24 50 24"/>' +
+      '</g>' +
+      '<g class="bsc-occ" fill="none" stroke="#cfe0ff" stroke-width="1.9" stroke-linecap="round" transform="' + occG + '">' +
+      '<circle cx="32" cy="23" r="6.2"/><path d="M32 29 L32 46"/>' + occArm +
+      '<path d="M26 46 L24 57 M38 46 L40 57"/>' +
+      '</g>' +
+      '<g class="bsc-chairhelm" fill="none" stroke="#cfe0ff" stroke-width="1.6" stroke-linecap="round">' +
+      '<circle cx="32" cy="26" r="12.5"/><path d="M20 26 Q32 33 44 26"/>' +
+      '<rect x="21" y="21" width="22" height="7" rx="3.5" fill="rgba(140,170,255,.14)"/>' +
+      '<path d="M39 15 L43 8" stroke-width="1.3"/><circle cx="43" cy="8" r="1.3" fill="#cfe0ff"/>' +
+      '</g>' +
+      '<text class="bsc-cn" x="32" y="67"></text></svg>';
+  }
   var TABLE_SVG = '<svg viewBox="0 0 56 70">' +
     '<g fill="none" stroke="#6b7fc9" stroke-width="1.8" stroke-linecap="round">' +
     '<path d="M10 66 L22 40 M46 66 L34 40 M28 66 L28 40"/>' +
@@ -3042,7 +3061,7 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
     '<g class="bsc-shine"><line x1="38" y1="8" x2="44" y2="34" stroke="#fff" stroke-width="1.6" opacity=".85"/></g>' +
     '</g></g></svg>';
 
-  var ov, arena, trainerEl, bubbleTimer, state = {};
+  var ov, arena, trainerEl, bubbleTimer, state = {}, zoomState = null;
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 
   function layoutChairs(n, radius) {
@@ -3176,6 +3195,30 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
     if (typeof state.onDone === 'function') state.onDone();
   }
 
+  function speedZoom() { if (zoomState) zoomState.remain = Math.max(420, zoomState.remain * .38); }
+  function playIntro(cb) {
+    var stage = ov.querySelector('.bsc-stage');
+    var w = el('div', 'bsc-welcome', 'مرحبًا بيك في <b>ثابت</b><span>رفيقك إلى النجاح 🌙</span>');
+    ov.appendChild(w);
+    requestAnimationFrame(function () { w.classList.add('show'); });
+    stage.style.transform = 'scale(.16)'; stage.style.opacity = '.4';
+    setTimeout(function () {
+      w.classList.remove('show'); setTimeout(function () { w.remove(); }, 650);
+      zoomState = { remain: 5200, total: 5200 };
+      function step(ts) {
+        if (!zoomState) return;
+        zoomState.remain -= 16;
+        var p = Math.min(1, 1 - Math.max(0, zoomState.remain) / zoomState.total);
+        var ease = 1 - Math.pow(1 - p, 3);
+        stage.style.transform = 'scale(' + (.16 + ease * .84).toFixed(3) + ')';
+        stage.style.opacity = (.4 + ease * .6).toFixed(2);
+        if (zoomState.remain > 0) requestAnimationFrame(step);
+        else { stage.style.transform = ''; stage.style.opacity = ''; zoomState = null; cb(); }
+      }
+      requestAnimationFrame(step);
+    }, 1500);
+  }
+
   window.thBatchScene = function (onDone) {
     var force = /[?&]scene\b/.test(location.search);
     var seen = false; try { seen = !!localStorage.getItem('thabit_batch_seen'); } catch (e) {}
@@ -3190,24 +3233,29 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
       document.body.appendChild(ov);
       arena = ov.querySelector('.bsc-arena');
       var aw = arena.getBoundingClientRect().width || 400, n = Math.max(3, Math.min(16, w.seats || 8)), radius = aw * .36;
-      layoutChairs(n, radius).forEach(function (p) {
-        var c = el('div', 'bsc-chair', CHAIR_SVG); c.dataset.n = p.n;
+      layoutChairs(n, radius).forEach(function (p, idx) {
+        var c = el('div', 'bsc-chair', chairSvg(idx)); c.dataset.n = p.n;
         c.style.transform = 'translate(-50%,-50%) translate3d(' + p.x + 'px,' + p.y + 'px,0)';
         var txt = c.querySelector('.bsc-cn'); if (txt) txt.textContent = p.n;
         c.addEventListener('click', function (e) { e.stopPropagation(); pickChair(+c.dataset.n, c); });
         arena.appendChild(c);
+      });
+      rpc('pub_batch_chairs', { p_wave: w.id }).then(function (taken) {
+        taken = Array.isArray(taken) ? taken : [];
+        arena.querySelectorAll('.bsc-chair').forEach(function (c) { if (taken.indexOf(+c.dataset.n) !== -1) c.classList.add('taken'); });
       });
       var table = el('div', 'bsc-table', TABLE_SVG); arena.appendChild(table);
       trainerEl = el('div', 'bsc-trainer', TRAINER_SVG); arena.appendChild(trainerEl);
       trainerEl.addEventListener('click', function (e) { e.stopPropagation(); trainerTap(); });
       ov.addEventListener('click', function (e) {
         if (e.target.closest('[data-a="skip"]')) { finish(); return; }
+        if (zoomState) { speedZoom(); return; }
         if (e.target.closest('.bsc-bub') || e.target.closest('.bsc-chair') || e.target.closest('.bsc-trainer') || e.target.closest('.bsc-term') || e.target.closest('.bsc-wrap')) return;
         hideBubble(true);
       });
       requestAnimationFrame(function () { ov.classList.add('show'); });
       fetchGeo();
-      setTimeout(trainerGreet, 900);
+      playIntro(function () { setTimeout(trainerGreet, 300); });
     }).catch(function () { onDone(); });
   };
 })();
