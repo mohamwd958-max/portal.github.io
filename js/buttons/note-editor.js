@@ -95,6 +95,20 @@ span.ne-selx{background:rgba(52,211,153,.2)}
 .ne-pgn{position:absolute;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(122px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;background:rgba(30,30,34,.9);color:#fff;font:700 12px Cairo,Inter,sans-serif}
 .ne-pgn[hidden]{display:none}
 .ne.light .ne-pgn{background:rgba(255,255,255,.95);color:#111;box-shadow:0 1px 6px rgba(0,0,0,.2)}
+/* ---- pull-to-add ring, seamless vertical pages ---- */
+.ne-pgs.lay-stack{gap:0;padding-top:0}
+.ne-pgs.lay-stack .ne-card{border-radius:0;box-shadow:none;border-bottom:1px solid rgba(128,128,128,.55)}
+.ne-pgs.lay-stack .ne-card.cur{box-shadow:none}
+.ne-pgs.lay-side{gap:10px;direction:ltr}
+.ne.lay-side .ne-scroll{overflow-y:hidden}
+.ne-ring{position:absolute;z-index:8;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);width:52px;height:52px;border-radius:50%;background:rgba(20,20,22,.92);display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+.ne.light .ne-ring{background:#fff;color:#111}
+.ne-ring.h{left:auto;right:10px;bottom:50%;transform:none}
+.ne-ring[hidden]{display:none}
+.ne-ring svg{position:absolute;inset:3px;width:46px;height:46px;transform:rotate(-90deg)}
+.ne-ring circle{fill:none;stroke-width:3}.ne-ring .bg{stroke:rgba(128,128,128,.35)}
+.ne-ring .fg{stroke:currentColor;stroke-dasharray:119.4;stroke-dashoffset:119.4}
+.ne-ring b{font-size:22px;line-height:1}.ne-ring.full{background:#fff;color:#000}.ne.light .ne-ring.full{background:#111;color:#fff}
 /* ---- Thabit black & white, laid out like Samsung Notes: slim top bar, paper page, tool bar + dock above the keyboard ---- */
 .ne{background:#000;color:#f2f2f2}.ne.light{background:#efeff1;color:#111}
 .ne-top{border-bottom:0;padding-bottom:4px}
@@ -208,7 +222,7 @@ span.ne-selx{background:rgba(255,255,255,.18)}`;
     function rec() {
       pages[pgi] = snapPage(); const p0 = pages[0] || { text: null, ink: [], base: null, s: 1 };
       const meta = p0.base && p0.s < 1 ? [{ t: 'meta', s: Math.round(p0.s * 100) / 100, c: '#000000', w: 0, p: [] }] : [];
-      const extra = pages.length > 1 || title ? [{ t: 'pages', title: title, pages: pages.slice(1), c: '#000000', w: 0, p: [] }] : [];
+      const extra = pages.length > 1 || title ? [{ t: 'pages', title: title, lay: layout, pages: pages.slice(1), c: '#000000', w: 0, p: [] }] : [];
       const all = meta.concat(p0.ink || []).concat(extra);
       return { text: p0.text, image: null, base: p0.base, ink: all.length ? all : null, page_w: Math.round(page.clientWidth), title: title };
     }
@@ -228,7 +242,7 @@ span.ne-selx{background:rgba(255,255,255,.18)}`;
     { const dock = document.createElement('div'); dock.className = 'ne-dock'; dock.appendChild(el.querySelector('.ne-mode')); dock.appendChild(el.querySelector('[data-a=img]')); el.insertBefore(dock, el.querySelector('input[type=file]'));
       const top = el.querySelector('.ne-top'), h4 = top.querySelector('h4'); const mk = (a, ic, t) => { const b = document.createElement('button'); b.className = 'ne-b'; b.dataset.a = a; b.title = t; b.innerHTML = sv(ic); return b; };
       const ti = document.createElement('input'); ti.className = 'ne-title'; ti.placeholder = o.title || 'اسم الملاحظة'; ti.oninput = () => { title = ti.value; dirty(); }; h4.replaceWith(ti); window.__neti = ti;
-      const lb = document.createElement('button'); lb.className = 'ne-b'; lb.dataset.a = 'layout'; lb.title = 'الصفحات'; lb.textContent = '▦'; ti.after(lb, mk('uundo', I.un, 'تراجع'), mk('uredo', I.re, 'إعادة')); }
+      const lb = document.createElement('button'); lb.className = 'ne-b'; lb.dataset.a = 'layout'; lb.title = 'الصفحات'; lb.textContent = '▦'; ti.after(lb); { const dk = el.querySelector('.ne-dock'); const ib = dk.querySelector('[data-a=img]'); ib.dataset.a = 'pimg'; ib.title = 'صور'; dk.insertBefore(mk('uredo', I.re, 'إعادة'), dk.firstChild); dk.insertBefore(mk('uundo', I.un, 'تراجع'), dk.firstChild); } }
     host.appendChild(el);
     try { document.execCommand('styleWithCSS', false, true); } catch (x) { }
     const ctx = cv.getContext('2d');
@@ -239,11 +253,11 @@ span.ne-selx{background:rgba(255,255,255,.18)}`;
     /* ---- pages (like Samsung Notes): a note has a name and any number of pages you add yourself.
        Page 1 lives in the usual text / ink / base fields; the others ride inside ink as one {t:'pages'} entry. ---- */
     const HH = 1.414;   /* page height / page width (A4) */
-    let layout = 'flip', pages = [null], pgi = 0, title = '';
-    try { layout = localStorage.getItem('ne_layout') || 'flip'; } catch (x) { }
-    if (layout !== 'stack' && layout !== 'side' && layout !== 'flip') layout = 'flip';
-    { const pm = (Array.isArray(e0.ink) ? e0.ink : []).find(q => q && q.t === 'pages'); if (pm) { title = String(pm.title || ''); (pm.pages || []).forEach(pg => pages.push(pg)); } }
+    let layout = 'stack', pages = [null], pgi = 0, title = '';
+    try { layout = localStorage.getItem('ne_layout') || 'stack'; } catch (x) { }
+    { const pm = (Array.isArray(e0.ink) ? e0.ink : []).find(q => q && q.t === 'pages'); if (pm) { if (pm.lay === 'stack' || pm.lay === 'side') layout = pm.lay; title = String(pm.title || ''); (pm.pages || []).forEach(pg => pages.push(pg)); } }
     { const t0 = el.querySelector('.ne-title'); if (t0) t0.value = title; }
+    if (layout !== 'stack' && layout !== 'side') layout = 'stack';
     const toScr = (q, W) => [q[0] * W, q[1] * W], fromScr = (X, Y, W) => [X / W, Y / W];
     const PWf = () => page.clientWidth;
     const scr0 = () => el.querySelector('.ne-scroll');
@@ -257,22 +271,27 @@ span.ne-selx{background:rgba(255,255,255,.18)}`;
       if (base) { pic.src = base; pic.hidden = false; applyScale(); } else { pic.hidden = true; pic.removeAttribute('src'); }
       draw();
     }
-    function cardW() { const vw = scr0().clientWidth - 20; return layout === 'stack' ? Math.min(vw, 760) : layout === 'side' ? Math.min(vw * .84, 520) : Math.min(vw, 640); }
+    function cardW() { const vw = scr0().clientWidth - 20; return layout === 'stack' ? Math.min(vw, 760) : Math.min(vw * .9, 520); }
     function pgLabel() { const sp = pgn.querySelector('span'); if (sp) sp.textContent = (pgi + 1) + ' / ' + pages.length; pgn.querySelector('[data-a=pgdel]').disabled = pages.length < 2; }
     function renderCards(keepScroll) {
       pages[pgi] = snapPage(); const W = cardW(), H = W * HH;
       if (page.parentNode) page.remove(); wrap.innerHTML = ''; wrap.className = 'ne-pgs lay-' + layout; el.classList.remove('lay-stack', 'lay-side', 'lay-flip'); el.classList.add('lay-' + layout);
       pages.forEach((pg, i) => {
-        const c = document.createElement('div'); c.className = 'ne-card' + (i === pgi ? ' cur' : ''); c.dataset.i = i; c.style.cssText = 'width:' + W + 'px;height:' + H + 'px';
+        const c = document.createElement('div'); c.className = 'ne-card' + (i === pgi ? ' cur' : ''); c.dataset.i = i; c.style.cssText = 'width:' + W + 'px;height:' + H + 'px;direction:' + (ar ? 'rtl' : 'ltr');
         if (i === pgi) c.appendChild(page);
         else { const bx = document.createElement('div'); bx.className = 'ne-prev'; bx.innerHTML = view(Object.assign({}, pg || {}, { page_w: W }), ar ? 'rtl' : 'ltr'); c.appendChild(bx); const n = document.createElement('i'); n.className = 'ne-pn'; n.textContent = i + 1; c.appendChild(n); }
         wrap.appendChild(c);
       });
       pgLabel(); pgn.hidden = false;
-      setTimeout(() => { fit(wrap, box => { const c = box.closest('.ne-card'); return c ? Object.assign({}, pages[+c.dataset.i] || {}) : null; }); size(); const cc = wrap.querySelector('.ne-card.cur'); if (cc && !keepScroll) { try { cc.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); } catch (x) { } } }, 30);
+      setTimeout(() => { fit(wrap, box => { const c = box.closest('.ne-card'); return c ? Object.assign({}, pages[+c.dataset.i] || {}) : null; }); size(); const cc = wrap.querySelector('.ne-card.cur'); if (cc && !keepScroll) { try { cc.scrollIntoView({ block: layout === 'stack' ? 'start' : 'nearest', inline: 'center', behavior: 'smooth' }); } catch (x) { } } }, 30);
     }
     function goPage(i) { if (i < 0 || i >= pages.length || i === pgi) return; pages[pgi] = snapPage(); pgi = i; loadPage(pages[pgi]); renderCards(); }
-    function addPage() { pages[pgi] = snapPage(); pages.splice(pgi + 1, 0, { text: null, ink: [], base: null, s: 1 }); pgi++; loadPage(pages[pgi]); renderCards(); dirty(); showInd('صفحة ' + (pgi + 1)); }
+    function hasContent(pg) { return !!(pg && ((pg.text && String(pg.text).replace(/<[^>]*>/g, '').trim()) || /<(img|audio)/i.test(pg.text || '') || (pg.ink && pg.ink.length) || pg.base)); }
+    function canAdd() { const last = pages.length - 1; return hasContent(pgi === last ? snapPage() : pages[last]); }
+    function addPage() {
+      if (!canAdd()) { showInd('كمّل الصفحة اللي أنت فيها الأول'); return false; }
+      pages[pgi] = snapPage(); pages.push({ text: null, ink: [], base: null, s: 1 }); pgi = pages.length - 1; loadPage(pages[pgi]); renderCards(); dirty(); showInd('صفحة ' + (pgi + 1)); return true;
+    }
     async function delPage() {
       if (pages.length < 2) return; if (!(await ask('تمسح الصفحة ' + (pgi + 1) + '؟'))) return;
       pages.splice(pgi, 1); pgi = Math.min(pgi, pages.length - 1); loadPage(pages[pgi]); renderCards(); dirty();
@@ -282,14 +301,27 @@ span.ne-selx{background:rgba(255,255,255,.18)}`;
     function layMenu(btn) {
       if (layEl) { closeLay(); return; }
       layEl = document.createElement('div'); layEl.className = 'ne-opt'; layEl.style.cssText = 'position:absolute;top:54px;left:10px;transform:none;flex-direction:column;min-width:150px;z-index:9';
-      layEl.innerHTML = [['stack', 'تحت بعض', '☰'], ['side', 'جنب بعض', '▥'], ['flip', 'قلب الصفحات', '📖']].map(x => '<button class="ne-b' + (layout === x[0] ? ' on' : '') + '" style="width:auto;justify-content:flex-start;gap:8px;padding:0 12px" data-lay="' + x[0] + '"><span>' + x[2] + '</span><span style="font-size:13px">' + x[1] + '</span></button>').join('');
+      layEl.innerHTML = [['stack', 'فوق وتحت', '↕'], ['side', 'يمين وشمال', '↔']].map(x => '<button class="ne-b' + (layout === x[0] ? ' on' : '') + '" style="width:auto;justify-content:flex-start;gap:8px;padding:0 12px" data-lay="' + x[0] + '"><span>' + x[2] + '</span><span style="font-size:13px">' + x[1] + '</span></button>').join('');
       el.appendChild(layEl);
     }
     function setLayout(l) { layout = l; try { localStorage.setItem('ne_layout', l); } catch (x) { } renderCards(); }
     wrap.addEventListener('click', e => { const c = e.target.closest('.ne-card'); if (c && !c.classList.contains('cur')) goPage(+c.dataset.i); });
-    let sx = null;
-    scr0().addEventListener('touchstart', e => { sx = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
-    scr0().addEventListener('touchend', e => { if (sx == null || layout !== 'flip' || el.classList.contains('pen') || e.target.closest('.ne-txt')) { sx = null; return; } const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 70) goPage(pgi + ((dx < 0) !== ar ? 1 : -1)); }, { passive: true });
+    /* ---- pull past the last page to add one: a ring fills up, a full ring becomes a new page ---- */
+    const ring = document.createElement('div'); ring.className = 'ne-ring'; ring.hidden = true;
+    ring.innerHTML = '<svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" class="bg"/><circle cx="22" cy="22" r="19" class="fg"/></svg><b>＋</b>'; el.appendChild(ring);
+    const fg = ring.querySelector('.fg');
+    function ringSet(pr) { ring.hidden = pr <= 0; ring.classList.toggle('h', layout === 'side'); ring.classList.toggle('full', pr >= 1); fg.style.strokeDashoffset = String(119.4 * (1 - Math.min(1, pr))); }
+    const sc = scr0();
+    const atEnd = () => layout === 'stack' ? sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 3 : sc.scrollLeft + sc.clientWidth >= sc.scrollWidth - 3;
+    let t0 = null, pr = 0;
+    sc.addEventListener('touchstart', e => { t0 = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, end: atEnd() } : null; pr = 0; }, { passive: true });
+    sc.addEventListener('touchmove', e => {
+      if (!t0 || el.classList.contains('pen')) return; if (!t0.end && !atEnd()) return;
+      const d = layout === 'stack' ? t0.y - e.touches[0].clientY : t0.x - e.touches[0].clientX; pr = d > 8 ? Math.min(1, d / 110) : 0; ringSet(pr);
+    }, { passive: true });
+    sc.addEventListener('touchend', () => { const ok = pr >= 1; pr = 0; t0 = null; ringSet(0); if (ok) addPage(); }, { passive: true });
+    let wacc = 0, wt = 0;
+    sc.addEventListener('wheel', e => { if (el.classList.contains('pen') || !atEnd()) { wacc = 0; return; } const d = layout === 'stack' ? e.deltaY : e.deltaX; if (d <= 0) return; wacc += d; ringSet(wacc / 260); clearTimeout(wt); if (wacc >= 260) { wacc = 0; ringSet(0); addPage(); } else wt = setTimeout(() => { wacc = 0; ringSet(0); }, 450); }, { passive: true });
     function line(s, W) {
       if (!s.p.length) return;
       ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -438,8 +470,8 @@ span.ne-selx{background:rgba(255,255,255,.18)}`;
     paintRecent();
     /* ---- inline picture / voice note inside the text ---- */
     function insertHTML(h) { restore(); try { document.execCommand('insertHTML', false, h); } catch (x) { } dirty(); setTimeout(caretVisible, 50); }
-    const picIn = document.createElement('input'); picIn.type = 'file'; picIn.accept = 'image/*'; picIn.hidden = true; el.appendChild(picIn);
-    picIn.onchange = async () => { const f = picIn.files && picIn.files[0]; picIn.value = ''; if (!f) return; try { const d = await shrink(f, 1000); insertHTML('<img class="ne-ii" src="' + d + '"><br>'); } catch (x) { } };
+    const picIn = document.createElement('input'); picIn.type = 'file'; picIn.accept = 'image/*'; picIn.multiple = true; picIn.hidden = true; el.appendChild(picIn);
+    picIn.onchange = async () => { const fs = [...(picIn.files || [])]; picIn.value = ''; for (const f of fs) { try { const d = await shrink(f, 1000); insertHTML('<img class="ne-ii" src="' + d + '"><br>'); } catch (x) { } } };
     let mr = null, mchunks = [], mstream = null;
     async function recToggle(btn) {
       if (mr && mr.state === 'recording') { mr.stop(); return; }
