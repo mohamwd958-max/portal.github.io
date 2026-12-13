@@ -22,7 +22,7 @@
 .ne-vm{display:flex;gap:2px;align-items:center}
 .ne-vm .ne-b{width:32px;height:32px}.ne-vm .ne-b svg{width:18px;height:18px}
 .ne-vm .eye.on{color:#34d399;background:transparent}.ne-vm .pn.on{background:rgba(52,211,153,.2);color:#34d399}
-.ne-ind{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;padding:4px 12px;border-radius:99px;background:rgba(20,20,24,.78);color:#ececf1;font:700 12px Cairo,Inter,sans-serif;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+.ne-ind{position:absolute;left:50%;bottom:calc(66px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;padding:4px 12px;border-radius:99px;background:rgba(20,20,24,.78);color:#ececf1;font:700 12px Cairo,Inter,sans-serif;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
 .ne.light .ne-ind{background:rgba(255,255,255,.92);color:#16161a;box-shadow:0 1px 6px rgba(0,0,0,.15)}
 .ne-ind.on{opacity:1}.ne-ind.err{background:#f87171;color:#fff;pointer-events:auto}
 .ne-cb{width:34px;height:34px;border:0;background:transparent;display:inline-flex;align-items:center;justify-content:center;flex:none;cursor:pointer;padding:0}
@@ -42,7 +42,11 @@ span.ne-selx{background:rgba(52,211,153,.2)}
 .ne-opt .ne-b{width:38px;height:36px}
 .ne-mode{display:flex;gap:4px;padding:3px;border-radius:14px;background:rgba(148,163,184,.14)}
 .ne-mode .ne-b{width:42px;height:34px}
-.ne-bar{display:flex;align-items:center;gap:2px;padding:6px 8px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid rgba(148,163,184,.14);flex:none}
+.ne-bar{display:flex;align-items:center;gap:2px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));overflow-x:auto;scrollbar-width:none;border-top:1px solid rgba(148,163,184,.18);flex:none;background:inherit}
+.ne-bar[hidden]{display:none}
+.ne-rec{display:inline-flex;gap:2px}
+.ne-txt audio{display:block;max-width:100%;margin:6px 0}
+.ne-txt img.ne-ii{display:block;max-width:100%;height:auto;border-radius:8px;margin:6px 0}
 .ne-bar::-webkit-scrollbar{display:none}
 .ne-bar .sep{width:1px;height:22px;background:rgba(148,163,184,.25);margin:0 4px;flex:none}
 .ne-dot{width:26px;height:26px;border-radius:50%;border:2px solid transparent;cursor:pointer;flex:none;padding:0;margin:0 2px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
@@ -52,7 +56,7 @@ span.ne-selx{background:rgba(52,211,153,.2)}
 .ne-sz.on{background:rgba(52,211,153,.18)}
 .ne-scroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .ne-page{position:relative;width:min(760px,100%);margin:0 auto;min-height:100%}
-.ne-txt{position:relative;z-index:1;min-height:60vh;padding:18px 18px 120px;outline:0;font-size:17px;line-height:1.8;user-select:text;-webkit-user-select:text;white-space:pre-wrap;word-wrap:break-word}
+.ne-txt{position:relative;z-index:1;min-height:60vh;padding:18px 18px 90px;outline:0;font-size:17px;line-height:1.8;user-select:text;-webkit-user-select:text;white-space:pre-wrap;word-wrap:break-word}
 .ne-txt:empty::before{content:attr(data-ph);opacity:.45;pointer-events:none}
 .ne-txt ul,.ne-txt ol{padding-inline-start:26px;margin:4px 0}
 .ne-txt ul.ck{list-style:none;padding-inline-start:4px}
@@ -90,7 +94,7 @@ span.ne-selx{background:rgba(52,211,153,.2)}
   /* text that comes back from the database is cleaned before it is shown: only formatting survives */
   function clean(html) {
     const t = document.createElement('template'); t.innerHTML = String(html || '');
-    const OK = { B: 1, STRONG: 1, I: 1, EM: 1, U: 1, S: 1, STRIKE: 1, SPAN: 1, FONT: 1, DIV: 1, P: 1, BR: 1, UL: 1, OL: 1, LI: 1 };
+    const OK = { IMG: 1, AUDIO: 1, B: 1, STRONG: 1, I: 1, EM: 1, U: 1, S: 1, STRIKE: 1, SPAN: 1, FONT: 1, DIV: 1, P: 1, BR: 1, UL: 1, OL: 1, LI: 1 };
     (function walk(n) {
       [...n.childNodes].forEach(c => {
         if (c.nodeType === 3) return;
@@ -100,7 +104,9 @@ span.ne-selx{background:rgba(52,211,153,.2)}
         st.split(';').forEach(d => { const m = d.split(':'); if (m.length < 2) return; const k = m[0].trim().toLowerCase(), v = m.slice(1).join(':').trim(); if (/^(color|background-color|font-size|text-align|text-decoration|font-weight|font-style)$/.test(k) && /^[#\w\s(),.%-]+$/.test(v)) keep[k] = v; });
         const cls = (c.getAttribute('class') || '').split(/\s+/).filter(x => x === 'ck' || x === 'done').join(' ');
         const col = c.tagName === 'FONT' ? c.getAttribute('color') : null, sz = c.tagName === 'FONT' ? c.getAttribute('size') : null;
+        const src = (c.tagName === 'IMG' || c.tagName === 'AUDIO') ? c.getAttribute('src') : null, okSrc = src && (/^data:(image|audio)\//i.test(src) || /^https:\/\//i.test(src));
         [...c.attributes].forEach(a => c.removeAttribute(a.name));
+        if (c.tagName === 'IMG' || c.tagName === 'AUDIO') { if (!okSrc) { c.remove(); return; } c.setAttribute('src', src); if (c.tagName === 'AUDIO') c.setAttribute('controls', ''); else c.setAttribute('class', 'ne-ii'); return; }
         if (col && /^#[0-9a-f]{3,8}$/i.test(col)) keep.color = col;
         if (sz) keep['font-size'] = ({ 1: '12px', 2: '14px', 3: '17px', 4: '20px', 5: '24px', 6: '30px', 7: '36px' })[sz] || '';
         const s = Object.keys(keep).filter(k => keep[k]).map(k => k + ':' + keep[k]).join(';'); if (s) c.setAttribute('style', s); if (cls) c.setAttribute('class', cls);
@@ -130,21 +136,23 @@ span.ne-selx{background:rgba(52,211,153,.2)}
       (o.onDelete ? '<button class="ne-b sm ne-del" data-a="del" title="' + T.delall + '">' + sv(I.del) + '</button>' : '') + '</div>' +
       '<div class="ne-bar" data-bar="kb">' +
         '<button class="ne-b" data-c="bold" title="B"><b>B</b></button><button class="ne-b" data-c="italic"><i style="font-family:serif">I</i></button><button class="ne-b" data-c="underline"><u>U</u></button><button class="ne-b" data-c="strikeThrough"><s>S</s></button>' +
-        '<span class="sep"></span><button class="ne-cb" data-a="wheel"><i></i></button><button class="ne-b" data-a="hlc" title="highlight">' + sv(I.hl) + '</button><button class="ne-b" data-hc="transparent" title="no highlight" style="font-size:12px">⌀</button>' +
+        '<span class="sep"></span><button class="ne-cb" data-a="applycol" title="طبّق اللون"><i></i></button><button class="ne-b sm" data-a="wheel" title="ألوان">▾</button><span class="ne-rec"></span><button class="ne-b" data-a="hlc" title="highlight">' + sv(I.hl) + '</button><button class="ne-b" data-hc="transparent" title="no highlight" style="font-size:12px">⌀</button>' +
         '<span class="sep"></span><button class="ne-b" data-fs="2" style="font-size:12px">A</button><button class="ne-b" data-fs="3" style="font-size:15px">A</button><button class="ne-b" data-fs="5" style="font-size:19px">A</button><button class="ne-b" data-fs="6" style="font-size:23px">A</button>' +
         '<span class="sep"></span><button class="ne-b" data-c="insertUnorderedList">' + sv(I.ul) + '</button><button class="ne-b" data-c="insertOrderedList">' + sv(I.ol) + '</button><button class="ne-b" data-a="ck">' + sv(I.ck) + '</button>' +
         '<span class="sep"></span><button class="ne-b" data-c="justifyLeft">' + sv(I.al) + '</button><button class="ne-b" data-c="justifyCenter">' + sv(I.ac) + '</button><button class="ne-b" data-c="justifyRight">' + sv(I.ar) + '</button>' +
+        '<span class="sep"></span><button class="ne-b" data-a="pimg" title="صورة في النص">' + sv(I.img) + '</button><button class="ne-b" data-a="rec" title="تسجيل صوت"><b>🎙</b></button>' +
         '<span class="sep"></span><button class="ne-b" data-c="removeFormat" title="clear">' + sv(I.tr) + '</button><button class="ne-b" data-c="undo">' + sv(I.un) + '</button><button class="ne-b" data-c="redo">' + sv(I.re) + '</button>' +
       '</div>' +
       '<div class="ne-bar" data-bar="pen" hidden>' +
         '<button class="ne-b on" data-t="pen" title="pen">' + sv(I.pen) + '</button><button class="ne-b" data-t="hl" title="highlighter">' + sv(I.hl) + '</button><button class="ne-b" data-t="er" title="eraser">' + sv(I.er) + '</button>' +
-        '<span class="sep"></span><button class="ne-cb" data-a="wheel"><i></i></button>' +
+        '<span class="sep"></span><button class="ne-cb" data-a="applycol" title="طبّق اللون"><i></i></button><button class="ne-b sm" data-a="wheel" title="ألوان">▾</button><span class="ne-rec"></span>' +
         '<span class="sep"></span>' + [2, 4, 7, 12].map((w, i) => '<button class="ne-sz' + (i === 1 ? ' on' : '') + '" data-w="' + w + '"><i style="width:' + (w + 3) + 'px;height:' + (w + 3) + 'px"></i></button>').join('') +
         '<span class="sep"></span><button class="ne-b" data-a="un">' + sv(I.un) + '</button><button class="ne-b" data-a="re">' + sv(I.re) + '</button>' +
       '</div>' +
       '<div class="ne-ind"></div><div class="ne-scroll"><div class="ne-page"><img class="ne-pic" alt="" hidden><div class="ne-txt" contenteditable="true"></div><canvas class="ne-cv"></canvas></div></div>' +
       '<input type="file" accept="image/*" hidden>';
     el.querySelector('h4').textContent = o.title || '';
+    { const sc0 = el.querySelector('.ne-scroll'); el.querySelectorAll('.ne-bar').forEach(b => el.insertBefore(b, el.querySelector('input[type=file]'))); void sc0; }
     const txt = el.querySelector('.ne-txt'), cv = el.querySelector('.ne-cv'), page = el.querySelector('.ne-page'), pic = el.querySelector('.ne-pic'), fileIn = el.querySelector('input[type=file]');
     txt.dataset.ph = T.ph; txt.innerHTML = clean(e0.text || '');
     let base = e0.base || null;
@@ -209,7 +217,7 @@ span.ne-selx{background:rgba(52,211,153,.2)}
     /* ---- colour: one button, a small wheel; the colour under the finger shows in a small square, lifting the finger picks it ---- */
     let wh = null, hue = 210, sat = .8, val = 1;
     const hsv = (h, sa, v) => { const f = n => { const k = (n + h / 60) % 6; return v - v * sa * Math.max(0, Math.min(k, 4 - k, 1)); }; return '#' + [f(5), f(3), f(1)].map(x => ('0' + Math.round(x * 255).toString(16)).slice(-2)).join(''); };
-    const setCol = c => { col = c; el.querySelectorAll('.ne-cb').forEach(b => b.style.setProperty('--c', c)); if (tool === 'er') { tool = 'pen'; el.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x.dataset.t === 'pen')); } };
+    const setCol = c => { col = c; try { paintRecent(); } catch (x) { } el.querySelectorAll('.ne-cb').forEach(b => b.style.setProperty('--c', c)); if (tool === 'er') { tool = 'pen'; el.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x.dataset.t === 'pen')); } };
     setCol(col);
     function closeWheel() { if (wh) { wh.remove(); wh = null; } }
     function openWheel(btn) {
@@ -230,7 +238,7 @@ span.ne-selx{background:rgba(52,211,153,.2)}
       const at = (e, kind) => { const b = (kind === 'w' ? c : vs).getBoundingClientRect(); if (kind === 'w') { const x = (e.clientX - b.left) / b.width * 2 - 1, y = (e.clientY - b.top) / b.height * 2 - 1; hue = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360; sat = Math.min(1, Math.hypot(x, y)); } else val = Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)); paint(); };
       const dn = k => e => { e.preventDefault(); e.target.setPointerCapture(e.pointerId); drag = k; at(e, k); };
       const mv = e => { if (drag) at(e, drag); };
-      const upW = e => { if (!drag) return; const k = drag; drag = null; at(e, k); const cc = hsv(hue, sat, val); setCol(cc); if (el.classList.contains('pen')) { } else { cmd('foreColor', cc); dirty(); } if (k === 'w') { paint(); } closeWheel(); };
+      const upW = e => { if (!drag) return; const k = drag; drag = null; at(e, k); const cc = hsv(hue, sat, val); setCol(cc); pushRecent(cc); if (el.classList.contains('pen')) { } else { cmd('foreColor', cc); dirty(); } if (k === 'w') { paint(); } closeWheel(); };
       c.onpointerdown = dn('w'); vs.onpointerdown = dn('v'); c.onpointermove = vs.onpointermove = mv; c.onpointerup = vs.onpointerup = upW; c.onpointercancel = vs.onpointercancel = () => { drag = null; };
       paint();
     }
@@ -280,6 +288,48 @@ span.ne-selx{background:rgba(52,211,153,.2)}
       if (a === 'shr') { shareSel(); return; }
     }
 
+    /* ---- keyboard-aware: the page always ends above the keyboard, and the caret never goes under it ---- */
+    const vv = window.visualViewport, scr = el.querySelector('.ne-scroll');
+    function caretVisible() {
+      if (!el.isConnected || el.classList.contains('pen')) return;
+      const s = document.getSelection(); if (!s || !s.rangeCount || !txt.contains(s.anchorNode)) return;
+      const r = s.getRangeAt(0).cloneRange(); r.collapse(false);
+      let rc = r.getClientRects()[0];
+      if (!rc || (!rc.height && !rc.width)) { let n = s.anchorNode; if (n && n.nodeType === 3) n = n.parentNode; if (n && n.getBoundingClientRect) rc = n.getBoundingClientRect(); }
+      if (!rc) return;
+      const sr = scr.getBoundingClientRect(), pad = 36;
+      if (rc.bottom > sr.bottom - pad) scr.scrollTop += rc.bottom - sr.bottom + pad + 24;
+      else if (rc.top < sr.top + 8) scr.scrollTop -= sr.top - rc.top + 24;
+    }
+    function fitVV() {
+      if (!vv) return;
+      el.style.bottom = 'auto'; el.style.height = vv.height + 'px'; el.style.top = vv.offsetTop + 'px';
+      scr.style.paddingBottom = '0'; setTimeout(caretVisible, 30);
+    }
+    if (vv) { vv.addEventListener('resize', fitVV); vv.addEventListener('scroll', fitVV); fitVV(); }
+    txt.addEventListener('input', () => setTimeout(caretVisible, 0)); txt.addEventListener('keyup', caretVisible); txt.addEventListener('focus', () => setTimeout(caretVisible, 250));
+
+    /* ---- recent colours: one tap re-applies a colour you already used ---- */
+    let recent = []; try { recent = JSON.parse(localStorage.getItem('ne_recent') || '[]').filter(c => /^#[0-9a-f]{6}$/i.test(c)).slice(0, 6); } catch (x) { }
+    if (!recent.length) recent = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6'];
+    function paintRecent() { el.querySelectorAll('.ne-rec').forEach(h => { h.innerHTML = recent.map(c => '<button class="ne-dot' + (c === col ? ' on' : '') + '" data-rc="' + c + '" style="background:' + c + '"></button>').join(''); }); }
+    function pushRecent(c) { recent = [c].concat(recent.filter(x => x !== c)).slice(0, 6); try { localStorage.setItem('ne_recent', JSON.stringify(recent)); } catch (x) { } paintRecent(); }
+    paintRecent();
+    /* ---- inline picture / voice note inside the text ---- */
+    function insertHTML(h) { restore(); try { document.execCommand('insertHTML', false, h); } catch (x) { } dirty(); setTimeout(caretVisible, 50); }
+    const picIn = document.createElement('input'); picIn.type = 'file'; picIn.accept = 'image/*'; picIn.hidden = true; el.appendChild(picIn);
+    picIn.onchange = async () => { const f = picIn.files && picIn.files[0]; picIn.value = ''; if (!f) return; try { const d = await shrink(f, 1000); insertHTML('<img class="ne-ii" src="' + d + '"><br>'); } catch (x) { } };
+    let mr = null, mchunks = [], mstream = null;
+    async function recToggle(btn) {
+      if (mr && mr.state === 'recording') { mr.stop(); return; }
+      try {
+        mstream = await navigator.mediaDevices.getUserMedia({ audio: true }); mchunks = [];
+        mr = new MediaRecorder(mstream, { audioBitsPerSecond: 32000 });
+        mr.ondataavailable = e => { if (e.data && e.data.size) mchunks.push(e.data); };
+        mr.onstop = () => { btn.classList.remove('on'); btn.firstChild.textContent = '🎙'; mstream.getTracks().forEach(t => t.stop()); const bl = new Blob(mchunks, { type: mr.mimeType || 'audio/webm' }), fr = new FileReader(); fr.onload = () => insertHTML('<audio controls src="' + fr.result + '"></audio><br>'); fr.readAsDataURL(bl); };
+        mr.start(); btn.classList.add('on'); btn.firstChild.textContent = '⏹';
+      } catch (x) { showInd(T.retry, 'err'); }
+    }
     let range = null;   /* the selection is kept so the toolbar acts on it even after a tap */
     const onSel = () => { const s = (el.getRootNode().getSelection ? el.getRootNode() : document).getSelection(); if (s && s.rangeCount && txt.contains(s.anchorNode)) range = s.getRangeAt(0).cloneRange(); if (el.classList.contains('sel')) pickSel(s); };
     document.addEventListener('selectionchange', onSel);
@@ -306,10 +356,11 @@ span.ne-selx{background:rgba(52,211,153,.2)}
       ink.forEach(st => { tmp.save(); tmp.lineCap = 'round'; tmp.lineJoin = 'round'; if (st.t === 'hl') { tmp.globalAlpha = .35; tmp.globalCompositeOperation = 'multiply'; } tmp.strokeStyle = st.c; tmp.lineWidth = st.w * W / 400 * (st.t === 'hl' ? 3 : 1); tmp.beginPath(); tmp.moveTo(st.p[0][0] * W, st.p[0][1] * W); for (let i = 1; i < st.p.length; i++) { const a = st.p[i - 1], b = st.p[i]; tmp.quadraticCurveTo(a[0] * W, a[1] * W, (a[0] + b[0]) / 2 * W, (a[1] + b[1]) / 2 * W); } if (st.p.length === 1) tmp.lineTo(st.p[0][0] * W + .1, st.p[0][1] * W); tmp.stroke(); tmp.restore(); });
       void keep; return ph ? c.toDataURL('image/jpeg', .82) : c.toDataURL('image/png');
     }
-    function close() { ro.disconnect(); document.removeEventListener('selectionchange', onSel); el.remove(); }
+    function close() { if (vv) { vv.removeEventListener('resize', fitVV); vv.removeEventListener('scroll', fitVV); } try { if (mr && mr.state === 'recording') mr.stop(); } catch (x) { } ro.disconnect(); document.removeEventListener('selectionchange', onSel); el.remove(); }
     async function closeSave() { try { await flush(); } catch (x) { } if (saving) { try { await saving; } catch (x) { } } if (ind.classList.contains('err')) { if (!(await ask(T.retry + ' — ' + T.no + '?'))) return; } close(); }
     el.addEventListener('click', async e => {
       const b = e.target.closest('button'); if (!b || busy) return;
+      if (b.dataset.rc) { /* handled below */ }
       if (b.dataset.m) { mode(b.dataset.m); return; }
       if (b.dataset.c) { cmd(b.dataset.c); dirty(); return; }
       if (b.dataset.fc) { cmd('foreColor', b.dataset.fc); dirty(); return; }
@@ -321,6 +372,10 @@ span.ne-selx{background:rgba(52,211,153,.2)}
       const a = b.dataset.a;
       if (a === 'ck') { checklist(); dirty(); return; }
       if (a === 'wheel') { openWheel(b); return; }
+      if (a === 'applycol') { if (!el.classList.contains('pen')) { cmd('foreColor', col); dirty(); } pushRecent(col); return; }
+      if (b.dataset.rc) { setCol(b.dataset.rc); pushRecent(b.dataset.rc); if (!el.classList.contains('pen')) { cmd('foreColor', b.dataset.rc); dirty(); } return; }
+      if (a === 'pimg') { picIn.click(); return; }
+      if (a === 'rec') { recToggle(b); return; }
       if (a === 'hlc') { cmd('hiliteColor', col); dirty(); return; }
       if (b.dataset.o) { optAct(b.dataset.o); return; }
       if (a === 'un') { if (ink.length) { redo.push(ink.pop()); draw(); dirty(); } return; }
