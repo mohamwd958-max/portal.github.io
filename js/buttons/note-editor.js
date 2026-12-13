@@ -75,6 +75,28 @@ span.ne-selx{background:rgba(52,211,153,.2)}
 .ne.light .ne-ask>div{background:#fff;color:#16161a}
 .ne-ask .row{display:flex;gap:8px;margin-top:14px}.ne-ask button{flex:1;height:40px;border:0;border-radius:12px;font:800 14px Cairo,Inter,sans-serif;cursor:pointer;background:rgba(148,163,184,.2);color:inherit}
 .ne-ask button.y{background:#f87171;color:#fff}`;
+  const THEME = `
+/* ---- Thabit black & white, laid out like Samsung Notes: slim top bar, paper page, tool bar + dock above the keyboard ---- */
+.ne{background:#000;color:#f2f2f2}.ne.light{background:#efeff1;color:#111}
+.ne-top{border-bottom:0;padding-bottom:4px}
+.ne-top .ne-vm{display:none}
+.ne-top h4{text-align:center;font-weight:700;font-size:14px;opacity:.85}
+.ne-scroll{padding:6px 10px 0}
+.ne-page{background:#0b0b0c;border-radius:16px;box-shadow:0 0 0 1px rgba(255,255,255,.07);min-height:calc(100% - 8px);overflow:hidden}
+.ne.light .ne-page{background:#fff;box-shadow:0 1px 10px rgba(0,0,0,.12)}
+.ne-b.on,.ne-sz.on{background:#fff;color:#000}.ne.light .ne-b.on,.ne.light .ne-sz.on{background:#111;color:#fff}
+.ne-dot.on{border-color:#fff}.ne.light .ne-dot.on{border-color:#111}
+.ne-bar{background:#000;border-top:1px solid rgba(255,255,255,.1)}.ne.light .ne-bar{background:#efeff1;border-top-color:rgba(0,0,0,.1)}
+.ne-dock{display:flex;justify-content:center;align-items:center;gap:8px;padding:6px 10px calc(8px + env(safe-area-inset-bottom));background:#000;border-top:1px solid rgba(255,255,255,.1);flex:none}
+.ne.light .ne-dock{background:#efeff1;border-top-color:rgba(0,0,0,.1)}
+.ne-dock .ne-mode{background:transparent;padding:0;gap:8px}
+.ne-dock .ne-b{width:52px;height:44px;border-radius:15px;background:rgba(255,255,255,.07)}.ne.light .ne-dock .ne-b{background:rgba(0,0,0,.06)}
+.ne-dock .ne-b.on{background:#fff;color:#000}.ne.light .ne-dock .ne-b.on{background:#111;color:#fff}
+.ne-dock .ne-b svg{width:22px;height:22px}
+.ne-ind{bottom:calc(120px + env(safe-area-inset-bottom))}
+.ne-opt{background:#1a1a1c;border:1px solid rgba(255,255,255,.12)}.ne.light .ne-opt{background:#fff;border-color:rgba(0,0,0,.12)}
+.ne-selx{outline-color:#fff}.ne.light .ne-selx{outline-color:#111}
+span.ne-selx{background:rgba(255,255,255,.18)}`;
   const I = {
     x: '<path d="M6 6l12 12M18 6L6 18"/>', kb: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/>',
     pen: '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>', hl: '<path d="M9 14l-4 4v2h4l4-4"/><path d="M9 14l7-9 4 4-9 7z"/>',
@@ -128,7 +150,7 @@ span.ne-selx{background:rgba(52,211,153,.2)}
     const T = ar ? { view: 'وضع العرض', editm: 'وضع التعديل', selt: 'عناصر', delall: 'مسح الكل', saving2: 'بيحفظ…', saved: 'اتحفظ ✓', retry: 'ما اتحفظش، دوس للإعادة', del1: 'امسح', rep: 'غيّر', shr: 'ابعت', big: 'كبّر', small: 'صغّر', ph: 'اكتب هنا…', save: 'حفظ', kb: 'كتابة', pen: 'قلم', img: 'صورة', del: 'تمسح الخانة دي؟', yes: 'امسح', no: 'لا', fail: 'ما اتحفظش، جرّب تاني', saving: '…' }
                  : { view: 'View mode', editm: 'Edit mode', selt: 'Elements', delall: 'Delete all', saving2: 'Saving…', saved: 'Saved ✓', retry: 'Not saved, tap to retry', del1: 'Delete', rep: 'Replace', shr: 'Send', big: 'Bigger', small: 'Smaller', ph: 'Write here…', save: 'Save', kb: 'Type', pen: 'Pen', img: 'Picture', del: 'Delete this cell?', yes: 'Delete', no: 'Cancel', fail: 'Not saved, try again', saving: '…' };
     const el = document.createElement('div'); el.className = 'ne' + (o.light ? ' light' : ''); el.dir = ar ? 'rtl' : 'ltr';
-    el.innerHTML = '<style>' + CSS + '</style>' +
+    el.innerHTML = '<style>' + CSS + THEME + '</style>' +
       '<div class="ne-top"><button class="ne-b" data-a="close" aria-label="Close">' + sv(I.x) + '</button>' +
       '<div class="ne-vm"><button class="ne-b eye" data-a="close" title="' + T.view + '">' + sv(I.eye) + '</button><button class="ne-b pn on" title="' + T.editm + '">' + sv(I.pen) + '</button></div><h4></h4>' +
       '<div class="ne-mode"><button class="ne-b on" data-m="kb" title="' + T.kb + '">' + sv(I.kb) + '</button><button class="ne-b" data-m="pen" title="' + T.pen + '">' + sv(I.pen) + '</button><button class="ne-b" data-m="sel" title="' + T.selt + '">' + sv(I.sel) + '</button></div>' +
@@ -178,6 +200,10 @@ span.ne-selx{background:rgba(52,211,153,.2)}
     ind.onclick = () => { if (ind.classList.contains('err')) flush(); };
     if (base) { pic.src = base; pic.hidden = false; applyScale(); }
     if (e0.page_w) page.style.width = 'min(' + e0.page_w + 'px,100%)';
+    /* Samsung-style dock: modes + picture sit at the bottom, undo / redo at the top */
+    { const dock = document.createElement('div'); dock.className = 'ne-dock'; dock.appendChild(el.querySelector('.ne-mode')); dock.appendChild(el.querySelector('[data-a=img]')); el.insertBefore(dock, el.querySelector('input[type=file]'));
+      const top = el.querySelector('.ne-top'), h4 = top.querySelector('h4'); const mk = (a, ic, t) => { const b = document.createElement('button'); b.className = 'ne-b'; b.dataset.a = a; b.title = t; b.innerHTML = sv(ic); return b; };
+      h4.after(mk('uundo', I.un, 'تراجع'), mk('uredo', I.re, 'إعادة')); }
     host.appendChild(el);
     try { document.execCommand('styleWithCSS', false, true); } catch (x) { }
     const ctx = cv.getContext('2d');
@@ -255,11 +281,21 @@ span.ne-selx{background:rgba(52,211,153,.2)}
       deselect(); selN = n; el.classList.add('focus'); n.classList.add('ne-selx');
       const isPic = n === pic; if (isPic) el.classList.add('picsel'); else { let p = n; while (p.parentNode !== txt && p.parentNode) p = p.parentNode; if (p !== n) p.classList.add('ne-selp'); }
       optEl = document.createElement('div'); optEl.className = 'ne-opt';
-      optEl.innerHTML = '<button class="ne-b ne-del" data-o="del" title="' + T.del1 + '">' + sv(I.del) + '</button>' + (isPic ? '<button class="ne-b" data-o="rep" title="' + T.rep + '">' + sv(I.swap) + '</button><button class="ne-b" data-o="big" title="' + T.big + '">' + sv(I.plus) + '</button><button class="ne-b" data-o="small" title="' + T.small + '">' + sv(I.minus) + '</button>' : '') + '<button class="ne-b" data-o="shr" title="' + T.shr + '">' + sv(I.shr) + '</button><button class="ne-b" data-o="x">' + sv(I.x) + '</button>';
+      optEl.innerHTML = '<button class="ne-b ne-del" data-o="del" title="' + T.del1 + '">' + sv(I.del) + '</button>' + (isPic ? '<button class="ne-b" data-o="rep" title="' + T.rep + '">' + sv(I.swap) + '</button><button class="ne-b" data-o="big" title="' + T.big + '">' + sv(I.plus) + '</button><button class="ne-b" data-o="small" title="' + T.small + '">' + sv(I.minus) + '</button>' : '') + (isPic ? '' : '<button class="ne-b" data-o="mu" title="فوق">▲</button><button class="ne-b" data-o="md" title="تحت">▼</button>') + '<button class="ne-b" data-o="shr" title="' + T.shr + '">' + sv(I.shr) + '</button>' + (isPic ? '' : '<button class="ne-b" data-o="cp" title="نسخ">⧉</button><button class="ne-b" data-o="sp" title="اسمعها">🔊</button>') + toolBtns() + '<button class="ne-b" data-o="x">' + sv(I.x) + '</button>';
       page.appendChild(optEl);
       const pr = page.getBoundingClientRect(), r = n.getBoundingClientRect(); let top = r.top - pr.top - 50; if (top < 4) top = r.bottom - pr.top + 8;
       optEl.style.top = top + 'px'; optEl.style.left = Math.max(80, Math.min(pr.width - 80, r.left - pr.left + r.width / 2)) + 'px';
     }
+    /* our own tools: o.tools = [{ id, label, icon, run(text, node) }] (e.g. add to the dictionary) */
+    const toolBtns = () => (o.tools || []).map(t => '<button class="ne-b" data-o="t:' + t.id + '" title="' + (t.label || '') + '">' + (t.icon || t.label || '•') + '</button>').join('');
+    const topBlock = n => { let b = n; while (b.parentNode && b.parentNode !== txt) b = b.parentNode; return b.parentNode === txt ? b : null; };
+    function moveSel(dir) {
+      const n = selN; if (!n || n === pic) return; const b = topBlock(n); if (!b) return;
+      const nb = dir < 0 ? b.previousElementSibling : b.nextElementSibling; if (!nb) { showInd(dir < 0 ? 'هو فوق خلاص' : 'هو تحت خلاص'); return; }
+      if (dir < 0) nb.before(b); else nb.after(b);
+      selectEl(n); try { n.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) { } dirty();
+    }
+    function speak(t) { try { const u = new SpeechSynthesisUtterance(t); u.lang = /[\u0600-\u06FF]/.test(t) ? 'ar' : 'en-US'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (x) { } }
     function pickSel(s) {   /* a long-press selection of 1, 2, 5, 10 words becomes an element of its own */
       if (!s || s.isCollapsed || !s.rangeCount || selN) return; const rg = s.getRangeAt(0); if (!txt.contains(rg.commonAncestorContainer)) return;
       clearTimeout(pickSel.t); pickSel.t = setTimeout(() => {
@@ -285,7 +321,12 @@ span.ne-selx{background:rgba(52,211,153,.2)}
       if (a === 'del') { if (selN === pic) { base = null; pic.hidden = true; pic.removeAttribute('src'); picScale = 1; } else { const n = selN; const p = n.parentNode; n.remove(); if (p && p !== txt && !p.textContent.trim() && !p.querySelector('img')) p.remove(); } deselect(); size(); dirty(); return; }
       if (a === 'rep') { fileIn.click(); return; }
       if (a === 'big' || a === 'small') { picScale = Math.max(.2, Math.min(1, Math.round((picScale + (a === 'big' ? .1 : -.1)) * 10) / 10)); applyScale(); size(); setTimeout(() => { if (selN === pic) selectEl(pic); }, 30); dirty(); return; }
-      if (a === 'shr') { shareSel(); return; }
+      if (a === 'shr') { shareSel(); showInd('اتبعتت للماسنجر ✓'.replace('اتبعتت', 'اتبعت')); return; }
+      if (a === 'mu') { moveSel(-1); return; }
+      if (a === 'md') { moveSel(1); return; }
+      if (a === 'cp') { try { navigator.clipboard.writeText((selN.textContent || '').trim()); showInd('اتنسخ ✓'); } catch (x) { } return; }
+      if (a === 'sp') { speak((selN.textContent || '').trim()); return; }
+      if (a.indexOf('t:') === 0) { const t = (o.tools || []).find(z => 't:' + z.id === a); if (t) { try { t.run((selN.textContent || '').trim(), selN); showInd((t.label || '') + ' ✓'); } catch (x) { } } return; }
     }
 
     /* ---- keyboard-aware: the page always ends above the keyboard, and the caret never goes under it ---- */
@@ -378,6 +419,8 @@ span.ne-selx{background:rgba(52,211,153,.2)}
       if (a === 'rec') { recToggle(b); return; }
       if (a === 'hlc') { cmd('hiliteColor', col); dirty(); return; }
       if (b.dataset.o) { optAct(b.dataset.o); return; }
+      if (a === 'uundo') { if (el.classList.contains('pen')) { if (ink.length) { redo.push(ink.pop()); draw(); dirty(); } } else cmd('undo'); return; }
+      if (a === 'uredo') { if (el.classList.contains('pen')) { if (redo.length) { ink.push(redo.pop()); draw(); dirty(); } } else cmd('redo'); return; }
       if (a === 'un') { if (ink.length) { redo.push(ink.pop()); draw(); dirty(); } return; }
       if (a === 're') { if (redo.length) { ink.push(redo.pop()); draw(); dirty(); } return; }
       if (a === 'img') { fileIn.click(); return; }
