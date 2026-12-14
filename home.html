@@ -795,8 +795,8 @@ html body.th-member:not(#zz):not(#zy):not(#zq):not(#zp)>*:not(#thApp):not(#thld)
     r.appendChild(s);
   }
   /* what the trainer asked for, in the style the trainer chose: dots / numbers / inline with arrows / circles joined by lines */
-  function routeList(rt) {
-    var items = ((rt && rt.items) || []).filter(function (x) { return x && String(x).trim(); }), st = (rt && rt.style) || 'dots', w = el('div', 'rt rt-' + st);
+  function routeList(rt, k) {
+    var items = ((rt && rt[k || 'items']) || []).filter(function (x) { return x && String(x).trim(); }), st = (rt && rt.style) || 'dots', w = el('div', 'rt rt-' + st);
     items.forEach(function (t, i) {
       var it = el('div', 'rt-i');
       if (st === 'dots') { it.appendChild(el('span', 'rt-m', '•')); it.appendChild(el('span', 'rt-t', t)); }
@@ -812,6 +812,7 @@ html body.th-member:not(#zz):not(#zy):not(#zq):not(#zp)>*:not(#thApp):not(#thld)
     c.appendChild(el('h4', '', T('جلسة ', 'Session ') + sx.no + (sx.title ? ' · ' + sx.title : '')));
     c.appendChild(el('small', '', day(sx.day) + (sx.mins ? ' · ' + sx.mins + T(' دقيقة', ' min') : '')));
     if (sx.sub) c.appendChild(el('div', 'tr-sub', sx.sub));
+    var rd = routeList(sx.route, 'done'); if (rd) { c.appendChild(el('div', 'tr-sec', T('اللي عملناه', 'What we did'))); c.appendChild(rd); }
     var rl = routeList(sx.route); if (rl) { c.appendChild(el('div', 'tr-sec', T('المطلوب منك', 'What I asked of you'))); c.appendChild(rl); }
     var by = {}; (sx.route && sx.route.items && sx.route.items.length ? [] : (sx.asked || [])).forEach(function (a) { var k = a.s || T('المطلوب', 'Asked'); (by[k] = by[k] || []).push(a.c); });
     Object.keys(by).forEach(function (k) { c.appendChild(el('div', 'tr-sec', k)); var ul = el('ul'); by[k].forEach(function (t) { ul.appendChild(el('li', '', t)); }); c.appendChild(ul); });
@@ -830,7 +831,8 @@ html body.th-member:not(#zz):not(#zy):not(#zq):not(#zp)>*:not(#thApp):not(#thld)
       if (sx.title) cd.appendChild(el('div', 'tr-tt', sx.title));
       if (i === 0) {
         if (sx.sub) cd.appendChild(el('div', 'tr-sub', sx.sub));
-        var rl0 = routeList(sx.route); if (rl0) cd.appendChild(rl0);
+        var rd0 = routeList(sx.route, 'done'); if (rd0) { cd.appendChild(el('div', 'tr-sec', T('اللي عملناه', 'What we did'))); cd.appendChild(rd0); }
+        var rl0 = routeList(sx.route); if (rl0) { if (rd0) cd.appendChild(el('div', 'tr-sec', T('المطلوب منك', 'What I asked of you'))); cd.appendChild(rl0); }
         var a = rl0 ? [] : (sx.asked || []); if (a.length) { var ch = el('div', 'tr-ch'); a.slice(0, 6).forEach(function (q) { ch.appendChild(el('i', '', q.c)); }); if (a.length > 6) ch.appendChild(el('i', '', '+' + (a.length - 6))); cd.appendChild(ch); }
         if (sx.next) cd.appendChild(el('div', 'tr-sub', '➡ ' + sx.next));
       }
