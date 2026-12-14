@@ -3191,7 +3191,8 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
     try { if (k) sessionStorage.setItem(PK, k); else sessionStorage.removeItem(PK); } catch (e) {}
     if (go) setTimeout(function () { scrollTo(k === 's' ? document.getElementById('stage1-main') : k === 't' ? tp : null); }, 60);
   }
-  function goStudent(go) { if (window.thBatchScene) thBatchScene(function () { set('s', go); }); else set('s', go); }
+  /* منظر القمر/الكراسي اتعمل تعطيله مؤقتًا بطلب صاحب الموقع (شكله لسه مش مظبوط) — الكود والصور لسه موجودين زي ما هم عشان نكمل عليهم بعدين، بس مش بنستدعيه دلوقتي */
+  function goStudent(go) { set('s', go); }
   S.addEventListener('click', function () { goStudent(true); });
   T.addEventListener('click', function () { set('t', true); });
   document.getElementById('tp-back').addEventListener('click', function () { set(null); var st = document.querySelector('#swipe .stage'); if (st) st.scrollTo({ top: 0, behavior: 'smooth' }); });
