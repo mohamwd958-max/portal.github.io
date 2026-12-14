@@ -787,18 +787,34 @@ html body.th-member:not(#zz):not(#zy):not(#zq):not(#zp)>*:not(#thApp):not(#thld)
       '.tr-card{width:min(520px,100%);max-height:82%;overflow:auto;background:#141416;color:#ece8df;border-radius:22px 22px 0 0;padding:20px 18px 30px;box-shadow:0 -10px 40px rgba(0,0,0,.5);animation:trUp .25s cubic-bezier(.22,1,.36,1)}',
       '@keyframes trUp{from{transform:translateY(40px);opacity:0}}',
       '.tr-card h4{margin:0 0 2px;font-size:1.05rem}.tr-card .tr-sec{margin-top:16px;font-size:.72rem;font-weight:800;opacity:.55;letter-spacing:.04em}.tr-card ul{margin:6px 0 0;padding-inline-start:18px;font-size:.86rem;line-height:1.9}',
+      '.rt{margin-top:10px}.rt-dots .rt-i,.rt-numbers .rt-i{display:flex;gap:8px;font-size:.86rem;line-height:1.9}.rt-m{opacity:.6;min-width:18px;font-weight:800}',
+      '.rt-inline{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px}.rt-inline .rt-i{display:flex;align-items:center;gap:4px}.rt-inline .rt-t{padding:4px 11px;border-radius:99px;background:rgba(255,255,255,.1);font-size:.8rem}.rt-a{opacity:.5;font-size:.9rem}',
+      '.rt-circles{display:flex;flex-direction:column;align-items:center}.rt-circles .rt-i{display:flex;flex-direction:column;align-items:center}.rt-c{display:grid;place-items:center;min-width:92px;max-width:100%;padding:12px 16px;border-radius:99px;border:2px solid var(--c,#a9753f);font-size:.82rem;text-align:center;line-height:1.5;background:rgba(255,255,255,.04)}.rt-l{width:2px;height:18px;background:var(--c,#a9753f);opacity:.6}',
       '.tr-x{display:block;width:100%;margin-top:20px;padding:12px;border:0;border-radius:14px;background:rgba(255,255,255,.1);color:inherit;font:800 .9rem Inter,Cairo,sans-serif;cursor:pointer}'
     ].join('\n');
     r.appendChild(s);
+  }
+  /* what the trainer asked for, in the style the trainer chose: dots / numbers / inline with arrows / circles joined by lines */
+  function routeList(rt) {
+    var items = ((rt && rt.items) || []).filter(function (x) { return x && String(x).trim(); }), st = (rt && rt.style) || 'dots', w = el('div', 'rt rt-' + st);
+    items.forEach(function (t, i) {
+      var it = el('div', 'rt-i');
+      if (st === 'dots') { it.appendChild(el('span', 'rt-m', '•')); it.appendChild(el('span', 'rt-t', t)); }
+      else if (st === 'numbers') { it.appendChild(el('span', 'rt-m', (i + 1) + '.')); it.appendChild(el('span', 'rt-t', t)); }
+      else if (st === 'inline') { it.appendChild(el('span', 'rt-t', t)); if (i < items.length - 1) it.appendChild(el('span', 'rt-a', isAr() ? '←' : '→')); }
+      else { var c = el('span', 'rt-c'); c.appendChild(el('span', '', t)); it.appendChild(c); if (i < items.length - 1) it.appendChild(el('span', 'rt-l')); }
+      w.appendChild(it);
+    });
+    return items.length ? w : null;
   }
   function routePop(sx, box) {
     var W = root().getElementById('W') || box, ov = el('div', 'tr-pop'), c = el('div', 'tr-card');
     c.appendChild(el('h4', '', T('جلسة ', 'Session ') + sx.no + (sx.title ? ' · ' + sx.title : '')));
     c.appendChild(el('small', '', day(sx.day) + (sx.mins ? ' · ' + sx.mins + T(' دقيقة', ' min') : '')));
     if (sx.sub) c.appendChild(el('div', 'tr-sub', sx.sub));
-    var by = {}; (sx.asked || []).forEach(function (a) { var k = a.s || T('المطلوب', 'Asked'); (by[k] = by[k] || []).push(a.c); });
+    var rl = routeList(sx.route); if (rl) { c.appendChild(el('div', 'tr-sec', T('المطلوب منك', 'What I asked of you'))); c.appendChild(rl); }
+    var by = {}; (sx.route && sx.route.items && sx.route.items.length ? [] : (sx.asked || [])).forEach(function (a) { var k = a.s || T('المطلوب', 'Asked'); (by[k] = by[k] || []).push(a.c); });
     Object.keys(by).forEach(function (k) { c.appendChild(el('div', 'tr-sec', k)); var ul = el('ul'); by[k].forEach(function (t) { ul.appendChild(el('li', '', t)); }); c.appendChild(ul); });
-    if (sx.notes && sx.notes.length) { c.appendChild(el('div', 'tr-sec', T('ملاحظات', 'Notes'))); var u2 = el('ul'); sx.notes.forEach(function (t) { u2.appendChild(el('li', '', t)); }); c.appendChild(u2); }
     if (sx.next) { c.appendChild(el('div', 'tr-sec', T('المرة الجاية', 'Next time'))); c.appendChild(el('div', 'tr-tt', sx.next)); }
     var x = el('button', 'tr-x', T('إغلاق', 'Close')); x.type = 'button'; x.onclick = function () { ov.remove(); }; c.appendChild(x);
     ov.onclick = function (e) { if (e.target === ov) ov.remove(); }; ov.appendChild(c); W.appendChild(ov);
@@ -814,7 +830,8 @@ html body.th-member:not(#zz):not(#zy):not(#zq):not(#zp)>*:not(#thApp):not(#thld)
       if (sx.title) cd.appendChild(el('div', 'tr-tt', sx.title));
       if (i === 0) {
         if (sx.sub) cd.appendChild(el('div', 'tr-sub', sx.sub));
-        var a = sx.asked || []; if (a.length) { var ch = el('div', 'tr-ch'); a.slice(0, 6).forEach(function (q) { ch.appendChild(el('i', '', q.c)); }); if (a.length > 6) ch.appendChild(el('i', '', '+' + (a.length - 6))); cd.appendChild(ch); }
+        var rl0 = routeList(sx.route); if (rl0) cd.appendChild(rl0);
+        var a = rl0 ? [] : (sx.asked || []); if (a.length) { var ch = el('div', 'tr-ch'); a.slice(0, 6).forEach(function (q) { ch.appendChild(el('i', '', q.c)); }); if (a.length > 6) ch.appendChild(el('i', '', '+' + (a.length - 6))); cd.appendChild(ch); }
         if (sx.next) cd.appendChild(el('div', 'tr-sub', '➡ ' + sx.next));
       }
       cd.onclick = function () { routePop(sx, box); };
