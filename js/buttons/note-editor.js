@@ -56,7 +56,7 @@ span.ne-selx{background:rgba(52,211,153,.2)}
 .ne-sz.on{background:rgba(52,211,153,.18)}
 .ne-scroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .ne-page{position:relative;width:min(760px,100%);margin:0 auto;min-height:100%}
-.ne-txt{position:relative;z-index:1;min-height:60vh;padding:18px 18px 90px;outline:0;font-size:17px;line-height:1.8;user-select:text;-webkit-user-select:text;white-space:pre-wrap;word-wrap:break-word}
+.ne-txt,.ne-txt div,.ne-txt p,.ne-txt li{unicode-bidi:plaintext;text-align:start}.ne-txt{position:relative;z-index:1;min-height:60vh;padding:18px 18px 90px;outline:0;font-size:17px;line-height:1.8;user-select:text;-webkit-user-select:text;white-space:pre-wrap;word-wrap:break-word}
 .ne-txt:empty::before{content:attr(data-ph);opacity:.45;pointer-events:none}
 .ne-txt ul,.ne-txt ol{padding-inline-start:26px;margin:4px 0}
 .ne-txt ul.ck{list-style:none;padding-inline-start:4px}
@@ -533,11 +533,32 @@ span.ne-selx{background:rgba(255,255,255,.18)}`;
       const s = document.getSelection(); let n = s.anchorNode; while (n && n !== txt && n.nodeName !== 'UL') n = n.parentNode;
       if (n && n.nodeName === 'UL') n.classList.toggle('ck');
     }
+    /* paste: keep the formatting (bold, italic, lists, colours) exactly, drop everything that breaks direction or spacing */
+    txt.addEventListener('paste', e => {
+      const cd = e.clipboardData; if (!cd) return;
+      const html = cd.getData('text/html'), plain = cd.getData('text/plain');
+      e.preventDefault();
+      if (html) {
+        const t = document.createElement('template'); t.innerHTML = html.replace(/<!--[\s\S]*?-->/g, '');
+        t.content.querySelectorAll('meta,style,script,title,link,head').forEach(x => x.remove());
+        t.content.querySelectorAll('h1,h2,h3,h4,h5,h6').forEach(h => { const d = document.createElement('div'), b = document.createElement('b'); b.append(...h.childNodes); d.appendChild(b); h.replaceWith(d); });
+        t.content.querySelectorAll('table,thead,tbody,tr').forEach(x => { const d = document.createElement('div'); d.append(...x.childNodes); x.replaceWith(d); });
+        t.content.querySelectorAll('td,th').forEach(x => { const d = document.createElement('div'); d.append(...x.childNodes); x.replaceWith(d); });
+        t.content.querySelectorAll('[style]').forEach(x => { const st = (x.getAttribute('style') || '').split(';').filter(d => /^\s*(font-weight|font-style|text-decoration|color|background-color)\s*:/i.test(d) && !/unset|inherit|initial|normal|rgba?\(0,\s*0,\s*0/i.test(d.split(':')[1] || '')).join(';'); if (st) x.setAttribute('style', st); else x.removeAttribute('style'); });
+        t.content.querySelectorAll('*').forEach(x => { x.removeAttribute('dir'); x.removeAttribute('class'); x.removeAttribute('id'); });
+        const w = document.createTreeWalker(t.content, NodeFilter.SHOW_TEXT), nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+        nodes.forEach(n => { const v = n.nodeValue.replace(/[\r\n\t]+/g, ' ').replace(/ {2,}/g, ' '); if (!v.trim() && /^(UL|OL|DIV|BODY|P|LI|#document-fragment)$/.test((n.parentNode.nodeName || '')) ) n.remove(); else n.nodeValue = v; });
+        const box = document.createElement('div'); box.appendChild(t.content);
+        const out = clean(box.innerHTML);
+        if (out.replace(/<[^>]+>/g, '').trim() || /<img/i.test(out)) { document.execCommand('insertHTML', false, out); return; }
+      }
+      document.execCommand('insertText', false, plain.replace(/\r/g, ''));
+    });
     txt.addEventListener('input', () => { dirty(); relayout(); });
     txt.addEventListener('click', e => { const li = e.target.closest('ul.ck > li'); if (!li) return; const r = li.getBoundingClientRect(), x = ar ? r.right - e.clientX : e.clientX - r.left; if (x < 30) { li.classList.toggle('done'); dirty(); } });
     el.addEventListener('pointerdown', e => { if (e.target.closest('.ne-bar button')) e.preventDefault(); });   /* keeps the keyboard and the selection while formatting */
     let busy = false;
-    function ask(msg) { return new Promise(res => { const a = document.createElement('div'); a.className = 'ne-ask'; a.innerHTML = '<div><div></div><div class="row"><button class="n">' + T.no + '</button><button class="y">' + T.yes + '</button></div></div>'; a.querySelector('div>div').textContent = msg; a.onclick = e => { const y = e.target.closest('.y'), n = e.target.closest('.n'); if (y || n) { a.remove(); res(!!y); } }; el.appendChild(a); }); }
+    function ask(msg, yes, no) { return confirmBox(msg, yes || T.yes, no || T.no); }
     function flatten() {
       if (!ink.length && !base) return null;
       const W = 900, s = W / page.clientWidth, h = Math.min(6000, Math.ceil((ink.reduce((m, st) => Math.max(m, ...st.p.map(q => q[1])), 0) * W) + 30));
@@ -550,7 +571,7 @@ span.ne-selx{background:rgba(255,255,255,.18)}`;
       void keep; return ph ? c.toDataURL('image/jpeg', .82) : c.toDataURL('image/png');
     }
     function close() { try { if (o.onClose) o.onClose(); } catch (x) { } if (vv) { vv.removeEventListener('resize', fitVV); vv.removeEventListener('scroll', fitVV); } try { if (mr && mr.state === 'recording') mr.stop(); } catch (x) { } ro.disconnect(); document.removeEventListener('selectionchange', onSel); el.remove(); }
-    async function closeSave() { try { await flush(); } catch (x) { } if (saving) { try { await saving; } catch (x) { } } if (ind.classList.contains('err')) { if (!(await ask(T.retry + ' — ' + T.no + '?'))) return; } close(); }
+    async function closeSave() { try { await flush(); } catch (x) { } if (saving) { try { await saving; } catch (x) { } } if (ind.classList.contains('err')) { if (!(await ask(ar ? 'ما اتحفظش. تقفل من غير حفظ؟' : 'Not saved. Close without saving?', ar ? 'اقفل' : 'Close', ar ? 'ارجع' : 'Back'))) return; } close(); }
     el.addEventListener('click', async e => {
       const b = e.target.closest('button'); if (!b || busy) return;
       if (b.dataset.rc) { /* handled below */ }
@@ -598,7 +619,7 @@ span.ne-selx{background:rgba(255,255,255,.18)}`;
 .nep-in{position:absolute;top:0;transform-origin:top left;left:0}
 [dir=rtl] .nep-in,.nep-in[dir=rtl]{transform-origin:top right;left:auto;right:0}
 .nep-in .nep-pic{display:block;width:100%;height:auto}
-.nep-in .nep-t{padding:18px;font-size:17px;line-height:1.8;white-space:pre-wrap;word-wrap:break-word}
+.nep-in .nep-t,.nep-in .nep-t div,.nep-in .nep-t p,.nep-in .nep-t li{unicode-bidi:plaintext;text-align:start}.nep-in .nep-ti{padding:14px 18px 0;font-size:19px;font-weight:800;line-height:1.5}.nep-in .nep-t{padding:18px;font-size:17px;line-height:1.8;white-space:pre-wrap;word-wrap:break-word}
 .nep-in .nep-t ul,.nep-in .nep-t ol{padding-inline-start:26px;margin:4px 0}
 .nep-in .nep-t ul.ck{list-style:none;padding-inline-start:4px}.nep-in .nep-t ul.ck li{position:relative;padding-inline-start:30px}
 .nep-in .nep-t ul.ck li::before{content:'';position:absolute;inset-inline-start:2px;top:.45em;width:16px;height:16px;border-radius:5px;border:2px solid currentColor;opacity:.7;box-sizing:border-box}
@@ -606,8 +627,10 @@ span.ne-selx{background:rgba(255,255,255,.18)}`;
 .nep-in canvas{position:absolute;left:0;top:0;pointer-events:none}`;
   function view(n, dir) {
     const mt = (Array.isArray(n.ink) ? n.ink : []).find(q => q && q.t === 'meta'), ps = mt && mt.s >= .2 && mt.s < 1 ? ' style="width:' + (mt.s * 100) + '%;margin:0 auto"' : '';
+    const pm = (Array.isArray(n.ink) ? n.ink : []).find(q => q && q.t === 'pages'), ttl = pm && pm.title ? String(pm.title).trim() : '';
     const pw = n.page_w || 380, esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     return '<div class="nep" data-pw="' + pw + '"><div class="nep-in" dir="' + (dir || 'auto') + '" style="width:' + pw + 'px">' +
+      (ttl ? '<div class="nep-ti" dir="auto">' + esc(ttl) + '</div>' : '') +
       (n.base ? '<img class="nep-pic"' + ps + ' src="' + esc(n.base) + '" alt="">' : '') +
       (n.text ? '<div class="nep-t">' + clean(n.text) + '</div>' : '') +
       (n.ink ? '<canvas></canvas>' : '') + (!n.base && !n.ink && n.image ? '<img class="nep-pic" src="' + esc(n.image) + '" alt="">' : '') +

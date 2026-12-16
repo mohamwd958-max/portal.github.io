@@ -15,7 +15,7 @@
   function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { } return null; }
   function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   /* the admin is treated like a trainee: reopening the app goes straight to the panel until the 48 hours end */
-  function adminIn() { try { var a = JSON.parse(ls('thabit_admin_session') || 'null'); return !!(a && a.until * 1000 > Date.now()); } catch (e) { return false; } }
+  function adminIn() { try { var a = JSON.parse(ls('thabit_admin_session') || 'null'); return !!(a && (a.refresh_token || a.refresh)); } catch (e) { return false; } }
   function loggedIn() {
     if (ls('thabit_trainee_token')) return true;
     try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/staff/i.test(k) && /(session|token)/i.test(k) && localStorage.getItem(k)) return true; } } catch (e) { }

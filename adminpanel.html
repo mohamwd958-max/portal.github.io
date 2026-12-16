@@ -214,11 +214,11 @@ const SB_URL='https://vkfexceitwjmxncwceqb.supabase.co',SB_KEY='eyJhbGciOiJIUzI1
 const ctx={email:'',uid:'',role:'—'};let ST=[],GROUPS=[];
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nowS=()=>Math.floor(Date.now()/1000);
-/* admin stays signed in for 48 hours from typing the password, even after closing the app */
-const SESS_MAX=48*3600;
+/* admin stays signed in until he signs out (the server refresh token keeps renewing) */
+const SESS_MAX=3650*86400;
 const sess={raw(){try{return JSON.parse(localStorage.getItem(SKEY)||'null')}catch(e){return null}},
-  get(){const s=sess.raw();if(s&&!(s.until>nowS())){sess.clear();return null}return s},
-  set(s){const old=sess.raw(),exp=s.expires_at||nowS()+(s.expires_in||3600);try{localStorage.setItem(SKEY,JSON.stringify({access_token:s.access_token,refresh_token:s.refresh_token,expires_at:exp,access:s.access_token,refresh:s.refresh_token,exp:exp*1000,until:(old&&old.until)||nowS()+SESS_MAX}))}catch(e){}},
+  get(){return sess.raw()},
+  set(s){const old=sess.raw(),exp=s.expires_at||nowS()+(s.expires_in||3600);try{localStorage.setItem(SKEY,JSON.stringify({access_token:s.access_token,refresh_token:s.refresh_token,expires_at:exp,access:s.access_token,refresh:s.refresh_token,exp:exp*1000,until:nowS()+SESS_MAX}))}catch(e){}},
   clear(){try{localStorage.removeItem(SKEY);sessionStorage.removeItem(SKEY)}catch(e){}}};
 const connTxt=()=>ctx.ok===false?'● Connection problem':'● Connected';
 const dot=ok=>{ctx.ok=ok;const e=document.getElementById('conn');if(e)e.textContent=connTxt()};
