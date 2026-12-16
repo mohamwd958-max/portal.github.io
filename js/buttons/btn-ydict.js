@@ -39,13 +39,15 @@
         if (q && q.length >= 1 && !/\s$/.test(inp.value)) { for (const [k, v] of ix.map) { if (k.startsWith(q) && k !== q) { sug.push(v); if (sug.length > 40) break; } } sug.sort((a, b) => a.word.length - b.word.length || a.word.localeCompare(b.word)); sug = sug.slice(0, 8); }
         sg.innerHTML = sug.map(s => '<button type="button" class="lksg" data-w="' + esc(s.word) + '" onclick="thLkPick(this)">' + esc(s.word) + '</button>').join('');
         const seen = new Set(), fu = found.filter(f => { const k = clean(f.word); if (seen.has(k)) return false; seen.add(k); return true; });
-        rs.innerHTML = fu.map(f => '<div class="lkw"><span class="w" data-w="' + esc(f.word) + '" data-u="' + esc(f.url) + '" onclick="thDndWord(this)">' + esc(f.word) + '</span><button type="button" class="lkh" aria-label="favorite" data-w="' + esc(f.word) + '" onclick="thLkFav(this)">\u2665</button></div>').join('')
+        rs.innerHTML = fu.map(f => '<div class="lkw"><span class="w" data-w="' + esc(f.word) + '" data-u="' + esc(f.url) + '" onclick="thLkPlay(this)">' + esc(f.word) + '</span><button type="button" class="lkh" aria-label="favorite" data-w="' + esc(f.word) + '" onclick="thLkFav(this)">\u2665</button></div>').join('')
           + (fu.length > 1 ? '<button type="button" class="lkall" onclick="thLkAll(this)">\u25B6 ' + (AR() ? 'شغّل الكل' : 'Play all') + '</button>' : '')
           + [...new Set(miss)].map(w => '<div class="lkm"><span dir="ltr">' + esc(w) + '</span><button type="button" data-w="' + esc(w) + '" onclick="thLkMiss(this)">' + (SENT.has(w) ? (AR() ? 'اتبعت ✓' : 'Sent ✓') : (AR() ? 'ابعت report missing' : 'Send report missing')) + '</button></div>').join('');
       };
       window.thLkPick = function (b) { const box = b.closest('.lkp'), inp = box.querySelector('.lkq'), parts = inp.value.split(/([,\n;،]+)/); let last = parts.length - 1; const lw = parts[last].split(/\s+/); lw[lw.length - 1] = b.dataset.w; parts[last] = lw.join(' '); inp.value = parts.join('') + ' '; window.thLkIn(inp); inp.focus(); };
       window.thLkFav = async function (b) { b.disabled = true; try { const r = await window.__thFav(b.dataset.w, ''); b.classList.add('on'); b.title = r === 'dup' ? 'already' : 'added'; } catch (e) { b.disabled = false; } };
       window.thLkAll = function (b) { const us = [...b.closest('.lkp').querySelectorAll('.lkr .w[data-u]')].map(x => x.dataset.u); let i = 0; const next = () => { if (i >= us.length) return; const a = new Audio(us[i++]); a.onended = next; a.onerror = next; a.play().catch(next); }; next(); };
+      /* a found word always has a real recording (that's what "found" means here) — play it, never robotic TTS */
+      window.thLkPlay = function (el) { const u = el.dataset.u; if (!u) return; try { const a = new Audio(u); a.play().catch(() => {}); } catch (e) {} };
       window.thLkMiss = async function (b) { b.disabled = true; try { await window.__thRpc('trainee_report_missing', { p_word: b.dataset.w }); SENT.add(b.dataset.w); b.textContent = AR() ? 'اتبعت ✓' : 'Sent ✓'; } catch (e) { b.disabled = false; } };
       L.add({
         key: 'lookup', noear: true, title: { en: 'Look up', ar: 'Look up' }, none: { en: '', ar: '' },
