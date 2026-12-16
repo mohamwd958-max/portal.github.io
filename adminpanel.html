@@ -1926,7 +1926,13 @@ document.addEventListener('click',async e=>{
   if(b=t('[data-swsn]')){SW.later[+b.dataset.swsn]=Date.now()+(+b.dataset.m)*60000;swPaint();return}
   if(b=t('[data-swgo]')){const i=+b.dataset.swgo,n=+b.dataset.n;dashOpen(i);
     try{await swPunchIn(i,n);swChk(ST[i][2].id)}catch(x){alert('اتفتحت صفحة الطالب بس مقدرتش أسجّل الحضور (Punch in): '+x.message)}return}
-  if(b=t('[data-swdone]')){const i=+b.dataset.swdone;try{localStorage.setItem('thSWx:'+cairoDate()+':'+ST[i][2].id,'1')}catch(e){}SW.list=SW.list.filter(x=>x.i!==i);swPaint();return}
+  if(b=t('[data-swdone]')){const i=+b.dataset.swdone,r=ST[i][2],day=cairoDate();
+    /* never trust the button: the session must really exist in the database */
+    try{const [sup,liv]=await Promise.all([getJ('daily_supply?select=total_minutes&trainee_id=eq.'+r.id+'&supply_date=eq.'+day),getJ('session_live?select=id,status&trainee_id=eq.'+r.id+'&day=eq.'+day+'&status=neq.dropped')]);
+      const ok=(Array.isArray(sup)&&sup.some(q=>(+q.total_minutes||0)>0))||(Array.isArray(liv)&&liv.some(q=>q.status==='done'));
+      if(!ok){alert('مفيش أي جلسة متسجّلة النهارده لـ '+ST[i][0]+' في قاعدة البيانات. ابدأ الجلسة أو أضفها بإيدك (زرار "أضيف جلسة" في التطبيق).');return}
+    }catch(x){alert('مقدرتش أتأكد من قاعدة البيانات: '+x.message);return}
+    try{localStorage.setItem('thSWx:'+day+':'+r.id,'1')}catch(e){}SW.list=SW.list.filter(x=>x.i!==i);swPaint();return}
   if(b=t('[data-swback]')){const i=swStu(b.dataset.swback);if(i!=null)dashOpen(i);return}
   if(b=t('[data-swchk]')){swChk(b.dataset.swchk);return}
   if(b=t('[data-swcont]')){const r=SW.run.find(x=>String(x.id)===b.dataset.swcont);if(!r)return;

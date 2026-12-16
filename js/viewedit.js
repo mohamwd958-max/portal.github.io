@@ -420,7 +420,7 @@
     var ms = pEl(), rec = { startAt: P.startAt, endAt: Date.now(), ms: ms };
     try { localStorage.setItem(PL, JSON.stringify(rec)); } catch (e) { }
     P = { st: 'idle', startAt: 0, acc: 0, since: 0, next: HOUR, alertAt: 0, split: false }; pSave(); pAlertClose(); pPaint(); liveEnd();
-    pToast('الجلسة خلصت · ' + pFmt(ms)); setTimeout(function () { try { VE.nextRev(); } catch (e) { } }, 900);
+    pToast('الجلسة خلصت · ' + pFmt(ms));
   }
   function pAuto() { /* nobody answered: pause, and don't count the minutes nobody was there */
     livePause(true);
