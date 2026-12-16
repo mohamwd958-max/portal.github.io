@@ -10,7 +10,7 @@
   function rpc(n, b) { return fetch(SB + '/rest/v1/rpc/' + n, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(function (r) { return r.json().catch(function () { return null; }); }); }
   function info() {
     var ua = navigator.userAgent || '', model = '', os = '', br = '';
-    var m = /;\s*([^;()]+?)\s+Build\//.exec(ua) || /Android[^;]*;\s*([^;)]+)\)/.exec(ua); if (m) model = m[1];
+    var m = /;\s*([^;()]+?)\s+Build\//.exec(ua) || /Android[^;]*;\s*([^;)]+)\)/.exec(ua); if (m) model = m[1]; if (model && (model.length < 3 || /^(K|Mobile|Android)$/i.test(model))) model = '';
     if (/iPhone/.test(ua)) { model = 'iPhone'; } else if (/iPad/.test(ua)) { model = 'iPad'; } else if (!model && /Macintosh/.test(ua)) model = 'Mac';
     else if (!model && /Windows/.test(ua)) model = 'Windows PC';
     var a = /Android\s([\d.]+)/.exec(ua), i = /OS\s([\d_]+)\slike Mac/.exec(ua);
@@ -33,16 +33,19 @@
   /* ---------- UI ---------- */
   var box;
   function overlay(inner) {
-    if (box) box.remove();
-    box = document.createElement('div');
-    box.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);padding:24px;font-family:inherit';
+    if (box) { try { box.close && box.close(); } catch (e) { } box.remove(); }
+    /* a <dialog> lives in the browser's top layer, so nothing on the page can ever hide it */
+    box = document.createElement('dialog');
+    box.style.cssText = 'border:0;margin:0;padding:24px;max-width:100vw;max-height:100vh;width:100vw;height:100vh;box-sizing:border-box;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;font-family:inherit;color:inherit;overflow:auto';
     var c = document.createElement('div');
     c.style.cssText = 'max-width:380px;width:100%;background:#1b1b1f;color:#ece8df;border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:22px 20px;text-align:center;direction:rtl;box-shadow:0 20px 60px rgba(0,0,0,.5)';
-    c.appendChild(inner); box.appendChild(c); document.body.appendChild(box); return c;
+    c.appendChild(inner); box.appendChild(c); document.body.appendChild(box);
+    try { if (box.showModal) box.showModal(); else box.setAttribute('open', ''); } catch (e) { box.setAttribute('open', ''); box.style.position = 'fixed'; box.style.zIndex = 2147483647; }
+    return c;
   }
   function btn(t, f) { var b = document.createElement('button'); b.textContent = t; b.style.cssText = 'margin-top:14px;padding:10px 26px;border:0;border-radius:14px;background:#34d399;color:#000;font-weight:800;font-size:15px;cursor:pointer'; b.onclick = f; return b; }
   function txt(t) { var p = document.createElement('div'); p.textContent = t; p.style.cssText = 'font-size:17px;line-height:1.7;white-space:pre-wrap'; return p; }
-  function close() { if (box) { box.remove(); box = null; } }
+  function close() { if (box) { try { box.close && box.close(); } catch (e) { } box.remove(); box = null; } }
   function show(c) {
     var w = document.createElement('div');
     if (c.kind === 'popup') { w.appendChild(txt(c.body || '')); w.appendChild(btn('تمام', close)); overlay(w); }

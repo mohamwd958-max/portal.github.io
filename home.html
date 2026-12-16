@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" dir="ltr" id="htmlRoot">
 <head>
-<script src="js/viewguard.js?v=20261215a"></script><script src="js/devlink.js?v=20261212a" defer></script><script src="js/viewedit.js?v=20261208e"></script>
+<script src="js/viewguard.js?v=20261215a"></script><script src="js/devlink.js?v=20261216a" defer></script><script src="js/viewedit.js?v=20261208e"></script>
 <script>
 /* home.html is the member app. No member session -> back to index.html (the router). Same session test as index.html. */
 (function () {
@@ -660,7 +660,7 @@ html body.th-member:not(#zz):not(#zy):not(#zq):not(#zp)>*:not(#thApp):not(#thld)
   /* a full-screen message instead of the map: not placed yet, or the map could not be loaded */
   function notice(box, title, text, again) {
     box.textContent = '';
-    if (!again) { var q = el('button', 'tp-i', '!'); q.type = 'button'; q.title = T('المستويات', 'Levels'); q.onclick = openInfo; box.appendChild(q); }
+    
     var m = el('div', 'tp-msg'); m.appendChild(el('div', 'tp-ico', '🧭')); m.appendChild(el('h2', '', title)); m.appendChild(el('p', '', text));
     if (again) { var b = el('button', 'tp-x', T('جرّب تاني', 'Try again')); b.type = 'button'; b.onclick = again; m.appendChild(b); }
     box.appendChild(m); box.appendChild(el('div', 'tp-ver', VER));
@@ -677,7 +677,6 @@ html body.th-member:not(#zz):not(#zy):not(#zq):not(#zp)>*:not(#thApp):not(#thld)
     var lang = isAr() ? 'ar' : 'en', all = levels(), at = Math.max(0, all.map(function (l) { return l.key; }).indexOf(data.level)), cur = all[at], color = COL[cur.key];
     var pc = data.percent == null ? null : Math.max(0, Math.min(100, Math.round(data.percent)));
     box.textContent = ''; box.style.setProperty('--c', color);
-    var q = el('button', 'tp-i', '!'); q.type = 'button'; q.title = T('المستويات', 'Levels'); q.onclick = openInfo; box.appendChild(q);
     /* depth view: we stand at the screen; what is finished is close to us, what is left is further inside; what is ahead is fogged */
     var stage = el('div', 'tp3'); box.appendChild(stage);
     var rg = ring(pc), hero = el('div', 'tp-hero'); hero.appendChild(rg); hero.appendChild(el('h2', '', cur.name[lang]));

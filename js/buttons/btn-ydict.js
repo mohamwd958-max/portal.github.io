@@ -55,7 +55,7 @@
         body: () => '<div class="lkp"><input class="lkq" type="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + (AR() ? 'اكتب كلمة…' : 'Type a word…') + '" oninput="thLkIn(this)"><div class="lks"></div><div class="lkr"></div></div>'
       });
     }
-    if (L) L.add({ key: 'dialogues', title: { en: 'Dialogues', ar: 'الحوارات' }, none: { en: 'No dialogues yet', ar: 'لسه مفيش حوارات' } });
+    if (L) L.add({ key: 'dialogues', title: { en: 'Collection', ar: 'التجميع' }, none: { en: 'Nothing collected yet', ar: 'لسه مفيش تجميعات' } });
     /* دندنة: كل يوم خلية (الجمل اللي اتبعتت له اليوم ده)، من أول يوم، من غير فلتر */
     if (L && !window.__thDndList) {
       window.__thDndList = 1;
