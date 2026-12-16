@@ -803,13 +803,14 @@ html body.th-member:not(#zz):not(#zy):not(#zq):not(#zp)>*:not(#thApp):not(#thld)
       '.rt{margin-top:10px}.rt-dots .rt-i,.rt-numbers .rt-i{display:flex;gap:8px;font-size:.86rem;line-height:1.9}.rt-m{opacity:.6;min-width:18px;font-weight:800}',
       '.rt-inline{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px}.rt-inline .rt-i{display:flex;align-items:center;gap:4px}.rt-inline .rt-t{padding:4px 11px;border-radius:99px;background:rgba(255,255,255,.1);font-size:.8rem}.rt-a{opacity:.5;font-size:.9rem}',
       '.rt-circles{display:flex;flex-direction:column;align-items:center}.rt-circles .rt-i{display:flex;flex-direction:column;align-items:center}.rt-c{display:grid;place-items:center;min-width:92px;max-width:100%;padding:12px 16px;border-radius:99px;border:2px solid var(--c,#a9753f);font-size:.82rem;text-align:center;line-height:1.5;background:rgba(255,255,255,.04)}.rt-l{width:2px;height:18px;background:var(--c,#a9753f);opacity:.6}',
+      '.rt.k-done{--c:#34d399}.rt.k-items{--c:#f87171}.rt.k-n_items{--c:#fb923c}.rt.k-s_done{--c:#34d399}.rt.k-s_items{--c:#f87171}.rt.k-s_n_items{--c:#fb923c}.rt .rt-m{color:var(--c)}.rt-inline .rt-t{background:color-mix(in srgb,var(--c) 22%,transparent)}.tr-sec.k-done,.tr-sec.k-s_done{color:#34d399;opacity:1}.tr-sec.k-items,.tr-sec.k-s_items{color:#f87171;opacity:1}.tr-sec.k-n_items,.tr-sec.k-s_n_items{color:#fb923c;opacity:1}',
       '.tr-x{display:block;width:100%;margin-top:20px;padding:12px;border:0;border-radius:14px;background:rgba(255,255,255,.1);color:inherit;font:800 .9rem Inter,Cairo,sans-serif;cursor:pointer}'
     ].join('\n');
     r.appendChild(s);
   }
   /* what the trainer asked for, in the style the trainer chose: dots / numbers / inline with arrows / circles joined by lines */
   function routeList(rt, k) {
-    var items = ((rt && rt[k || 'items']) || []).filter(function (x) { return x && String(x).trim(); }), st = (rt && rt.style) || 'dots', w = el('div', 'rt rt-' + st);
+    var items = ((rt && rt[k || 'items']) || []).filter(function (x) { return x && String(x).trim(); }), st = (rt && rt.style) || 'dots', w = el('div', 'rt rt-' + st + ' k-' + (k || 'items'));
     items.forEach(function (t, i) {
       var it = el('div', 'rt-i');
       if (st === 'dots') { it.appendChild(el('span', 'rt-m', '•')); it.appendChild(el('span', 'rt-t', t)); }
@@ -823,19 +824,19 @@ html body.th-member:not(#zz):not(#zy):not(#zq):not(#zp)>*:not(#thApp):not(#thld)
   /* a day cell: top half = the day's own tasks, then a thin line carrying the session number, then the session's tasks */
   function dayBody(sx, pop) {
     var f = document.createDocumentFragment(), r = sx.route || {};
-    function part(k, h) { var l = routeList(r, k); if (l) { if (h) f.appendChild(el('div', 'tr-sec', h)); f.appendChild(l); return true; } return false; }
-    var a = part('done', T('اللي عملناه', 'What we did')), b = part('items', T('المطلوب منك', 'What I asked of you'));
-    if (sx.no != null && (r.s_done && r.s_done.length || r.s_items && r.s_items.length || pop)) {
+    function part(k, h) { var l = routeList(r, k); if (l) { if (h) f.appendChild(el('div', 'tr-sec k-' + k, h)); f.appendChild(l); return true; } return false; }
+    var a = part('done', T('اللي عملناه', 'What we did')), b = part('items', T('المطلوب منك', 'Asked of you')), n = part('n_items', T('بعد كده', "What's next"));
+    var sAny = !!((r.s_done && r.s_done.length) || (r.s_items && r.s_items.length) || (r.s_n_items && r.s_n_items.length));
+    if (sx.no != null && (sAny || pop)) {
       var ln = el('div', 'tr-sl'); ln.appendChild(el('i', '')); ln.appendChild(el('b', '', T('جلسة ', 'Session ') + sx.no)); ln.appendChild(el('i', '')); f.appendChild(ln);
-      part('s_done', T('اللي عملناه في الجلسة', 'Done in the session')); part('s_items', T('المطلوب من الجلسة', 'Asked from the session'));
+      part('s_done', T('اللي عملناه في الجلسة', 'Done in the session')); part('s_items', T('المطلوب من الجلسة', 'Asked from the session')); part('s_n_items', T('بعد كده', "What's next"));
     }
-    return { frag: f, any: a || b || !!(r.s_done && r.s_done.length) || !!(r.s_items && r.s_items.length) };
+    return { frag: f, any: a || b || n || sAny };
   }
   /* pin a day's tasks on screen: draggable, minimisable, gone on reload */
   function pinDay(sx) {
     var R = root(); if (!R) return; var old = R.getElementById('thPin'); if (old) old.remove();
     var r = sx.route || {}, tasks = (r.items || []).concat(r.s_items || []).filter(function (x) { return x && String(x).trim(); });
-    if (!tasks.length) tasks = (sx.asked || []).map(function (a) { return a.c; });
     if (!tasks.length) return;
     var w = el('div', 'pinw'); w.id = 'thPin'; w.dir = isAr() ? 'rtl' : 'ltr';
     var hd = el('div', 'pinw-h'), tt = el('b', '', day(sx.day)), bm = el('button', '', '▁'), bx = el('button', '', '✕'); bm.type = bx.type = 'button';
@@ -859,9 +860,6 @@ html body.th-member:not(#zz):not(#zy):not(#zq):not(#zp)>*:not(#thApp):not(#thld)
     if (sx.mins) c.appendChild(el('small', '', (sx.no != null ? T('جلسة ', 'Session ') + sx.no + ' · ' : '') + sx.mins + T(' دقيقة', ' min')));
     if (sx.sub) c.appendChild(el('div', 'tr-sub', sx.sub));
     var db = dayBody(sx, true); c.appendChild(db.frag); var hasR = db.any;
-    var by = {}; (hasR ? [] : (sx.asked || [])).forEach(function (a) { var k = a.s || T('المطلوب', 'Asked'); (by[k] = by[k] || []).push(a.c); });
-    Object.keys(by).forEach(function (k) { c.appendChild(el('div', 'tr-sec', k)); var ul = el('ul'); by[k].forEach(function (t) { ul.appendChild(el('li', '', t)); }); c.appendChild(ul); });
-    if (sx.next) { c.appendChild(el('div', 'tr-sec', T('المرة الجاية', 'Next time'))); c.appendChild(el('div', 'tr-tt', sx.next)); }
     var x = el('button', 'tr-x', T('إغلاق', 'Close')); x.type = 'button'; x.onclick = function () { ov.remove(); }; c.appendChild(x);
     ov.onclick = function (e) { if (e.target === ov) ov.remove(); }; ov.dir = W.dir || (isAr() ? 'rtl' : 'ltr'); ov.appendChild(c); (root() || W).appendChild(ov);
   }
@@ -877,8 +875,6 @@ html body.th-member:not(#zz):not(#zy):not(#zq):not(#zp)>*:not(#thApp):not(#thld)
       if (i === 0) {
         if (sx.sub) cd.appendChild(el('div', 'tr-sub', sx.sub));
         var db0 = dayBody(sx, false); cd.appendChild(db0.frag); var rl0 = db0.any;
-        var a = rl0 ? [] : (sx.asked || []); if (a.length) { var ch = el('div', 'tr-ch'); a.slice(0, 6).forEach(function (q) { ch.appendChild(el('i', '', q.c)); }); if (a.length > 6) ch.appendChild(el('i', '', '+' + (a.length - 6))); cd.appendChild(ch); }
-        if (sx.next) cd.appendChild(el('div', 'tr-sub', '➡ ' + sx.next));
       }
       cd.onclick = function () { routePop(sx, box); };
       if (i < 3) sec.appendChild(cd); else oldBox.appendChild(cd);
