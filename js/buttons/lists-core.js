@@ -248,6 +248,18 @@
       if (TAB === 'qol') { if (V.wordsAdd) V.wordsAdd(todayOwn('qol')); return; }
       editCell(todayOwn(TAB));
     }
+    /* copy + share (icons only): copy turns into a check with "Copied"; share opens the phone's share sheet (WhatsApp, Telegram...) */
+    const CACT = '<div class="cact"><button type="button" class="cacp" aria-label="copy"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg><span></span></button><button type="button" class="casw" aria-label="share"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v6.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V12"/></svg></button></div>';
+    function cellText(c) {
+      const it = c && (LISTS[TAB] || [])[+c.dataset.n]; if (!it) return '';
+      const raw = String(it.own ? it.own.text : it.text == null ? '' : it.text);
+      const d = document.createElement('div'); d.innerHTML = raw.replace(/<\s*br\s*\/?>|<\/(p|div|li|h\d)>/gi, '\n$&');
+      return (d.textContent || '').replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+    }
+    async function copyText(t) {
+      try { await navigator.clipboard.writeText(t); return true; } catch (e) { }
+      try { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } catch (e) { return false; }
+    }
     function cells(key, by, wx) {
       const t = tt(), d = REG[key]; if (!d) return '';
       const on = !d.noear && earOn(key), list = LISTS[key] = entries(d), act = on && !d.body && !window.ThabitRich, tid = act ? recTid(D && D.profile) : null;
@@ -268,7 +280,7 @@
         const del = window.__VE && x.own ? ' <button type="button" class="cdel" data-id="' + esc(x.own.id) + '" aria-label="delete">\u2715</button>' : '';
         const nI = wl ? wl.length : String(x.own ? x.own.text : raw).replace(/<\s*br\s*\/?>|<\/(p|div|li)>/gi, '\n').replace(/<[^>]+>/g, '').split('\n').filter(q => q.trim()).length, cnt = nI > 3 ? '<div class="ccnt">' + nI + (lg() === 'ar' ? ' عنصر' : ' items') + '</div>' : '';
         const fr = i === 0 && !sn.has(cid(key, x)) ? ' fresh' : '';
-        return '<div class="ce' + (x.own && !wl ? ' mine' : '') + (wl && x.own ? ' wown' : '') + fr + '" data-n="' + i + '" data-cid="' + esc(cid(key, x)) + '"><div class="dt">' + esc(x.date) + who + vm + del + (window.__VE && window.__VE.pickWords && !d.body && (x.own ? x.own.text : x.text) ? ' <button type="button" class="vepick" data-k="' + key + '" data-n="' + i + '" style="border:1px dashed #f59e0b;background:rgba(245,158,11,.15);color:#f59e0b;border-radius:8px;padding:1px 8px;font-size:12px">\uD83C\uDF99 صوت</button>' : '') + '</div>' + cnt + h + '</div>';
+        return '<div class="ce' + (x.own && !wl ? ' mine' : '') + (wl && x.own ? ' wown' : '') + fr + '" data-n="' + i + '" data-cid="' + esc(cid(key, x)) + '"><div class="dt">' + esc(x.date) + who + vm + del + (window.__VE && window.__VE.pickWords && !d.body && (x.own ? x.own.text : x.text) ? ' <button type="button" class="vepick" data-k="' + key + '" data-n="' + i + '" style="border:1px dashed #f59e0b;background:rgba(245,158,11,.15);color:#f59e0b;border-radius:8px;padding:1px 8px;font-size:12px">\uD83C\uDF99 صوت</button>' : '') + '</div>' + cnt + h + (String(x.own ? x.own.text : raw).replace(/<[^>]+>/g, '').trim() ? CACT : '') + '</div>';
       }).join('') || '<div class="sm none">' + esc((d.none && (d.none[lg()] || d.none.en)) || t.none) + '</div>';
     }
     /* remember the scroll of every scrolling ancestor (the page scrolls outside this box) and put it back after a repaint */
@@ -779,6 +791,7 @@
 .vsw .wpb.sm{width:auto;min-width:34px;padding:0 9px;font:800 12px Inter,sans-serif}
 .vsw .ce.fresh{box-shadow:0 0 0 2px rgba(56,189,248,.7),0 0 16px rgba(56,189,248,.45)}
 .vsw .vmode{display:inline-flex;align-items:center;gap:3px;margin-inline-start:8px;color:#34d399;font:700 11px Cairo,Inter,sans-serif;vertical-align:middle}.vsw .vmode svg,.vsw .vedit svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vsw .cact{display:flex;align-items:center;gap:6px;margin-top:8px}.vsw .cact button{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:inherit;opacity:.6;padding:5px 7px;border-radius:99px;cursor:pointer;font:700 11px Cairo,Inter,sans-serif}.vsw .cact button.ok{color:#34d399;opacity:1}.vsw .cact svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .vsw .vedit{border:0;background:transparent;color:inherit;opacity:.75;padding:2px 4px;margin-inline-start:4px;vertical-align:middle;cursor:pointer}
 .vsw .cdel{float:inline-end;margin-inline-start:8px;width:22px;height:22px;border:1px solid rgba(248,113,113,.6);border-radius:50%;background:rgba(248,113,113,.15);color:#f87171;font-size:11px;line-height:1;padding:0;cursor:pointer}
 .vsw .admc{display:block;width:100%;box-sizing:border-box;margin:0 0 14px;padding:9px 12px;border-radius:16px;border:1px dashed #f59e0b;background:rgba(245,158,11,.1);color:#f59e0b;font:800 13px Cairo,Inter,sans-serif;cursor:pointer;text-align:center}
@@ -830,6 +843,8 @@
         if ((x = q('.stab'))) { if (TAB !== x.dataset.tab) { TAB = x.dataset.tab; SEEN.add(TAB); wpClose(); paint(); if (root) root.scrollTop = 0; } return; }
         if ((x = q('.cdel'))) { e.stopPropagation(); const V = window.__VE, id = x.dataset.id; if (V && V.yesno) V.yesno('تمسح الخانة دي من عند الطالب؟').then(async ok => { if (!ok) return; try { await V.api('trainee_notes?id=eq.' + id, 'PATCH', { deleted_at: new Date().toISOString() }); const chk = await V.api('trainee_notes?id=eq.' + id + '&select=deleted_at'); if (chk && chk[0] && !chk[0].deleted_at) throw new Error('الحذف ما اتنفّذش'); OWN = OWN.filter(n => String(n.id) !== String(id)); paint(); load(true); } catch (er) { alert('❌ ' + er.message); } }); return; }
         if ((x = q('.sl .ce'))) { if (x.dataset.cid) { markSeen(x.dataset.cid); x.classList.remove('fresh'); } if (x.classList.contains('wown') && window.__VE && window.__VE.wordsAdd) { const it = (LISTS[TAB] || [])[+x.dataset.n]; window.__VE.wordsAdd(it && it.own); return; } }
+        if ((x = q('.cacp'))) { const t = cellText(x.closest('.ce')); if (!t) return; copyText(t).then(ok => { if (!ok) return; x.classList.add('ok'); x.querySelector('span').textContent = lg() === 'ar' ? 'تم النسخ' : 'Copied'; x.querySelector('svg').innerHTML = '<path d="M5 12.5l4.5 4.5L19 7.5"/>'; setTimeout(() => { x.classList.remove('ok'); x.querySelector('span').textContent = ''; x.querySelector('svg').innerHTML = '<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/>'; }, 1800); }); return; }
+        if ((x = q('.casw'))) { const t = cellText(x.closest('.ce')); if (!t) return; if (navigator.share) { navigator.share({ text: t }).catch(() => { }); } else { window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank'); } return; }
         if ((x = q('.vedit'))) { const c = x.closest('.ce'), it = c && (LISTS[TAB] || [])[+c.dataset.n]; if (it && it.own) { if (it.own.locked && !window.__VE) lockMsg(c); else editCell(it.own); } return; }
         if (q('.sl .ce.mine')) return;
         if ((x = q('.scrv'))) { x.classList.toggle('scrz'); return; }
