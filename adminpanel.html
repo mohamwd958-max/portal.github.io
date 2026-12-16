@@ -2165,7 +2165,9 @@ function accCard(i){
     +'<p id="dmsg" class="hint" role="status"></p></div>'}
 async function accSet(i,kind,v){
   const r=ST[i]&&ST[i][2];if(!r||DB.busy)return;
-  const body=kind==='status'?{status_as_of_today:v}:kind==='type'?{attendance_type:v}:{rank:v};
+  let why=null;
+  if(kind==='status'&&v!=='active'){const x=prompt('ليه بتغيّر الحالة؟ اكتب السبب (هيظهر للطالب). سيبه فاضي لو مفيش سبب. اكتب "دفع" لو السبب عدم دفع.','');if(x===null)return;why=x.trim()||null;if(why&&/^(دفع|عدم دفع|payment)$/i.test(why))why='payment'}
+  const body=kind==='status'?{status_as_of_today:v,status_reason:why}:kind==='type'?{attendance_type:v}:{rank:v};
   const say=t=>{const m=$('dmsg');if(m)m.textContent=t};
   DB.busy=true;say('بيتحفظ…');
   try{

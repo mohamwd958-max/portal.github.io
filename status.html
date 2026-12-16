@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<title>Account status · Thabit</title>
+<style>
+  :root{--bg:#000;--card:#0d0d10;--line:#26262c;--tx:#f5f5f7;--mut:#9a9aa5;--ac:#2dd4bf}
+  *{box-sizing:border-box;margin:0}
+  html,body{height:100%;background:var(--bg);color:var(--tx);font-family:Cairo,Inter,system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-text-size-adjust:100%}
+  body{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 20px calc(28px + env(safe-area-inset-bottom));
+    background:radial-gradient(60% 40% at 50% 18%,rgba(255,255,255,.07),transparent 70%),#000}
+  .lang{position:fixed;top:calc(14px + env(safe-area-inset-top));inset-inline-end:16px;background:none;border:1px solid var(--line);color:var(--mut);border-radius:999px;padding:6px 14px;font:600 13px inherit;cursor:pointer}
+  .logo{width:112px;height:112px;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.16),0 0 70px rgba(255,255,255,.10);display:block}
+  .rule{display:flex;align-items:center;gap:12px;margin:26px 0 22px;width:min(240px,70vw)}
+  .rule i{flex:1;height:1px;background:linear-gradient(90deg,transparent,#555,transparent)}
+  .rule b{width:5px;height:5px;border-radius:50%;background:#777}
+  .box{width:100%;max-width:400px;text-align:center}
+  h1{font-size:22px;font-weight:800;line-height:1.5}
+  .why{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font-size:15px;line-height:1.8;color:#dcdce2}
+  .why small{display:block;color:var(--mut);font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+  .more{margin-top:18px;color:var(--mut);font-size:14.5px;line-height:1.8}
+  .btns{margin-top:20px;display:flex;flex-direction:column;gap:10px}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 16px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--tx);font:700 15px inherit;text-decoration:none;cursor:pointer}
+  .btn.p{background:var(--ac);border-color:var(--ac);color:#04251f}
+  .bo{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+  .bo p{font-size:14.5px;line-height:1.8;color:#dcdce2}
+  .bo button{padding:12px;border-radius:14px;border:1px solid var(--line);background:#14141a;color:var(--tx);font:700 14.5px inherit;cursor:pointer}
+  .ld{color:var(--mut);font-size:14px}
+</style>
+</head>
+<body>
+<button class="lang" id="lg" type="button">العربية</button>
+<img class="logo" src="assets/thabit-white.png" alt="Thabit">
+<div class="rule"><i></i><b></b><i></i></div>
+<main class="box" id="box"><div class="ld">…</div></main>
+<script>
+(function () {
+  var SB = 'https://vkfexceitwjmxncwceqb.supabase.co/rest/v1/rpc/',
+      KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZrZmV4Y2VpdHdqbXhuY3djZXFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzMzY5MTEsImV4cCI6MjEwNTkxMjkxMX0.6ArXtykrZhdNInphpg_LQTIvULkpwnnlzHA3dKhrNoI';
+  var $ = function (i) { return document.getElementById(i); };
+  var ls = function (k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { } return null; };
+  var AR = ls('thabit_lang') === 'ar';
+  var tok = ls('thabit_trainee_token') || ls('thabit_status_token') || '';
+  var D = null;
+
+  var KIND = {
+    paused:     ['Your account is paused', 'حسابك متوقف حاليًا'],
+    terminated: ['Your account has been permanently closed', 'تم إغلاق حسابك نهائيًا'],
+    past:       ['Your subscription has ended', 'انتهى اشتراكك'],
+    pending:    ['Your account is not active yet', 'حسابك لم يُفعَّل بعد'],
+    other:      ['Your account is not active right now', 'حسابك غير نشط حاليًا']
+  };
+  var PAY = {
+    paused:     ['Your account is on hold because the subscription payment is still due.', 'تم إيقاف حسابك لأن اشتراكك لم يُسدَّد بعد.'],
+    terminated: ['Your account has been closed because the subscription was not paid.', 'تم إغلاق حسابك لعدم سداد الاشتراك.'],
+    def:        ['Your account has been deactivated because the subscription was not paid.', 'تم إيقاف حسابك لعدم سداد الاشتراك.']
+  };
+  var X = {
+    why: ['Reason', 'السبب'], more: ['Contact your trainer for more details.', 'تواصل مع مدربك لمزيد من التفاصيل.'],
+    wa: ['Contact your trainer on WhatsApp', 'تواصل مع مدربك على واتساب'], call: ['Call your trainer', 'اتصل بمدربك'], home: ['Home', 'الرئيسية'],
+    due: ['Your payment for this month is still pending. How would you like to proceed?', 'مستحقات الشهر لم تُسدَّد بعد. كيف تفضّل أن نتصرف؟'],
+    o1: ['Okay, I will pay today', 'حسنًا، سأدفع اليوم'], o2: ['I will pay within a week', 'سأدفع خلال أسبوع'], o3: ['I will not be able to pay this month', 'لن أستطيع الدفع هذا الشهر'],
+    ok: ['Continue', 'تمام']
+  };
+  var t = function (a) { return a[AR ? 1 : 0]; };
+
+  function rpc(n, b) {
+    return fetch(SB + n, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(function (r) { return r.json(); });
+  }
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+
+  function paint() {
+    document.documentElement.lang = AR ? 'ar' : 'en'; document.documentElement.dir = AR ? 'rtl' : 'ltr';
+    $('lg').textContent = AR ? 'English' : 'العربية';
+    var b = $('box'); b.innerHTML = '';
+    if (!D) return;
+    var k = KIND[D.kind] ? D.kind : 'other', pay = D.reason === 'payment';
+    b.appendChild(el('h1', '', t(KIND[k])));
+    if (pay) { var w = el('div', 'why'); w.textContent = t(PAY[k] || PAY.def); b.appendChild(w); }
+    else if (D.reason) { var w2 = el('div', 'why'); var s = el('small', '', t(X.why)); var p = el('div'); p.dir = 'auto'; p.textContent = D.reason; w2.appendChild(s); w2.appendChild(p); b.appendChild(w2); }
+    b.appendChild(el('p', 'more', t(X.more)));
+    var bt = el('div', 'btns');
+    if (D.wa) {
+      var a = el('a', 'btn p', t(X.wa)); a.href = 'https://wa.me/' + String(D.wa).replace(/\D/g, ''); a.target = '_blank'; a.rel = 'noopener'; bt.appendChild(a);
+      var c = el('a', 'btn', t(X.call)); c.href = 'tel:+' + String(D.wa).replace(/\D/g, ''); bt.appendChild(c);
+    }
+    var h = el('a', 'btn', t(X.home)); h.href = 'landing.html'; bt.appendChild(h);
+    b.appendChild(bt);
+    if (pay && tok) billOpts(b);
+  }
+
+  var BO = { done: false };
+  function billOpts(b) {
+    if (BO.done) return;
+    rpc('trainee_bills', { p_token: tok }).then(function (r) {
+      if (!r || !r.overdue || BO.done || !D || D.reason !== 'payment') return;
+      var box = el('div', 'bo'); box.id = 'bo'; box.appendChild(el('p', '', t(X.due)));
+      [['today', X.o1], ['week', X.o2], ['cant', X.o3]].forEach(function (o) {
+        var bt = el('button', '', t(o[1])); bt.type = 'button';
+        bt.onclick = function () {
+          bt.textContent = '…';
+          rpc('trainee_bill_choice', { p_token: tok, p_choice: o[0] }).then(function (j) {
+            if (!j || !j.ok) { bt.textContent = t(o[1]); return; }
+            BO.done = true; box.innerHTML = ''; box.appendChild(el('p', '', j.message || ''));
+          }).catch(function () { bt.textContent = t(o[1]); });
+        };
+        box.appendChild(bt);
+      });
+      if (!$('bo') && !BO.done) b.appendChild(box);
+    }).catch(function () { });
+  }
+
+  function load() {
+    if (!tok) { location.replace('landing.html'); return; }
+    rpc('trainee_status_info', { p_token: tok }).then(function (j) {
+      if (!j || j.message) { ls('thabit_status_token', null); if (!j) { location.replace('landing.html'); } return; }
+      if (j.kind === 'active') { if (ls('thabit_trainee_token')) location.replace('home.html'); else location.replace('landing.html'); return; }
+      D = j; paint();
+    }).catch(function () { $('box').innerHTML = ''; $('box').appendChild(el('div', 'ld', AR ? 'تعذّر الاتصال، حاول مرة أخرى' : 'Connection problem, please try again')); });
+  }
+  $('lg').onclick = function () { AR = !AR; ls('thabit_lang', AR ? 'ar' : 'en'); var o = $('bo'); if (o) o.remove(); BO.done = false; paint(); };
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
+  load();
+})();
+</script>
+</body>
+</html>

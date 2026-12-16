@@ -10,6 +10,15 @@
     var m = null; if (localStorage.getItem('thabit_trainee_token')) m = JSON.parse(localStorage.getItem('thMember') || 'null');
     if (!m) location.replace('index.html');
   } catch (e) { }
+/* blocked / paused / closed account: never opens the app, goes to the status page (view mode of the admin is exempt) */
+(function () {
+  try {
+    if (window.top !== window.self || window.__thViewMode) return;
+    var tk = localStorage.getItem('thabit_trainee_token'); if (!tk) return;
+    fetch('https://vkfexceitwjmxncwceqb.supabase.co/rest/v1/rpc/trainee_status', { method: 'POST', headers: { apikey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZrZmV4Y2VpdHdqbXhuY3djZXFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzMzY5MTEsImV4cCI6MjEwNTkxMjkxMX0.6ArXtykrZhdNInphpg_LQTIvULkpwnnlzHA3dKhrNoI', 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: tk }) })
+      .then(function (r) { return r.json(); }).then(function (v) { if (v === 'disabled' || v === 'terminated') location.replace('status.html'); }).catch(function () { });
+  } catch (e) { }
+})();
 })();
 </script>
 <script src="js/page-gate.js"></script>
@@ -2741,6 +2750,7 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
     if (!p || window.__thViewMode) { if (o) o.remove(); return; }
     var k = kind(p.status_as_of_today);
     if (k === 'active') { if (o) o.remove(); return; }
+    try { if (!window.__thViewMode && window.top === window.self) { location.replace('status.html'); return; } } catch (e) { }
     var en = false; try { en = localStorage.getItem('thabit_lang') === 'en'; } catch (e) { }
     if (!o) {
       o = document.createElement('div'); o.id = 'thAcctLock'; o.setAttribute('role', 'alertdialog'); o.setAttribute('aria-modal', 'true');

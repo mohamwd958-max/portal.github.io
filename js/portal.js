@@ -341,6 +341,10 @@ async function handleLogin() {
         });
         const data = await response.json().catch(() => null);
 
+        if (response.ok && data && data.blocked && data.status_token) {
+            try { localStorage.setItem('thabit_status_token', data.status_token); } catch (e) { }
+            window.location.replace('status.html'); return;
+        }
         if (response.ok && data && data.token) {
             say(t.welcome.replace('{name}', data.profile.trainee), 'ok');
             localStorage.setItem('thabit_trainee_token', data.token);

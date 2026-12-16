@@ -897,6 +897,7 @@ $('joinBtn').onclick = () => go('placement.html');
         localStorage.setItem('currentTrainee', JSON.stringify(d.profile));
         return { ok: true, route: ROLE_ROUTES.trainee };
       }
+          if (d && d.blocked && d.status_token) { try { localStorage.setItem('thabit_status_token', d.status_token); } catch (e) { } return { ok: true, route: 'status.html', status: true, staff: true }; }
       if (d && d.message === 'too_many_attempts') return { ok: false, kind: 'rate' };
       if (!r.ok) return { ok: false, kind: 'server', msg: T().srv + ' ' + r.status + ': ' + ((d && (d.message || d.hint || d.error)) || '') };
       return { ok: false, kind: 'wrong' };
