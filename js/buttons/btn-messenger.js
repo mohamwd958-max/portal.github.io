@@ -379,6 +379,7 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
     const who = tok(), r = await rpc('trainee_msg_marks_list', { p_token: who }).catch(() => null);
     if (tok() !== who) return;
     if (!(r && r.ok && Array.isArray(r.marks))) { M.mkOff = Date.now() + 60000; return; }
+    const lr0 = JSON.stringify(M.lr || null); M.lr = null; r.marks.forEach(x => { if (x.kind === 'react' && x.emoji && (!M.lr || String(x.at) > String(M.lr.at))) M.lr = { at: x.at, mine: x.side !== 'trainer', emoji: x.emoji, id: String(x.message_id) }; });
     const srv = {}; r.marks.forEach(x => { const id = String(x.message_id), o = srv[id] = srv[id] || {};
       if (x.kind === 'del_all') o.all = 1; else if (x.kind === 'del_me' && x.side !== 'trainer') o.me = 1; else if (x.kind === 'react') { if (x.side === 'trainer') o.rr = x.emoji; else o.rt = x.emoji; } else if (x.kind === 'edit') o.ed = x.body; });
     const all = mkAll(); let ch = false;
@@ -388,7 +389,7 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
       if (!(l.rtAt && Date.now() - l.rtAt < 10000)) n.rt = v.rt || '';
       if (JSON.stringify(n) !== JSON.stringify(l)) { all[id] = n; ch = true; }
     });
-    if (ch) { mkSave(); mRender(); lRender(); }
+    if (ch) { mkSave(); mRender(); lRender(); } else if (JSON.stringify(M.lr || null) !== lr0) lRender();
   }
   const EMO = '😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😋 😎 🤩 🥳 😏 😒 😔 😢 😭 😤 😡 🤯 😱 😮 😴 🤔 🙄 😬 🤗 🤝 👍 👎 👏 🙌 🙏 💪 👌 ✌️ 🤞 👀 ❤️ 🧡 💛 💚 💙 💜 🖤 💔 💯 🔥 ✨ ⭐ 🎉 ✅ ❌ ❓ ❗ 💡 📌 📚 📝 ⏰ 🎯 🚀 ☕ 🌹'.split(' ');
   /* WhatsApp-style (Apple artwork) emoji pictures instead of the phone's own set; if a picture cannot load, the normal emoji character is shown */
@@ -569,6 +570,12 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
     if (b.textContent !== txt) { b.textContent = txt; b.classList.remove('bump'); void b.offsetWidth; if (n) b.classList.add('bump'); }
     b.classList.toggle('on', n > 0); b.classList.toggle('l2', txt.length > 1);
   }
+  /* WhatsApp style: when the newest thing in the chat is a reaction, the list line says who reacted to what */
+  function reactPrev(last, name) {
+    const q = M.lr; if (!q || !last || !(String(q.at) > String(last.created_at))) return '';
+    const m = (M.msgs || []).find(x => String(x.id) === q.id), t = m ? (m.kind === 'audio' ? MXT().voice : m.kind === 'image' ? MXT().photo : String(m.body || '')) : '', sn = t.length > 28 ? t.slice(0, 28) + '…' : t, en = !(typeof lang === 'string' && lang !== 'en');
+    return (q.mine ? (en ? 'You' : 'أنت') : name) + (en ? ' reacted ' : ' تفاعل ') + q.emoji + (en ? ' to “' : ' على «') + sn + (en ? '”' : '»');
+  }
   function mCellTime(iso) {
     const k = mDayKey(iso), now = Date.now();
     if (k === mDayKey(new Date(now).toISOString())) return mTime(iso);
@@ -582,6 +589,7 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
     let prev = '', tm = '';
     if (last) { prev = last.kind === 'audio' ? MXT().voice : last.kind === 'image' ? MXT().photo : (last.body || ''); tm = mCellTime(last.created_at); }
     if (last && !VIEW && (mkOf(last.id).all || mkOf(last.id).me)) prev = AX().del;
+    { const rp = reactPrev(last, TN()); if (rp) prev = rp; }
     const dr = mDraft(); if (dr) { prev = dr.replace(/\s+/g, ' '); tm = ''; }
     el.cells.dir = (typeof lang === 'string' && lang === 'en') ? 'ltr' : 'rtl';
     el.cells.innerHTML = `<button type="button" class="mgr-cell${un ? ' unr' : ''}${M.view === 'chat' ? ' sel' : ''}" data-open>
@@ -599,6 +607,7 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
       const last = c.last; let prev = '', tm = '', dr = '';
       if (last) { prev = last.kind === 'audio' ? MXT().voice : last.kind === 'image' ? MXT().photo : (last.body || ''); tm = mCellTime(last.created_at); }
       try { dr = localStorage.getItem('thabit_mdraft:' + String(c.id).slice(0, 16)) || ''; } catch (e) { }
+      if (A.cur && A.cur.id === c.id) { const rp = reactPrev(last, c.name); if (rp) prev = rp; }
       if (dr) { prev = dr.replace(/\s+/g, ' '); tm = ''; }
       return `<button type="button" class="mgr-cell${c.un ? ' unr' : ''}${A.cur && A.cur.id === c.id ? ' sel' : ''}" data-i="${i}"><span class="mgr-ca">${esc(aInitial(c.name))}</span>
         <span class="mgr-cb"><span class="mgr-c1"><b dir="auto">${esc(c.name)}</b><em>${esc(tm)}</em></span>
