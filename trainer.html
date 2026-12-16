@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<title>Trainer · Thabit</title>
+<style>
+  :root{--bg:#000;--card:#0d0d10;--line:#26262c;--tx:#f5f5f7;--mut:#9a9aa5;--ac:#2dd4bf}
+  *{box-sizing:border-box;margin:0}
+  body{min-height:100dvh;background:#000;color:var(--tx);font-family:Cairo,Inter,system-ui,sans-serif;padding:20px 16px calc(40px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center}
+  .top{width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .top img{height:46px}
+  .out{background:none;border:1px solid var(--line);color:var(--mut);border-radius:999px;padding:7px 16px;font:700 13px inherit;cursor:pointer}
+  main{width:100%;max-width:520px}
+  h1{font-size:20px;margin:22px 0 4px}.sub{color:var(--mut);font-size:13.5px;line-height:1.7}
+  .b{margin-top:18px;font-size:12px;color:var(--mut);letter-spacing:.06em;text-transform:uppercase}
+  .s{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:8px}
+  .s b{font-size:14.5px}.s small{color:var(--mut)}
+  .e{margin-top:18px;color:var(--mut);font-size:14px}
+</style>
+</head>
+<body>
+<div class="top"><img src="assets/thabit-broken.png" alt="Thabit"><button class="out" id="out" type="button">Sign out</button></div>
+<main id="m"><div class="e">…</div></main>
+<script>
+(function () {
+  var SB = 'https://vkfexceitwjmxncwceqb.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZrZmV4Y2VpdHdqbXhuY3djZXFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzMzY5MTEsImV4cCI6MjEwNTkxMjkxMX0.6ArXtykrZhdNInphpg_LQTIvULkpwnnlzHA3dKhrNoI', SK = 'thabit_trainer_session';
+  var m = document.getElementById('m');
+  function sess() { try { return JSON.parse(sessionStorage.getItem(SK) || 'null'); } catch (e) { return null; } }
+  function leave() { try { sessionStorage.removeItem(SK); } catch (e) { } location.replace('landing.html'); }
+  document.getElementById('out').onclick = leave;
+  function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  async function token() {
+    var s = sess(); if (!s) return null;
+    if ((s.expires_at || 0) * 1000 > Date.now() + 30000) return s.access_token;
+    var r = await fetch(SB + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: s.refresh_token }) });
+    if (!r.ok) return null; var j = await r.json(); var exp = Date.now() + (j.expires_in || 3600) * 1000;
+    sessionStorage.setItem(SK, JSON.stringify({ access: j.access_token, refresh: j.refresh_token, exp: exp, access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Math.floor(exp / 1000) }));
+    return j.access_token;
+  }
+  async function rpc(n, t) { var r = await fetch(SB + '/rest/v1/rpc/' + n, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: '{}' }); if (!r.ok) throw new Error(n + ' ' + r.status); return r.json(); }
+  (async function () {
+    try {
+      var t = await token(); if (!t) return leave();
+      var me = await rpc('trainer_me', t); if (!me) return leave();
+      var st = await rpc('trainer_my_students', t);
+      m.innerHTML = '';
+      m.appendChild(el('h1', '', 'Welcome, ' + me.name));
+      m.appendChild(el('p', 'sub', st.length ? 'Your students (' + st.length + ')' : 'No students assigned to you yet. Your trainer will assign a batch to you.'));
+      var by = {}; st.forEach(function (x) { var k = x.wave || 'No batch'; (by[k] = by[k] || []).push(x); });
+      Object.keys(by).forEach(function (k) {
+        m.appendChild(el('div', 'b', k));
+        by[k].forEach(function (x) {
+          var r = el('div', 's'), l = el('div'); l.appendChild(el('b', '', x.name)); l.firstChild.dir = 'auto'; l.appendChild(el('br')); l.appendChild(el('small', '', (x.days || '') + (x.time ? ' · ' + x.time : '')));
+          r.appendChild(l); r.appendChild(el('small', '', x.status || '')); m.appendChild(r);
+        });
+      });
+    } catch (e) { m.innerHTML = ''; m.appendChild(el('div', 'e', 'Could not load. ' + e.message)); }
+  })();
+})();
+</script>
+</body>
+</html>
