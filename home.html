@@ -1414,7 +1414,9 @@ function THApp(cfg) {
   }
   /* ---------- Feed + Messenger: each is its own page shown in the display area (both are built from js/buttons/btn-feed.js and btn-messenger.js, no separate html files).
                  Two hidden copies (?badge) only report the unread numbers; the pages talk to the portal with postMessage ---------- */
-  const PAGES = {}; Object.keys(MOD).forEach(k => { if (MOD[k].page) PAGES[k] = MOD[k].page; });   /* each button file says which page it opens */
+  const PAGES = {}; Object.keys(MOD).forEach(k => { if (MOD[k].page) PAGES[k] = MOD[k].page; });
+  /* the native app opens a feature directly: home.html#open=compass */
+  (function () { var m = /[#&]open=([a-z]+)/.exec(location.hash); if (!m) return; var n = 0, t = setInterval(function () { if (MOD[m[1]] || ++n > 60) { clearInterval(t); try { if (MOD[m[1]]) openLayer(m[1], true); } catch (e) { } } }, 250); })();   /* each button file says which page it opens */
   const PG = { quote: null, bf: null, bm: null };
   /* Feed and Messenger are loaded in the background a moment after the portal opens and kept; opening one only shows it (no black screen).
      While one is hidden it is told so ('thabit-page-hide'), so it neither marks messages read nor reports you online. */
