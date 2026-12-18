@@ -198,7 +198,7 @@ function togglePassVisibility() {
    The role always comes from the database (my_role()), never from the browser. */
 const ROLE_ROUTES = {
     admin:   'adminpanel.html',
-    trainer: 'trainer.html',      // صفحة الترينر مستقبلاً
+    trainer: 'adminpanel.html',      // صفحة الترينر مستقبلاً
     trainee: 'dashboard.html'
 };
 const STAFF_SESSION_KEYS = {
@@ -247,7 +247,9 @@ function saveStaffSession(j, role) {
         expires_at: Math.floor(expiresAtMs / 1000)
     };
     /* the admin stays signed in for 48 hours, even after closing the app */
+    try { if (role === 'admin') localStorage.removeItem('thabit_panel_role'); } catch (e) {}
     if (role === 'admin') { sess.until = Math.floor(Date.now() / 1000) + 3650 * 86400; try { localStorage.setItem(STAFF_SESSION_KEYS.admin, JSON.stringify(sess)); } catch (e) {} return; }
+    if (role === 'trainer') { sess.until = Math.floor(Date.now() / 1000) + 3650 * 86400; try { localStorage.setItem(STAFF_SESSION_KEYS.trainer, JSON.stringify(sess)); localStorage.setItem('thabit_panel_role', 'trainer'); } catch (e) {} return; }
     try { sessionStorage.setItem(STAFF_SESSION_KEYS[role], JSON.stringify(sess)); } catch (e) {}
 }
 
@@ -284,11 +286,11 @@ async function resumeSession() {
         if (a && (a.refresh_token || a.refresh)) { if (await goIfExists(ROLE_ROUTES.admin)) return; }
         for (const role of ['trainer']) {
             let s = null;
-            try { s = JSON.parse(sessionStorage.getItem(STAFF_SESSION_KEYS[role]) || 'null'); } catch (e) {}
-            if (s && s.access && s.exp > Date.now() + 30000) {
-                const real = await fetchMyRole(s.access);
+            try { s = JSON.parse(localStorage.getItem(STAFF_SESSION_KEYS[role]) || 'null'); } catch (e) {}
+            if (s && s.refresh_token) {
+                const real = (s.access && s.exp > Date.now() + 30000) ? await fetchMyRole(s.access) : role;
                 if (real === role) { if (await goIfExists(ROLE_ROUTES[role])) return; }
-                try { sessionStorage.removeItem(STAFF_SESSION_KEYS[role]); } catch (e) {}
+                try { localStorage.removeItem(STAFF_SESSION_KEYS[role]); localStorage.removeItem('thabit_panel_role'); } catch (e) {}
             }
         }
     } catch (e) {}

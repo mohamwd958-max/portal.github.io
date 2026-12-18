@@ -210,7 +210,7 @@ const IC={help:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.6 9.2a2.5 2.5 0 0 1 4.8 
 const svg=n=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+IC[n]+'"/></svg>';
 const $=id=>document.getElementById(id);
 const TOOLS=[['dash','Dashboard','grid'],['msg','Messenger','chat'],['ann','Updates','bell'],['task','Tasks','task'],['mo','Monthly obligations','cal'],['voi','Upload voices','up'],['rep','Inbound','flag'],['arc','Archive','box'],['space','Space','sq'],['lib','Media','box'],['prof','Profile','user'],['wavs','Batch','cal'],['prot','Protocols','flag'],['phr','Phrases','chat'],['sup','Support resources','help'],['dlog','Development log','flag'],['ai','Assistant','bot']];
-const SB_URL='https://vkfexceitwjmxncwceqb.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZrZmV4Y2VpdHdqbXhuY3djZXFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzMzY5MTEsImV4cCI6MjEwNTkxMjkxMX0.6ArXtykrZhdNInphpg_LQTIvULkpwnnlzHA3dKhrNoI',SKEY='thabit_admin_session';
+const SB_URL='https://vkfexceitwjmxncwceqb.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZrZmV4Y2VpdHdqbXhuY3djZXFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzMzY5MTEsImV4cCI6MjEwNTkxMjkxMX0.6ArXtykrZhdNInphpg_LQTIvULkpwnnlzHA3dKhrNoI',TRN=(()=>{try{return localStorage.getItem('thabit_panel_role')==='trainer'}catch(e){return false}})(),SKEY=TRN?'thabit_trainer_session':'thabit_admin_session';
 const ctx={email:'',uid:'',role:'—'};let ST=[],GROUPS=[];
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nowS=()=>Math.floor(Date.now()/1000);
@@ -357,11 +357,14 @@ async function boot(){
 async function logout(){
   if(dsBusy()||!canLeave())return;D=null;
   try{const t=await token();if(t)await fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t}})}catch(e){}
-  sess.clear();ST=[];IB.list=null;AC.data=null;AC.seq++;TK.id=null;TK.list=[];TK.ok=false;TK.seq++;STS.rows=null;STS.g=null;STS.sel=null;MG.msgs=new Map();MG.open=null;cur=null;page=null;OPEN=[];PICK=null;showSub(null);$('layer').classList.remove('on');side(false);renderAcc();renderSide();showLogin('')}
+  sess.clear();try{localStorage.removeItem('thabit_panel_role')}catch(e){}ST=[];IB.list=null;AC.data=null;AC.seq++;TK.id=null;TK.list=[];TK.ok=false;TK.seq++;STS.rows=null;STS.g=null;STS.sel=null;MG.msgs=new Map();MG.open=null;cur=null;page=null;OPEN=[];PICK=null;showSub(null);$('layer').classList.remove('on');side(false);renderAcc();renderSide();showLogin('')}
 $('lgo').onclick=async()=>{
   const e=$('lge').value.trim(),p=$('lgp').value;if(!e||!p){$('lgerr').textContent='Enter email and password';return}
   $('lgo').disabled=true;
-  try{const j=await auth('password',{email:e,password:p});sess.clear();sess.set(j);$('lgp').value='';$('lgerr').textContent='';await boot()}catch(x){$('lgerr').textContent=x.message}
+  try{const j=await auth('password',{email:e,password:p});sess.clear();sess.set(j);$('lgp').value='';$('lgerr').textContent='';
+    try{const rr=await(await fetch(SB_URL+'/rest/v1/rpc/my_role',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+j.access_token,'Content-Type':'application/json'},body:'{}'})).json(),want=rr==='trainer';
+      if(want!==TRN){const raw=localStorage.getItem(SKEY);localStorage.removeItem(SKEY);if(want)localStorage.setItem('thabit_panel_role','trainer');else localStorage.removeItem('thabit_panel_role');localStorage.setItem(want?'thabit_trainer_session':'thabit_admin_session',raw);location.reload();return}}catch(e){}
+    await boot()}catch(x){$('lgerr').textContent=x.message}
   $('lgo').disabled=false};
 ['lge','lgp'].forEach(id=>{$(id).onkeydown=e=>{if(e.key==='Enter')$('lgo').click()}});
 let cur=null,page=null;
@@ -376,11 +379,12 @@ function renderAcc(){renderTabs()}
 const BAR=[['dash','Dashboard','grid'],['msg','Messenger','chat'],['ann','Updates','bell'],['g:bk','Buckets','box'],['voi','Upload voices','up'],['rep','Inbound','flag'],['tt','Timeline','cal'],['arc','Archive','star'],['space','Space','sq'],['dlog','Dev log','flag'],['ai','Assistant','bot']];
 const BGRP={stu:['Trainee',[['cal','Timeline','cal'],['stu','المنهج','flag'],['lib','الوسائط المتعددة','box']]],bk:['Buckets',[['path:cur','المسار والمنهج','grid'],['path:words','مستودع الكلمات','grid'],['sup','Support resources','help'],['prot','Protocols','flag'],['phr','Phrases bucket','chat']]]};
 const UPD=['ann','task','mo','wavs'];
+const TRB=['dash','msg','tt','space','ai'];
 function renderSide(){
   const sk=$('sub').dataset.k||'';
   const on=k=>{if(k.startsWith('g:')){const g=k.slice(2);return sk==='g:'+g||(sk==='pick'&&BGRP[g][1].some(x=>x[0]===PICK))||BGRP[g][1].some(x=>x[0]===page)}return k==='ann'?UPD.includes(page):page===k};
   const bd=k=>k==='dash'&&typeof swCnt==='function'&&swCnt()?'<span class="bdg">'+swCnt()+'</span>':k==='rep'&&ibOpen()?'<span class="bdg ibn">'+ibOpen()+'</span>':k==='msg'&&MG.unN?'<span class="bdg">'+MG.unN+'</span>':'';
-  $('side').innerHTML=BAR.map(t=>'<button class="sdi'+(on(t[0])?' on':'')+'" data-b="'+t[0]+'">'+svg(t[2])+'<span>'+t[1]+'</span>'+bd(t[0])+'</button>').join('')
+  $('side').innerHTML=BAR.filter(t=>!TRN||TRB.includes(t[0])).map(t=>'<button class="sdi'+(on(t[0])?' on':'')+'" data-b="'+t[0]+'">'+svg(t[2])+'<span>'+t[1]+'</span>'+bd(t[0])+'</button>').join('')
     +'<button class="sdi out" data-b="__out" title="'+esc(ctx.email||'')+'">'+svg('x')+'<span>Sign out</span></button>';
   const c=$('conn');if(c){c.textContent=connTxt();c.title=(ctx.email||'')+(ctx.role?' · '+ctx.role:'')}
 }
@@ -1174,8 +1178,8 @@ function ttCuts(d){/* what the day looks like in the end: gaps count as not work
   const l=ttDay(d).slice().sort((a,b)=>a.s-b.s),r=[];let t=0;
   l.forEach(b=>{if(b.s>t)r.push({s:t,e:b.s,k:'off'});r.push(b);t=Math.max(t,b.e)});if(t<1440)r.push({s:t,e:1440,k:'off'});
   const m=[];r.forEach(b=>{const x=ttStat(b),p=m[m.length-1];if(p&&p.st===x.st&&p.lbl===x.lbl&&p.e===b.s)p.e=b.e;else m.push({s:b.s,e:b.e,st:x.st,lbl:x.lbl})});return m}
-async function ttInit(){TT.msg='';TT.err='';TT.ed=null;ttPaint();try{const r=await getJ('trainer_timeline?id=eq.1&select=week');TT.week=(r[0]&&r[0].week)||{};if(!TT.week.days)TT.week.days={}}catch(e){TT.err=e.message}ttPaint()}
-function ttSave(){clearTimeout(TT.timer);TT.msg='بيتحفظ…';TT.timer=setTimeout(async()=>{try{await write('trainer_timeline?id=eq.1','PATCH',{week:TT.week,updated_at:new Date().toISOString()});TT.msg='اتحفظ ✓'}catch(e){TT.msg='❌ '+e.message}if(page==='tt')ttPaint(true)},500)}
+async function ttInit(){TT.msg='';TT.err='';TT.ed=null;ttPaint();try{const r=await getJ(TRN?'trainer_timeline?owner=eq.'+ctx.uid+'&select=week':'trainer_timeline?id=eq.1&select=week');if(TRN&&!r.length)await write('trainer_timeline','POST',{owner:ctx.uid,week:{days:{}}});TT.week=(r[0]&&r[0].week)||{};if(!TT.week.days)TT.week.days={}}catch(e){TT.err=e.message}ttPaint()}
+function ttSave(){clearTimeout(TT.timer);TT.msg='بيتحفظ…';TT.timer=setTimeout(async()=>{try{await write(TRN?'trainer_timeline?owner=eq.'+ctx.uid:'trainer_timeline?id=eq.1','PATCH',{week:TT.week,updated_at:new Date().toISOString()});TT.msg='اتحفظ ✓'}catch(e){TT.msg='❌ '+e.message}if(page==='tt')ttPaint(true)},500)}
 const ttOpts=(v,end)=>{let o='';for(let m=end?30:0;m<=(end?1440:1410);m+=30)o+='<option value="'+m+'"'+(m===v?' selected':'')+'>'+(end?ttEnd(m):ttHM(m))+'</option>';return o};
 function ttEditor(){
   const d=TT.day,H=44,list=ttDay(d);
@@ -1971,6 +1975,7 @@ const kv=(k,v)=>'<div style="display:flex;justify-content:space-between;gap:10px
 const bar=p=>'<div style="height:6px;border-radius:3px;background:var(--gbd);margin-top:4px"><i style="display:block;height:100%;width:'+Math.min(100,p)+'%;background:var(--ac);border-radius:3px"></i></div>';
 const rpc=async n=>(await sb('rpc/'+n,{method:'POST',body:'{}'})).json();
 async function statInit(){
+  if(TRN){STS.rows=[];STS.g={db:0,st:0,files:0,per:{}};statPaint();return}
   acStatsLoad();STS.busy=true;STS.err='';STS.open=false;statPaint();
   try{
     const[a,b,c]=await Promise.all([rpc('admin_stats'),rpc('admin_stats_detail'),getJ('usage_snapshots?select=*&order=day.asc').catch(()=>[])]);
@@ -1995,6 +2000,7 @@ function statPaint(){
   if(STS.err){b.innerHTML='<div class="pcard">❌ '+esc(STS.err)+'<br><button class="btn ghost" data-sretry="1" style="margin-top:12px">حاول تاني</button></div>';return}
   if(!STS.rows){b.innerHTML='<div class="pcard">جاري التحميل…</div>';return}
   const upd='<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>آخر تحديث للبيانات: <b dir="ltr">'+(STS.at?STS.at.toLocaleString('en-GB',{timeZone:'Africa/Cairo',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'—')+'</b>'+(STS.snaps&&STS.snaps.length?' · آخر لقطة: <b dir="ltr">'+esc(String(STS.snaps[STS.snaps.length-1].day||'').slice(0,10))+'</b>':'')+'</span><button class="btn ghost" data-sretry="1">تحديث</button></div>';
+  if(TRN){b.innerHTML='<div class="card"><b>طلابك: '+ST.length+'</b></div>';return}
   b.innerHTML=acStats()+upd+(statAll(STS.rows)+statGeneral());
 }
 function ext(R,k){
