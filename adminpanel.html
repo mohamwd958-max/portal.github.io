@@ -357,7 +357,7 @@ async function boot(){
 async function logout(){
   if(dsBusy()||!canLeave())return;D=null;
   try{const t=await token();if(t)await fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t}})}catch(e){}
-  sess.clear();try{localStorage.removeItem('thabit_panel_role')}catch(e){}ST=[];IB.list=null;AC.data=null;AC.seq++;TK.id=null;TK.list=[];TK.ok=false;TK.seq++;STS.rows=null;STS.g=null;STS.sel=null;MG.msgs=new Map();MG.open=null;cur=null;page=null;OPEN=[];PICK=null;showSub(null);$('layer').classList.remove('on');side(false);renderAcc();renderSide();showLogin('')}
+  sess.clear();try{localStorage.removeItem('thabit_panel_role')}catch(e){}ST=[];IB.list=null;AC.data=null;AC.seq++;TK.id=null;TK.list=[];TK.ok=false;TK.seq++;STS.rows=null;TRH=null;STS.g=null;STS.sel=null;MG.msgs=new Map();MG.open=null;cur=null;page=null;OPEN=[];PICK=null;showSub(null);$('layer').classList.remove('on');side(false);renderAcc();renderSide();showLogin('')}
 $('lgo').onclick=async()=>{
   const e=$('lge').value.trim(),p=$('lgp').value;if(!e||!p){$('lgerr').textContent='Enter email and password';return}
   $('lgo').disabled=true;
@@ -379,7 +379,7 @@ function renderAcc(){renderTabs()}
 const BAR=[['dash','Dashboard','grid'],['msg','Messenger','chat'],['ann','Updates','bell'],['g:bk','Buckets','box'],['voi','Upload voices','up'],['rep','Inbound','flag'],['tt','Timeline','cal'],['arc','Archive','star'],['space','Space','sq'],['dlog','Dev log','flag'],['ai','Assistant','bot']];
 const BGRP={stu:['Trainee',[['cal','Timeline','cal'],['stu','المنهج','flag'],['lib','الوسائط المتعددة','box']]],bk:['Buckets',[['path:cur','المسار والمنهج','grid'],['path:words','مستودع الكلمات','grid'],['sup','Support resources','help'],['prot','Protocols','flag'],['phr','Phrases bucket','chat']]]};
 const UPD=['ann','task','mo','wavs'];
-const TRB=['dash','msg','tt','space','ai'];
+const TRB=['dash','msg','ann','tt','space'];
 function renderSide(){
   const sk=$('sub').dataset.k||'';
   const on=k=>{if(k.startsWith('g:')){const g=k.slice(2);return sk==='g:'+g||(sk==='pick'&&BGRP[g][1].some(x=>x[0]===PICK))||BGRP[g][1].some(x=>x[0]===page)}return k==='ann'?UPD.includes(page):page===k};
@@ -666,7 +666,7 @@ async function annSave(){
   if(!lines.length)return annSay('اكتب سطر واحد على الأقل.');
   const days=Number(AN.days);if(!Number.isInteger(days)||days<1||days>365)return annSay('عدد الأيام لازم يكون من 1 لـ 365.');
   const ids=annTids();if(!ids.length)return annSay('اختار طالب واحد على الأقل.');
-  const aud=AN.aud.mode==='all'?{mode:'all'}:{mode:'ids',ids};
+  const aud=AN.aud.mode==='all'&&!TRN?{mode:'all'}:{mode:'ids',ids};
   AN.busy=true;annSay('جاري النشر…');
   try{await write('announcements','POST',{buttons:AN.sel,tag:'auto',popup:{tag:AN.tag,title,lines,aud,persist:AN.persist},ends_at:new Date(Date.now()+days*864e5).toISOString()});
     AN.sel=[];AN.lines=[];AN.title='';annGo('home')}
@@ -2000,9 +2000,19 @@ function statPaint(){
   if(STS.err){b.innerHTML='<div class="pcard">❌ '+esc(STS.err)+'<br><button class="btn ghost" data-sretry="1" style="margin-top:12px">حاول تاني</button></div>';return}
   if(!STS.rows){b.innerHTML='<div class="pcard">جاري التحميل…</div>';return}
   const upd='<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>آخر تحديث للبيانات: <b dir="ltr">'+(STS.at?STS.at.toLocaleString('en-GB',{timeZone:'Africa/Cairo',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'—')+'</b>'+(STS.snaps&&STS.snaps.length?' · آخر لقطة: <b dir="ltr">'+esc(String(STS.snaps[STS.snaps.length-1].day||'').slice(0,10))+'</b>':'')+'</span><button class="btn ghost" data-sretry="1">تحديث</button></div>';
-  if(TRN){b.innerHTML='<div class="card"><b>طلابك: '+ST.length+'</b></div>';return}
+  if(TRN){trHours(b);return}
   b.innerHTML=acStats()+upd+(statAll(STS.rows)+statGeneral());
 }
+let TRH=null;
+const fHM=m=>Math.floor(m/60)+' س '+(m%60)+' د';
+async function trHours(b){
+  if(!TRH){b.innerHTML='<div class="card">جاري التحميل…</div>';
+    try{const r=await getJ('daily_supply?select=trainee_id,supply_date,total_minutes&limit=20000');TRH=Array.isArray(r)?r:[]}catch(e){b.innerHTML='<div class="card">❌ '+esc(e.message)+'</div>';return}}
+  const ym=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'}).slice(0,7),by=new Map();
+  TRH.forEach(x=>{const o=by.get(x.trainee_id)||{all:0,mo:0};const m=+x.total_minutes||0;o.all+=m;if(String(x.supply_date).startsWith(ym))o.mo+=m;by.set(x.trainee_id,o)});
+  const rows=ST.map(x=>{const o=by.get(x[2]&&x[2].id)||{all:0,mo:0};return{n:x[0],o}}).sort((a,b)=>b.o.all-a.o.all);
+  const tot=rows.reduce((a,r)=>a+r.o.all,0),tm=rows.reduce((a,r)=>a+r.o.mo,0);
+  b.innerHTML='<div class="card"><h4>Overall · ساعات طلابك</h4>'+kv('عدد الطلاب',ST.length)+kv('إجمالي الساعات',fHM(tot))+kv('الشهر ده',fHM(tm))+'</div><div class="card"><h4>ساعات كل طالب</h4>'+rows.map(r=>kv(esc(r.n),fHM(r.o.all)+' · الشهر: '+fHM(r.o.mo))).join('')+'</div>'}
 function ext(R,k){
   const a=R.filter(r=>r[k]>0),n=a.length,tot=a.reduce((s,r)=>s+r[k],0);
   if(!n)return null;
