@@ -2076,7 +2076,7 @@ function opHtml(){const L=opList();if(!L.length)return'<p class="hint" style="ma
     return'<div style="border:1px solid '+(run?'var(--ac)':late?'#f59e0b':'#374151')+';border-radius:14px;padding:10px;margin:8px 0"><b dir="auto">'+(run?'⏱ ':'')+esc(i==null?'—':ST[i][0])+' · #'+(x.session_number||'')+'</b> <span class="hint">'+esc(x.day)+' · '+t5s(x.start_time)+(x.end_time?' – '+t5s(x.end_time):'')+(x.auto_closed?' · اتقفلت تلقائي':'')+'</span><div class="hint" style="margin:3px 0 6px">'+(run?'<b data-swel="'+x.id+'" style="font:800 20px Inter,sans-serif;direction:ltr;display:inline-block;font-variant-numeric:tabular-nums;color:var(--ac)">'+swEl(x)+'</b>':'خلصت بس لسه ما اتقفلتش: راجع واعتمد، أو امسح.')+'</div>'
     +(run?'<div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn ghost" data-swback="'+x.trainee_id+'" style="height:34px">↩ للجلسة</button><button class="btn ac" data-swout="'+x.id+'" style="height:34px">Punch out</button></div>'+(x.ask_at?'<div style=""></div><div style="margin-top:8px"><b>عدّى '+x.ask_after_min+' دقيقة. متأكد إنك عايز تكمل؟</b><div class="row" style="gap:6px;margin-top:6px"><button class="btn ac" data-swcont="'+x.id+'" style="height:34px">أكمّل ساعة كمان</button><button class="btn ghost" data-swout="'+x.id+'" style="height:34px">اقفل دلوقتي</button></div></div>':''):'<div class="row" style="gap:6px"><button class="btn ac" data-swrv="'+x.id+'" style="height:34px">راجع</button><button class="btn ghost" data-swdp="'+x.id+'" style="height:34px;color:#ef4444">امسح</button></div>')+'</div>'}).join('')+'</div>'}
 window.__opPaint=function(){try{if(typeof DB==='undefined')return;const bt=document.querySelector('[data-dtab="op"]');if(!bt)return;bt.innerHTML='Open'+opBadge();if(DB.tab==='op'){const u=document.getElementById('op_ui');if(u)u.innerHTML=opHtml()}}catch(e){}};
-const dashSeg=()=>'<div class="seg utab" style="gap:10px">'+[['op','Open'],['all','Overall'],['stu','Employees'],['wv','Batches']].map(x=>'<button type="button" data-dtab="'+x[0]+'"'+(DB.tab===x[0]?' class="on"':'')+'>'+x[1]+(x[0]==='op'?opBadge():'')+'</button>').join('')+'</div>';
+const dashSeg=()=>'<div class="seg utab" style="gap:10px">'+[['op','Open'],['all','Overall'],['stu','Employees'],['wv','Batches']].filter(x=>!TRN||x[0]!=='wv').map(x=>'<button type="button" data-dtab="'+x[0]+'"'+(DB.tab===x[0]?' class="on"':'')+'>'+x[1]+(x[0]==='op'?opBadge():'')+'</button>').join('')+'</div>';
 const dashSub=()=>'<div class="seg utab" style="gap:10px;margin-top:10px">'+[['t','Trainees'],['r','Trainers']].map(x=>'<button type="button" data-dsub="'+x[0]+'"'+((DB.sub||'t')===x[0]?' class="on"':'')+'>'+x[1]+'</button>').join('')+'</div>';
 /* small floating 🧩: students who still have unsent / unfinished basket items. Tap = brief list, each row opens that student's View page. Reminds every ~5h. */
 (function(){
@@ -2093,9 +2093,9 @@ const dashSub=()=>'<div class="seg utab" style="gap:10px;margin-top:10px">'+[['t
 const dashView=()=>'<div class="wrap">'+dashSeg()+(DB.tab==='stu'?dashSub():'')+(DB.tab==='op'?'<div id="op_ui">'+opHtml()+'</div>':DB.tab==='wv'?'<div id="dw_ui">'+dwHtml()+'</div>':DB.tab==='stu'&&DB.sub==='r'?'<p class="hint" style="margin-top:14px">قسم المدرّبين لسه تحت التجهيز.</p>':DB.tab==='stu'?dwNewHtml()+'<input class="in" id="dq" placeholder="Search · بحث" dir="auto" value="'+esc(DB.q)+'"><p id="dmsg" class="hint" role="status"></p><div id="dlist">'+dashList()+'</div>':'<div id="st_body"></div>')+'</div>';
 function dashRow(s,i){
   let h='<button class="st" data-di="'+i+'"><span class="av">'+esc(s[0].trim().charAt(0).toUpperCase())+'</span><span dir="auto">'+esc(s[0])+'</span>'+dwBadge(s[2])+'<i class="td" style="background:'+FL[s[3]||'all'][1]+'"></i></button>';
-  if(DB.open===i)h+='<div class="card" style="margin:4px 0 10px;padding:10px">'+attSeg(i)+dwLoginBox(i)
+  if(DB.open===i)h+='<div class="card" style="margin:4px 0 10px;padding:10px">'+attSeg(i)+(TRN?'':dwLoginBox(i))
     +(DB.msg&&DB.open===i?'<p class="hint" role="status" style="margin:10px 0 0;font-weight:700">'+esc(DB.msg)+(DB.link&&!DB.busy?' <a href="'+esc(DB.link)+'" target="_blank" rel="noopener" style="color:#60a5fa;font-weight:800">افتح صفحة المتدرب ↗</a>':'')+'</p>':'')
-    +'<div class="row" style="margin-top:10px"><button class="btn ghost" data-dact="prof" data-i="'+i+'">Profile</button><button class="btn ghost" data-dact="hist" data-i="'+i+'">History</button><button class="btn ghost" data-dact="cal" data-i="'+i+'">Timeline</button><button class="btn ghost" data-dact="stu" data-i="'+i+'">المنهج</button><button class="btn ghost" data-dact="lib" data-i="'+i+'">الوسائط</button><button class="btn ghost" data-dact="view" data-i="'+i+'">View page</button><button class="btn ghost" data-dact="del" data-i="'+i+'" style="color:#ef4444">Delete account</button></div></div>';
+    +'<div class="row" style="margin-top:10px"><button class="btn ghost" data-dact="prof" data-i="'+i+'">Profile</button><button class="btn ghost" data-dact="hist" data-i="'+i+'">History</button><button class="btn ghost" data-dact="cal" data-i="'+i+'">Timeline</button><button class="btn ghost" data-dact="stu" data-i="'+i+'">المنهج</button><button class="btn ghost" data-dact="lib" data-i="'+i+'">الوسائط</button><button class="btn ghost" data-dact="view" data-i="'+i+'">View page</button><button class="btn ghost" data-dact="addses" data-i="'+i+'">أضيف جلسة</button>'+(TRN?'':'<button class="btn ghost" data-dact="del" data-i="'+i+'" style="color:#ef4444">Delete account</button>')+'</div></div>';
   return h;
 }
 function dashList(){
@@ -2245,9 +2245,32 @@ async function dashDel(i){
   catch(e){DB.msg='❌ فشل المسح: '+e.message}
   DB.busy=false;dashPaint();
 }
+function addSes(i){
+  const st=ST[i];if(!st)return;const r=st[2];
+  const today=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'}),nowT=new Date().toLocaleTimeString('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit'});
+  const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:12px';
+  o.innerHTML='<div class="card" style="max-width:420px;width:100%;direction:rtl"><b>أضيف جلسة · '+esc(st[0])+'</b><p class="hint">اليوم</p><input class="in" type="date" id="as_d" value="'+today+'" max="'+today+'"><p class="hint">المدة</p><div class="row" style="flex-wrap:wrap;gap:6px">'+[15,20,30].map(m=>'<button class="btn ghost" data-asm="'+m+'">'+m+' د</button>').join('')+'<input class="in" id="as_m" type="number" min="1" max="600" placeholder="دقايق" style="width:90px"></div><p class="hint">أو من – إلى</p><div class="row"><input class="in" type="time" id="as_f"><input class="in" type="time" id="as_t" value="'+nowT+'"></div><p id="as_e" class="hint" style="color:#ef4444;min-height:18px"></p><div class="row"><button class="btn ac" data-asgo>إضافة</button><button class="btn ghost" data-asx>إلغاء</button></div></div>';
+  document.body.appendChild(o);
+  o.onclick=async e=>{
+    if(e.target===o||e.target.closest('[data-asx]'))return o.remove();
+    const mb=e.target.closest('[data-asm]');if(mb){$('as_m').value=mb.dataset.asm;return}
+    if(!e.target.closest('[data-asgo]'))return;
+    const err=t=>{$('as_e').textContent=t},day=$('as_d').value;let f=$('as_f').value,t=$('as_t').value;const m=+$('as_m').value;
+    if(!day||day>today)return err('اختار يوم صح.');
+    const toM=x=>+x.slice(0,2)*60+ +x.slice(3,5),hm=x=>String(Math.floor(x/60)%24).padStart(2,'0')+':'+String(x%60).padStart(2,'0');
+    if(m>0){const end=day===today?toM(nowT):20*60;let e2=Math.min(end,24*60-1),s0=e2-m;if(s0<0){s0=0;e2=m}f=hm(s0);t=hm(e2)}
+    else{if(!f||!t)return err('اكتب المدة أو من – إلى.');if(toM(t)<=toM(f))return err('النهاية لازم بعد البداية.')}
+    err('جاري الإضافة…');
+    try{const a=await getJ('daily_supply?select=session_number&trainee_id=eq.'+r.id+'&order=session_number.desc.nullslast&limit=1'),b=await getJ('session_live?select=session_number&trainee_id=eq.'+r.id+'&order=session_number.desc.nullslast&limit=1');
+      const n=Math.max(0,(a[0]&&+a[0].session_number)||0,(b[0]&&+b[0].session_number)||0)+1;
+      const rows=await write('session_live','POST',{trainee_id:r.id,day,session_number:n,start_time:f+':00',end_time:t+':00',status:'pending'});
+      const id=rows&&rows[0]&&rows[0].id;o.remove();await swRunLoad();if(id&&typeof swReview==='function')swReview(id)}
+    catch(x){err('❌ '+x.message)}};
+}
 function dashAct(a,i){
   if(a==='prof'){DB.view='profile';DB.prof=i;dashPaint();$('lbody').scrollTop=0}
   else if(a==='hist')histOpen(i);
+  else if(a==='addses')addSes(i);
   else if(a==='view')dashOpen(i);else if(a==='del')dashDel(i);
   else if(a==='cal'||a==='lib'){cur=i;page=null;openPage(a)}
   else if(a==='stu'){if(!window.ThabitAdmin)return alert('ملف js/thabit-admin.js مش متحمّل.');ThabitAdmin.openStudent(ST[i][2].id)}
