@@ -2265,6 +2265,20 @@ function thDetectLang(){try{var v=localStorage.getItem('thLandLang');if(v==='ar'
   window.thTopButtons = function (n) { return rpc('trainee_top_buttons', { p_token: token, p_limit: n || 4 }).then(function (r) { return Array.isArray(r) ? r : []; }); };
   if (side) side.addEventListener('click', function (e) { var b = e.target.closest('.sdi[data-k]'); if (b) window.thHit(b.dataset.k); });
 
+  /* ===== button switches set by the trainer (Admin > student > App): hidden = the button is removed, maintenance = the hammer. Nothing set = everything works as before. */
+  function thFlags(f) {
+    if (!R) return;
+    R.querySelectorAll('#side .sdi[data-k]').forEach(function (b) {
+      var s = f[b.dataset.k];
+      if (s === 'hidden') { b.style.display = 'none'; b.setAttribute('data-off', ''); }
+      else if (b.hasAttribute('data-off')) { b.style.display = ''; b.removeAttribute('data-off'); }
+      if (s === 'maintenance') { if (!b.hasAttribute('data-maint')) { b.setAttribute('data-maint', ''); b.setAttribute('data-fm', ''); } }
+      else if (b.hasAttribute('data-fm')) { b.removeAttribute('data-fm'); b.removeAttribute('data-maint'); }
+    });
+  }
+  function thFlagsLoad() { if (!token) return; rpc('trainee_features', { p_token: token }).then(function (r) { if (r && r.ok && r.flags) thFlags(r.flags); }).catch(function () { }); }
+  setTimeout(thFlagsLoad, 2500); setInterval(thFlagsLoad, 30000);
+
   /* ===== activity log: what the student opens / taps / plays and when (Supabase: student_events). The trainer reads it from the "!" under each box in view mode. ===== */
   var EVQ = [], EVT = 0;
   function evFlush() {
