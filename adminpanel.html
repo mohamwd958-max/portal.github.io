@@ -1802,7 +1802,7 @@ setInterval(()=>{document.querySelectorAll('#op_ui [data-swel]').forEach(e=>{con
 const swCnt=()=>(SW.vis||[]).length;
 function swPaint(){
   let b=document.getElementById('swbox');
-  const L=SW.list.filter(x=>!SW.later[x.i]||Date.now()>SW.later[x.i]);
+  const L=[];/* the "session soon" reminder is switched off on purpose */
   SW.vis=L;try{renderSide()}catch(e){}
   let ch=document.getElementById('swchip');
   if(!L.length){if(b)b.remove();if(ch)ch.remove();return}
