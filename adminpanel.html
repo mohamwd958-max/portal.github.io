@@ -1253,9 +1253,9 @@ async function phLoad(withCounts){
   if(PH.all===0&&!PH.autoTried&&!PH.busy){PH.autoTried=1;phClick({target:{closest:q=>q==='[data-phimp]'?{}:null}})}
 }
 function phPaint(){
-  const e=$('ph_ui');if(!e||page!=='phr')return;const f=PH.f;
+  const e=$('ph_ui');if(!e||page!=='phr')return;if(PH.tab==='tr'){trPaint(e);return}const f=PH.f;
   const sel=(k,arr,all)=>'<select class="in" data-phf="'+k+'" style="width:auto"><option value="">'+all+'</option>'+arr.map(a=>'<option value="'+a[0]+'"'+(f[k]===a[0]?' selected':'')+'>'+esc(a[1])+(k==='domain'&&PH.counts?' ('+(PH.counts[a[0]]||0)+')':'')+'</option>').join('')+'</select>';
-  e.innerHTML='<style>.phr{padding:9px 10px;border-radius:10px;background:rgba(255,255,255,.05);margin:5px 0}.phr small{opacity:.65}.phg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}</style><div class="wrap"><div class="card"><h4>Phrases bucket <small>'+(PH.all!=null?PH.all+' جملة':'')+'</small></h4><div class="hint">بتظهر ليك إنت بس. الطالب ما بيشوفهاش، بتتاخد منها الجمل في دندنة وTEFL والمماراة.</div>'
+  e.innerHTML='<style>.phr{padding:9px 10px;border-radius:10px;background:rgba(255,255,255,.05);margin:5px 0}.phr small{opacity:.65}.phg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}</style><div class="wrap">'+phTabs()+'<div class="card"><h4>Phrases bucket <small>'+(PH.all!=null?PH.all+' جملة':'')+'</small></h4><div class="hint">بتظهر ليك إنت بس. الطالب ما بيشوفهاش، بتتاخد منها الجمل في دندنة وTEFL والمماراة.</div>'
    +'<div class="phg">'+sel('domain',DOMAINS,'كل المجالات')+sel('kind',PKINDS,'كل الأنواع')+sel('level',PLEVELS,'كل المستويات')+sel('len',PLENS,'كل الأطوال')+'<select class="in" data-phf="jargon" style="width:auto"><option value="">يومي + مجال</option><option value="false"'+(f.jargon==='false'?' selected':'')+'>كلام يومي بس</option><option value="true"'+(f.jargon==='true'?' selected':'')+'>Jargon المجال بس</option></select></div>'
    +'<input class="in" dir="auto" data-phq placeholder="دوّر في الجملة أو معناها" value="'+esc(f.q)+'">'
    +'<div class="row" style="margin-top:8px"><button class="btn ghost" data-phimp'+(PH.busy?' disabled':'')+'>استيراد الجمل الجاهزة (data/phrases)</button></div>'+(PH.imp?'<p class="hint" role="status">'+esc(PH.imp)+'</p>':'')+'</div>'
@@ -1267,6 +1267,7 @@ let phT;
 document.addEventListener('input',e=>{const q=e.target.closest&&e.target.closest('[data-phq]');if(!q||page!=='phr')return;PH.f.q=q.value;clearTimeout(phT);phT=setTimeout(()=>{PH.lim=80;phLoad()},350)});
 document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-phf]');if(!s||page!=='phr')return;PH.f[s.dataset.phf]=s.value;PH.lim=80;phLoad()});
 async function phClick(e){
+  if(await trClick(e))return;
   if(e.target.closest('[data-phmore]')){PH.lim+=120;phLoad();return}
   const dl=e.target.closest('[data-phdel]');
   if(dl){if(!confirm('تحذف الجملة دي من المخزن؟'))return;try{await sb('thabit_phrases?id=eq.'+encodeURIComponent(dl.dataset.phdel),{method:'DELETE'});PH.rows=PH.rows.filter(r=>String(r.id)!==dl.dataset.phdel);PH.total=Math.max(0,PH.total-1);phPaint()}catch(x){PH.err=x.message;phPaint()}return}
@@ -1285,6 +1286,64 @@ async function phClick(e){
   }catch(x){PH.imp='❌ '+x.message}
   PH.busy=0;await phLoad(true);
 }
+
+/* ===== "From trainees": every sentence typed for a student in Dandana or Words & Sounds, longest first, with its pronunciation status ===== */
+const TR={rows:null,q:'',noAudio:false,err:'',busy:0,rec:null,chunks:[],blobs:{},recKey:null,au:null};
+const phTabs=()=>'<div class="seg" style="margin-bottom:12px"><button data-phtab="bank" class="'+(PH.tab==='tr'?'':'on')+'">الجُمل</button><button data-phtab="tr" class="'+(PH.tab==='tr'?'on':'')+'">من الطلبة'+(TR.rows?' · '+TR.rows.length:'')+'</button></div>';
+async function trLoad(){
+  TR.err='';TR.busy=1;trPaint($('ph_ui'));
+  try{const r=await rpcA('admin_trainee_sentences',{});if(!Array.isArray(r))throw new Error((r&&r.message)||'حصل خطأ');TR.rows=r}catch(x){TR.err=x.message}
+  TR.busy=0;trPaint($('ph_ui'));
+}
+const trShown=()=>{const q=TR.q.trim().toLowerCase();return (TR.rows||[]).map((r,i)=>({r,i})).filter(x=>(!TR.noAudio||!x.r.audio_url)&&(!q||(x.r.text||'').toLowerCase().includes(q)||(x.r.ar||'').includes(q)))};
+function trPaint(e){
+  if(!e||page!=='phr'||PH.tab!=='tr')return;
+  const rows=TR.rows,noA=rows?rows.filter(r=>!r.audio_url).length:0,L=trShown();
+  let h='<div class="wrap">'+phTabs();
+  if(TR.err)h+='<div class="pcard">❌ '+esc(TR.err)+'<br><button class="btn ghost" data-trreload>حاول تاني</button></div>';
+  else if(!rows)h+='<div class="pcard">جاري التحميل…</div>';
+  else{
+    h+='<div class="card"><h4>من الطلبة <small>'+rows.length+' جملة · من الأطول للأقصر</small></h4><div class="hint">كل اللي كتبته للطلبة في دندنة وكلمات وأصوات. اللي موجود أصلًا في مخزن الجُمل مش بيتكرر هنا. 🟢 نطقها عندنا · 🔴 مفيش نطق مسجّل ('+noA+').</div>'
+     +'<input class="in" dir="auto" data-trq placeholder="دوّر في الجملة أو معناها" value="'+esc(TR.q)+'" style="margin-top:8px">'
+     +'<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="btn '+(TR.noAudio?'ac':'ghost')+'" data-trna>بدون نطق فقط ('+noA+')</button><button class="btn ghost" data-trcopy>نسخ الظاهر ('+L.length+')</button><button class="btn ghost" data-trreload>تحديث</button></div></div>'
+     +(L.length?'':'<div class="hint" style="margin:8px 4px">مفيش نتيجة.</div>')
+     +L.map(({r,i})=>{const bl=TR.blobs[r.key],on=TR.recKey===r.key&&TR.rec;
+       return '<div class="phr" style="position:relative;padding-bottom:30px"><div dir="ltr" style="font-weight:700;word-break:break-word">'+esc(r.text)+'</div>'+(r.ar?'<div dir="rtl" class="hint">'+esc(r.ar)+'</div>':'')
+       +'<div class="row" style="margin-top:8px;gap:8px"><button class="btn ghost" data-trplay="'+i+'">▶ '+(r.audio_url?'اسمع':'اسمع (صوت جوجل)')+'</button><button class="btn '+(on?'ac':'ghost')+'" data-trrec="'+i+'">'+(on?'⏹ وقف':'🎤 سجّل نطق')+'</button></div>'
+       +(bl?'<audio controls src="'+bl.url+'" style="width:100%;margin-top:8px"></audio><div class="row" style="margin-top:6px;gap:8px"><button class="btn ac" data-trsave="'+i+'"'+(TR.busy?' disabled':'')+'>ثبّت النطق</button><button class="btn ghost" data-trdrop="'+i+'">إلغاء</button></div>':'')
+       +'<small style="position:absolute;right:30px;left:10px;bottom:8px;text-align:right" dir="auto">'+esc((r.sources||[]).join(' · '))+' · '+(r.trainees&&r.trainees.length?esc(r.trainees.join('، ')):'—')+'</small>'
+       +'<span title="'+(r.audio_url?'نطقها عندنا':'مفيش نطق مسجّل')+'" style="position:absolute;right:10px;bottom:11px;width:10px;height:10px;border-radius:50%;background:'+(r.audio_url?'#34d399':'#f87171')+'"></span></div>'}).join('')}
+  e.innerHTML=h+'</div>';
+}
+function trPlay(r){try{if(TR.au){TR.au.pause();speechSynthesis.cancel()}}catch(x){}
+  if(r.audio_url){TR.au=new Audio(r.audio_url);TR.au.play().catch(()=>{})}
+  else{try{const u=new SpeechSynthesisUtterance(r.text);u.lang='en-US';u.rate=.9;speechSynthesis.speak(u)}catch(x){}}}
+async function trUp(blob,key){const ext=/mp4/.test(blob.type)?'m4a':'webm',path='sentences/'+(key.replace(/[^a-z0-9]+/g,'-').slice(0,50)||'s')+'-'+Date.now()+'.'+ext,t=await token();
+  const r=await fetch(SB_URL+'/storage/v1/object/audio-files/'+path,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':(blob.type||'audio/webm').split(';')[0],'x-upsert':'true'},body:blob});
+  if(!r.ok)throw new Error('رفع الصوت فشل '+r.status);return SB_URL+'/storage/v1/object/public/audio-files/'+path}
+async function trClick(e){
+  const T=e.target.closest&&e.target.closest('[data-phtab]');
+  if(T){PH.tab=T.dataset.phtab;if(PH.tab==='tr'&&!TR.rows&&!TR.busy)trLoad();else phPaint();return true}
+  if(PH.tab!=='tr')return false;
+  if(e.target.closest('[data-trreload]')){trLoad();return true}
+  if(e.target.closest('[data-trna]')){TR.noAudio=!TR.noAudio;trPaint($('ph_ui'));return true}
+  if(e.target.closest('[data-trcopy]')){const t=trShown().map(x=>x.r.text+(x.r.ar?' | '+x.r.ar:'')).join('\n');try{await navigator.clipboard.writeText(t);alert('اتنسخ '+trShown().length+' سطر ✓')}catch(x){alert('النسخ ماتمّش')}return true}
+  const pl=e.target.closest('[data-trplay]');if(pl){trPlay(TR.rows[+pl.dataset.trplay]);return true}
+  const dr=e.target.closest('[data-trdrop]');if(dr){delete TR.blobs[TR.rows[+dr.dataset.trdrop].key];trPaint($('ph_ui'));return true}
+  const rc=e.target.closest('[data-trrec]');
+  if(rc){const r=TR.rows[+rc.dataset.trrec];
+    if(TR.recKey===r.key&&TR.rec){TR.rec.stop();return true}
+    try{const st=await navigator.mediaDevices.getUserMedia({audio:true}),m=new MediaRecorder(st);TR.chunks=[];TR.recKey=r.key;TR.rec=m;
+      m.ondataavailable=ev=>ev.data.size&&TR.chunks.push(ev.data);
+      m.onstop=()=>{st.getTracks().forEach(t=>t.stop());const b=new Blob(TR.chunks,{type:m.mimeType||'audio/webm'});TR.blobs[r.key]={blob:b,url:URL.createObjectURL(b)};TR.rec=null;TR.recKey=null;trPaint($('ph_ui'))};
+      m.start();trPaint($('ph_ui'))}catch(x){alert('المايك مش متاح: '+x.message)}
+    return true}
+  const sv=e.target.closest('[data-trsave]');
+  if(sv){const r=TR.rows[+sv.dataset.trsave],b=TR.blobs[r.key];if(!b||TR.busy)return true;TR.busy=1;trPaint($('ph_ui'));
+    try{const url=await trUp(b.blob,r.key);const x=await rpcA('admin_sentence_audio',{p_text:r.text,p_url:url});if(!x||x.ok!==true)throw new Error((x&&x.message)||'حصل خطأ');r.audio_url=url;delete TR.blobs[r.key]}catch(x){alert('❌ '+x.message)}
+    TR.busy=0;trPaint($('ph_ui'));return true}
+  return false}
+document.addEventListener('input',e=>{const q=e.target.closest&&e.target.closest('[data-trq]');if(!q||page!=='phr')return;TR.q=q.value;clearTimeout(phT);phT=setTimeout(()=>{trPaint($('ph_ui'));const i=$('ph_ui').querySelector('[data-trq]');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)});
 
 /* ===== Protocols bucket: System (documents) | People (each trainee's own protocols = basic_info.protocols) ===== */
 const PT={tab:'sys',rows:[],ed:null,msg:'',busy:0,err:''};
