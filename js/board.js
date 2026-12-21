@@ -1348,7 +1348,7 @@ addEventListener('pagehide', () => { if (cloud && unsaved) saveNow(); });
 addEventListener('online', () => status('saved', 'متصل'));
 addEventListener('offline', () => status('offline', 'بدون إنترنت'));
 
-setTheme(LS.get('thabit_theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+setTheme(LS.get('thabit_theme', 'light'));
 if (!boards.length && !STUDENT) newBoard();
 resize();
 const want = params.get('b');
