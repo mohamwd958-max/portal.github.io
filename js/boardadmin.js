@@ -10,7 +10,9 @@
   const hasSession = () => { try { const x = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); return !!(x && x.refresh_token); } catch { return false; } };
   /* EMBED: لو الصفحة هي adminpanel.html نفسها (الأدمن موجود فيها أصلًا)، بنحمّل اللوحة جواها */
   const EMBED = !!document.getElementById('adminModalOverlay');
-  if (!EMBED && !Q.has('admin') && !hasSession()) return;
+  /* ?student معناها: فتح مباشر بتوكن مؤقت لمساحة المتدرب نفسه (مثلاً من لينك مشاركة) —
+     مينفعش نحمّل لوحة الأدمن فوقها حتى لو فيه جلسة أدمن قديمة متخزّنة في نفس المتصفح/الويب-فيو. */
+  if (!EMBED && (Q.has('student') || !Q.has('admin') && !hasSession())) return;
   let frame = null;
   const TB = () => (frame ? frame.contentWindow.ThabitBoard : window.ThabitBoard);
   if (!EMBED && !window.ThabitBoard) { console.error('[board-admin] board.js لازم يتحمّل الأول'); return; }
