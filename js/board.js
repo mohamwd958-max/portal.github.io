@@ -46,9 +46,13 @@ const mouse = { x: 0, y: 0, on: false };
 let boards = LS.get('thabit_index', []), cur = null;
 const params = new URLSearchParams(location.search);
 const viewMode = params.get('mode') === 'view';
+const LINK = params.get('l');   /* رابط مشاركة: عرض فقط للكل، والتعديل بالقلم (الأدمن بالباسورد) أو بإذن منه */
+const NATIVE_LIGHT = () => /(^|[#&])t=/.test(location.hash);
+const LK = { gid: '', can: false, locked: false, name: '', board: null };
 const STUDENT = params.has('student');   /* سبيس الطالب: بيشتغل جوه داشبورد الطالب عن طريق دوال trainee_space_* */
 if (STUDENT) document.body.classList.add('stu');
 if (viewMode) body.classList.add('view');
+if (LINK) { body.classList.add('view', 'lk'); root.dataset.theme = 'light'; }
 let RO = false;   /* a shared space the student can only look at */
 const canEdit = () => !viewMode && !RO;
 
@@ -997,7 +1001,12 @@ async function enterCloud(api) {
     if (!list.length) { status('saved', ''); toast('لا يوجد سبيس بعد'); return; }
     boards = list.sort((a, b) => (b.id === MID) - (a.id === MID));
     const want2 = new URLSearchParams(location.search).get('b');
-    await openBoard(boards.some(b => b.id === want2) ? want2 : boards[0].id);
+    let first = boards.some(b => b.id === want2) ? want2 : boards[0].id;
+    if (api.pickTrainee) {
+      const sb = boards.find(b => b.trainee_id === api.pickTrainee);
+      if (sb) first = sb.id; else toast('الطالب ده لسه معملش مساحة');
+    }
+    await openBoard(first);
   } catch (e) {
     cloud = null; status('offline', 'فشل تحميل السبيس');
     toast('تعذّر تحميل السبيس: ' + e.message + ' (شغّل 01_space.sql في Supabase لو لسه)');
@@ -1031,8 +1040,9 @@ async function openBoard(id) {
   undo = []; redo = []; sel = null; syncUndo();
   $('#title').value = b.name;
   try { const q = new URLSearchParams(location.search); q.set('b', id); history.replaceState(null, '', '?' + q.toString()); } catch {}
-  RO = STUDENT && b.kind === 'shared';
-  $('#title').readOnly = viewMode || RO || (STUDENT && (b.kind || '').startsWith('shared'));
+  RO = (STUDENT && b.kind === 'shared') || (!!LINK && !LK.can);
+  if (LINK) body.classList.toggle('view', RO);
+  $('#title').readOnly = viewMode || RO || !!LINK || (STUDENT && (b.kind || '').startsWith('shared'));
   { const k = $('#kindTag'); const sh = (b.kind || '').startsWith('shared'); k.hidden = !(viewMode || sh); k.textContent = RO || viewMode ? 'عرض فقط' : sh ? 'مشتركة' : ''; }
   if (cloud && cloud.admin && b.trainee_id) { const k = $('#kindTag'); k.hidden = false; k.textContent = (cloud.names || {})[b.trainee_id] || 'طالب'; }
   if (RO) { sel = null; setTool('hand'); }
@@ -1120,11 +1130,15 @@ boardsP.addEventListener('click', e => {
 });
 $('#btnBoards').onclick = () => { shareP.hidden = true; renderBoards(); boardsP.hidden = !boardsP.hidden; };
 function renderShare() {
+  if (cloud && cloud.admin && cur) { renderLinkShare(); return; }
   const link = location.origin + location.pathname + '?b=' + cur.id + '&mode=view';
   shareP.innerHTML = `<b>مشاركة</b><small>${cloud ? 'اللوحة محفوظة في السحابة. روابط الجلسات المشتركة جاية في المرحلة 3' : 'الرابط بيفتح على نفس الجهاز لحد ما نربط السيرفر'}</small><input id="shLink" readonly dir="ltr" value="${esc(link)}"><button class="pill dark" id="shCopy">نسخ الرابط</button><hr><button class="pill" id="shPng">حفظ كصورة</button><button class="pill" id="shExp">تصدير ملف</button><button class="pill" id="shImp">استيراد ملف</button>`;
 }
 shareP.addEventListener('click', e => {
   const id = e.target.closest('button')?.id;
+  if (id === 'lkNew') { makeLink(); return; }
+  if (id === 'lkCopy') { navigator.clipboard?.writeText($('#shLink').value).then(() => toast('تم نسخ الرابط'), () => { $('#shLink').select(); toast('انسخه يدوياً'); }); return; }
+  if (id === 'lkWa') { window.open('https://wa.me/?text=' + encodeURIComponent($('#shLink').value), '_blank'); return; }
   if (id === 'shCopy') navigator.clipboard?.writeText($('#shLink').value).then(() => toast('تم نسخ الرابط'), () => { $('#shLink').select(); toast('انسخه يدوياً'); });
   else if (id === 'shPng') exportPng();
   else if (id === 'shExp') exportJson();
@@ -1286,6 +1300,7 @@ const LIVE = (() => {
     if (ev === 'pt') { const x = peerEl(p); x.w = { x: p.x, y: p.y }; placeAll(); return; }
     if (ev === 'hello') { if (cur && cur.id === boardId) push(true); return; }
     if (ev === 'rights' && STUDENT && cloud) { refreshRights(); return; }
+    if (ev === 'rights' && LINK) { LK.hello && LK.hello(); return; }
     if (ev === 'bye') { const x = peers.get(p.from); if (x) { x.el.remove(); peers.delete(p.from); } return; }
     if (ev === 'objs' && cur && cur.id === boardId && Array.isArray(p.objs)) {
       if (g && g.k) { setTimeout(() => onMsg(ev, p), 250); return; }   /* finish my own stroke first */
@@ -1337,10 +1352,142 @@ const LIVE = (() => {
   };
 })();
 
+
+/* ---------- share links (?l=TOKEN): preview for everyone, pencil = login, admin can grant edit live ---------- */
+const LKSB = 'https://vkfexceitwjmxncwceqb.supabase.co';
+const LKKEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZrZmV4Y2VpdHdqbXhuY3djZXFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzMzY5MTEsImV4cCI6MjEwNTkxMjkxMX0.6ArXtykrZhdNInphpg_LQTIvULkpwnnlzHA3dKhrNoI';
+async function lkRpc(fn, body, jwt) {
+  const r = await fetch(`${LKSB}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: LKKEY, Authorization: 'Bearer ' + (jwt || LKKEY), 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((j && (j.message || j.hint)) || ('HTTP ' + r.status));
+  return j;
+}
+/* native app: the admin session arrives in the URL fragment (#u=&k=&t=[&tid=]) */
+const HASH = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+const NATIVE = !LINK && !STUDENT && HASH.get('t') && HASH.get('u') && HASH.get('k');
+function nativeApi() {
+  const u = HASH.get('u'), k = HASH.get('k'), t = HASH.get('t');
+  const api = {
+    admin: true, names: {}, url: u, key: k, token: () => t, mainName: () => 'Space',
+    fetch: (p, o = {}) => fetch(`${u}/rest/v1/${p}`, Object.assign({}, o, { headers: Object.assign({ apikey: k, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, o.headers || {}) }))
+  };
+  return api;
+}
+async function nativeBoot() {
+  const api = nativeApi();
+  try { const r = await (await api.fetch('trainee_credentials?select=trainee_id,who')).json(); (r || []).forEach(x => { if (x.trainee_id) api.names[x.trainee_id] = x.who; }); } catch { }
+  const tid = HASH.get('tid');
+  if (tid) api.pickTrainee = tid;
+  await enterCloud(api);
+}
+function linkApi() {
+  const res = v => ({ ok: true, json: async () => v });
+  return {
+    noUpload: true, get mainId() { return LK.board; }, mainName: () => 'Space',
+    liveKey: () => lkRpc('space_link_live', { p_link: LINK }),
+    me: async () => ({ name: LK.name || 'ضيف' }),
+    fetch: async (path, o = {}) => {
+      const m = (o.method || 'GET').toUpperCase(), body = o.body ? JSON.parse(o.body) : null;
+      if (m === 'GET' && /[?&]id=eq\./.test(path)) return res(await lkRpc('space_link_get', { p_link: LINK }));
+      if (m === 'GET') return res(await lkRpc('space_link_list', { p_link: LINK }));
+      if (m === 'POST') { const ok = await lkRpc('space_link_save', { p_link: LINK, p_gid: LK.gid, p_data: body.data || {}, p_cam: body.cam || null, p_name: body.name || '' }); if (!ok) throw new Error('no edit right'); return res([]); }
+      return res([]);
+    }
+  };
+}
+const lkPen = document.createElement('button');
+function lkPaint() {
+  lkPen.hidden = LK.locked && !LK.can;
+  lkPen.classList.toggle('on', LK.can);
+  lkPen.title = LK.can ? 'التعديل مفعّل' : 'تعديل';
+}
+function lkApply(quiet) {
+  RO = !LK.can; document.body.classList.toggle('view', RO);
+  $('#title').readOnly = true; sel = null; setTool(RO ? 'hand' : 'select');
+  const k = $('#kindTag'); k.hidden = !RO; k.textContent = 'عرض فقط';
+  status('saved', RO ? 'عرض فقط' : 'تم الحفظ'); renderProps(); draw();
+  if (!quiet) toast(LK.can ? 'تقدر تعدّل دلوقتي ✎' : 'التعديل اتقفل، عرض بس');
+}
+async function lkHello() {
+  try {
+    const r = await lkRpc('space_link_hello', { p_link: LINK, p_gid: LK.gid }); if (!r || !r.ok) return;
+    const was = LK.can; LK.name = r.name; LK.locked = !!r.locked; LK.can = !!r.can_edit;
+    lkPaint(); if (was !== LK.can && cur) lkApply();
+  } catch { }
+}
+function lkLoginUI() {
+  if (LK.can) { toast('التعديل مفعّل عندك'); return; }
+  if (LK.locked) return;
+  const o = document.createElement('div'); o.className = 'lkOv';
+  o.innerHTML = '<form class="lkCard"><b>تسجيل الدخول للتعديل</b><input id="lkU" dir="ltr" placeholder="Username" autocomplete="username" autocapitalize="off" required><input id="lkP" type="password" dir="ltr" placeholder="Password" autocomplete="current-password" required><div class="lkErr"></div><div class="lkRow"><button type="button" data-x>إلغاء</button><button type="submit" class="go">دخول</button></div></form>';
+  document.body.appendChild(o);
+  const err = o.querySelector('.lkErr'); o.querySelector('#lkU').focus();
+  o.querySelector('[data-x]').onclick = () => o.remove();
+  o.onclick = e => { if (e.target === o) o.remove(); };
+  o.querySelector('form').onsubmit = async e => {
+    e.preventDefault(); err.textContent = '';
+    const u = o.querySelector('#lkU').value.trim(), p = o.querySelector('#lkP').value;
+    const email = u.includes('@') ? u : u + '@thabit.com';
+    let ok = false;
+    try {
+      const r = await fetch(`${LKSB}/auth/v1/token?grant_type=password`, { method: 'POST', headers: { apikey: LKKEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: p }) });
+      const j = await r.json().catch(() => null);
+      if (r.ok && j && j.access_token) ok = (await lkRpc('space_link_claim', { p_link: LINK, p_gid: LK.gid }, j.access_token)) === true;
+    } catch { }
+    if (ok) { o.remove(); await lkHello(); LIVE.poke(); return; }
+    try {
+      const f = await lkRpc('space_link_fail', { p_link: LINK });
+      if (f && f.locked) { LK.locked = true; o.remove(); lkPaint(); toast('الرابط ده للعرض فقط'); return; }
+      err.textContent = 'بيانات غلط (' + (f ? f.fails : '?') + ' من 3)';
+    } catch { err.textContent = 'تعذّر الاتصال'; }
+  };
+}
+async function linkBoot() {
+  try { LK.gid = localStorage.getItem('thabit_gid') || ''; } catch { }
+  if (!LK.gid) { LK.gid = uid() + uid(); try { localStorage.setItem('thabit_gid', LK.gid); } catch { } }
+  lkPen.id = 'lkPen'; lkPen.type = 'button'; lkPen.innerHTML = '<svg viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>';
+  lkPen.onclick = lkLoginUI; $('#topRight').appendChild(lkPen);
+  let info = null; try { info = await lkRpc('space_link_info', { p_link: LINK }); } catch { }
+  if (!info || !info.board) { lkPen.hidden = true; $('#goneTxt').textContent = 'الرابط ده مش شغّال'; $('#gone').hidden = false; return; }
+  LK.board = info.board; LK.locked = !!info.locked; lkPaint();
+  await lkHello();
+  await enterCloud(linkApi());
+  lkApply(true); setInterval(lkHello, 5000);
+}
+/* admin side: create the link, send it, and see who is inside (pencil per person) */
+async function makeLink() {
+  try {
+    toast('جارٍ إنشاء الرابط…'); saveNow(); await flush();
+    const t = await (await cloud.fetch('rpc/admin_space_link_create', { method: 'POST', body: JSON.stringify({ p_board: cur.id }) })).json();
+    if (typeof t !== 'string') throw new Error((t && t.message) || 'failed');
+    $('#shLink').value = location.origin + location.pathname + '?l=' + t; $('#lkOut').hidden = false; toast('الرابط جاهز');
+  } catch (e) { toast('تعذّر إنشاء الرابط: ' + e.message); }
+}
+function renderLinkShare() {
+  shareP.innerHTML = '<b>مشاركة</b><small>الرابط عرض فقط للكل. القلم الصغير فوق يمين بيطلب login، وإنت بتديهم إذن التعديل من تحت.</small><button class="pill dark" id="lkNew">إنشاء رابط جديد</button><div id="lkOut" hidden><input id="shLink" readonly dir="ltr"><div class="lkRow"><button class="pill dark" id="lkCopy">نسخ</button><button class="pill" id="lkWa">واتساب</button></div></div><hr><button class="pill" id="shPng">حفظ كصورة</button><button class="pill" id="shExp">تصدير ملف</button><button class="pill" id="shImp">استيراد ملف</button>';
+}
+const lkWho = document.createElement('div'); lkWho.id = 'lkWho'; lkWho.hidden = true; document.body.appendChild(lkWho);
+let lkBusy = false;
+async function lkWhoPoll() {
+  if (!cloud || !cloud.admin || !cur || document.hidden || lkBusy) return;
+  lkBusy = true;
+  try {
+    const l = await (await cloud.fetch('rpc/admin_space_link_guests', { method: 'POST', body: JSON.stringify({ p_board: cur.id }) })).json();
+    if (!Array.isArray(l) || !l.length) { lkWho.hidden = true; return; }
+    lkWho.hidden = false;
+    lkWho.innerHTML = l.map(g => `<span class="lkChip${g.can_edit ? ' on' : ''}">${esc(g.name)}${g.is_admin ? '' : `<button data-t="${g.token}" data-g="${g.gid}" data-on="${g.can_edit ? 0 : 1}" title="تعديل"><svg viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>`}</span>`).join('');
+  } catch { } finally { lkBusy = false; }
+}
+lkWho.addEventListener('click', async e => {
+  const b = e.target.closest('button[data-g]'); if (!b) return;
+  try { await cloud.fetch('rpc/admin_space_link_grant', { method: 'POST', body: JSON.stringify({ p_token: b.dataset.t, p_gid: b.dataset.g, p_on: b.dataset.on === '1' }) }); LIVE.poke(); lkWhoPoll(); } catch (er) { toast('فشل: ' + er.message); }
+});
+setInterval(lkWhoPoll, 4000);
+
 /* ---------- init ---------- */
 addEventListener('resize', resize);
 addEventListener('beforeunload', e => {
-  if (cloud) { if (unsaved || jobs.size || pumping) { saveNow(); if (!STUDENT) { e.preventDefault(); e.returnValue = ''; } } return; }
+  if (cloud) { if (unsaved || jobs.size || pumping) { saveNow(); if (!STUDENT && !LINK) { e.preventDefault(); e.returnValue = ''; } } return; }
   saveNow();
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && cloud && unsaved) saveNow(); });
@@ -1348,11 +1495,11 @@ addEventListener('pagehide', () => { if (cloud && unsaved) saveNow(); });
 addEventListener('online', () => status('saved', 'متصل'));
 addEventListener('offline', () => status('offline', 'بدون إنترنت'));
 
-setTheme(LS.get('thabit_theme', 'light'));
+if (!LINK) setTheme(NATIVE_LIGHT() ? 'light' : LS.get('thabit_theme', 'light'));
 if (!boards.length && !STUDENT) newBoard();
 resize();
 const want = params.get('b');
-if (STUDENT) { setTool('select'); enterCloud(studentApi()); } else {
+if (LINK) { setTool('select'); linkBoot(); } else if (NATIVE) { setTool('select'); nativeBoot(); } else if (STUDENT) { setTool('select'); enterCloud(studentApi()); } else {
 if (want && !boards.some(b => b.id === want) && !params.has('admin') && !hasAdminSession()) {
   if (viewMode) { $('#goneTxt').textContent = 'اللوحة غير موجودة على هذا الجهاز'; $('#gone').hidden = false; }
   else boards.unshift({ id: want, name: 'لوحة بدون اسم', updated: Date.now() });
