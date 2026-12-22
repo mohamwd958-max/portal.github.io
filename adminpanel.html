@@ -1949,6 +1949,7 @@ async function swReview(id){
     if(!st||!en||!day||!(no>=1)){m.textContent='اكتب الرقم والتاريخ والبداية والنهاية';return}
     const mins=mins_(st,en);if(!mins){m.textContent='النهاية لازم تبقى بعد البداية';return}
     if(b.dataset.swv==='ok'){
+    }
     b.disabled=true;m.textContent='جاري الحفظ…';
     try{const ex=await getJ('daily_supply?select=id&trainee_id=eq.'+r.id+'&supply_date=eq.'+day+'&limit=1'),body={session_number:no,session_title:v('t')||null,sub_title:v('u')||null,start_time:st,end_time:en,total_minutes:mins,parts_count:1,session_type:'mono'};
       if(Array.isArray(ex)&&ex[0])await write('daily_supply?id=eq.'+ex[0].id,'PATCH',body);else await write('daily_supply','POST',Object.assign({trainee_id:r.id,supply_date:day},body));
