@@ -1410,7 +1410,9 @@ function lkApply(quiet) {
 }
 async function lkHello() {
   try {
-    const r = await lkRpc('space_link_hello', { p_link: LINK, p_gid: LK.gid }); if (!r || !r.ok) return;
+    const r = await lkRpc('space_link_hello', { p_link: LINK, p_gid: LK.gid });
+    if (r && r.closed) { lkPen.hidden = true; $('#goneTxt').textContent = 'الرابط ده اتقفل أو خلصت مدته'; $('#gone').hidden = false; return; }
+    if (!r || !r.ok) return;
     const was = LK.can; LK.name = r.name; LK.locked = !!r.locked; LK.can = !!r.can_edit;
     lkPaint(); if (was !== LK.can && cur) lkApply();
   } catch { }
@@ -1448,7 +1450,7 @@ async function linkBoot() {
   lkPen.id = 'lkPen'; lkPen.type = 'button'; lkPen.innerHTML = '<svg viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>';
   lkPen.onclick = lkLoginUI; $('#topRight').appendChild(lkPen);
   let info = null; try { info = await lkRpc('space_link_info', { p_link: LINK }); } catch { }
-  if (!info || !info.board) { lkPen.hidden = true; $('#goneTxt').textContent = 'الرابط ده مش شغّال'; $('#gone').hidden = false; return; }
+  if (!info || !info.board || info.closed) { lkPen.hidden = true; $('#goneTxt').textContent = info && info.closed ? 'الرابط ده اتقفل أو خلصت مدته' : 'الرابط ده مش شغّال'; $('#gone').hidden = false; return; }
   LK.board = info.board; LK.locked = !!info.locked; lkPaint();
   await lkHello();
   await enterCloud(linkApi());
