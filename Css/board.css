@@ -118,5 +118,8 @@ body.lk #btnTheme,body.lk #btnShare,body.lk #btnBoards{display:none!important}
 .lkChip{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#111;border:1px solid #e4e4e7;border-radius:20px;padding:4px 6px 4px 10px;font:600 12px Cairo,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .lkChip button{width:24px;height:24px;border:0;border-radius:50%;padding:4px;background:#f4f4f5;color:#111;cursor:pointer}
 .lkChip button svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.lkChip.on button{background:#16a34a;color:#fff}
+.lkChip button.on{background:#16a34a;color:#fff}
 #lkOut{display:flex;flex-direction:column;gap:6px}#lkOut[hidden]{display:none}
+#vcBtn{width:22px;height:22px;border:0;border-radius:50%;background:transparent;padding:3px;opacity:.28;cursor:pointer;color:#111}
+#vcBtn svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#vcBtn[hidden]{display:none}#vcBtn.on{opacity:1;background:#16a34a;color:#fff}

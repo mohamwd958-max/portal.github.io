@@ -48,7 +48,7 @@ const params = new URLSearchParams(location.search);
 const viewMode = params.get('mode') === 'view';
 const LINK = params.get('l');   /* رابط مشاركة: عرض فقط للكل، والتعديل بالقلم (الأدمن بالباسورد) أو بإذن منه */
 const NATIVE_LIGHT = () => /(^|[#&])t=/.test(location.hash);
-const LK = { gid: '', can: false, locked: false, name: '', board: null };
+const LK = { gid: '', can: false, speak: false, locked: false, name: '', board: null };
 const STUDENT = params.has('student');   /* سبيس الطالب: بيشتغل جوه داشبورد الطالب عن طريق دوال trainee_space_* */
 if (STUDENT) document.body.classList.add('stu');
 if (viewMode) body.classList.add('view');
@@ -1297,11 +1297,12 @@ const LIVE = (() => {
   let needImg = 0;
   function onMsg(ev, p) {
     if (p.from === me.id) return;
+    if (ev[0] === 'v' && ev !== 'v') { VOICE.on(ev, p); return; }
     if (ev === 'pt') { const x = peerEl(p); x.w = { x: p.x, y: p.y }; placeAll(); return; }
-    if (ev === 'hello') { if (cur && cur.id === boardId) push(true); return; }
+    if (ev === 'hello') { if (cur && cur.id === boardId) push(true); VOICE.hello(); return; }
     if (ev === 'rights' && STUDENT && cloud) { refreshRights(); return; }
     if (ev === 'rights' && LINK) { LK.hello && LK.hello(); return; }
-    if (ev === 'bye') { const x = peers.get(p.from); if (x) { x.el.remove(); peers.delete(p.from); } return; }
+    if (ev === 'bye') { VOICE.gone(p.from); const x = peers.get(p.from); if (x) { x.el.remove(); peers.delete(p.from); } return; }
     if (ev === 'objs' && cur && cur.id === boardId && Array.isArray(p.objs)) {
       if (g && g.k) { setTimeout(() => onMsg(ev, p), 250); return; }   /* finish my own stroke first */
       if (p.at && p.at < lastPush) return;
@@ -1347,6 +1348,7 @@ const LIVE = (() => {
         else if (!k && !b._lr) { b._lr = 1; setTimeout(() => { if (boardId === b.id) { boardId = null; LIVE.join(b); } }, 2500); }   /* a brand-new space: its row is still being saved */
       } catch { }
     },
+    send, me,
     push: () => push(false),
     poke: () => send('rights', { from: me.id })
   };
@@ -1413,7 +1415,9 @@ async function lkHello() {
     const r = await lkRpc('space_link_hello', { p_link: LINK, p_gid: LK.gid });
     if (r && r.closed) { lkPen.hidden = true; $('#goneTxt').textContent = 'الرابط ده اتقفل أو خلصت مدته'; $('#gone').hidden = false; return; }
     if (!r || !r.ok) return;
-    const was = LK.can; LK.name = r.name; LK.locked = !!r.locked; LK.can = !!r.can_edit;
+    const was = LK.can, wasS = LK.speak; LK.name = r.name; LK.locked = !!r.locked; LK.can = !!r.can_edit; LK.speak = !!r.can_speak;
+    if (LK.speak && !wasS) toast('تقدر تتكلم دلوقتي 🎙');
+    VOICE.paint();
     lkPaint(); if (was !== LK.can && cur) lkApply();
   } catch { }
 }
@@ -1469,6 +1473,73 @@ function renderLinkShare() {
   shareP.innerHTML = '<b>مشاركة</b><small>الرابط عرض فقط للكل. القلم الصغير فوق يمين بيطلب login، وإنت بتديهم إذن التعديل من تحت.</small><button class="pill dark" id="lkNew">إنشاء رابط جديد</button><div id="lkOut" hidden><input id="shLink" readonly dir="ltr"><div class="lkRow"><button class="pill dark" id="lkCopy">نسخ</button><button class="pill" id="lkWa">واتساب</button></div></div><hr><button class="pill" id="shPng">حفظ كصورة</button><button class="pill" id="shExp">تصدير ملف</button><button class="pill" id="shImp">استيراد ملف</button>';
 }
 const lkWho = document.createElement('div'); lkWho.id = 'lkWho'; lkWho.hidden = true; document.body.appendChild(lkWho);
+/* ---------- voice: WebRTC mesh, signalling over the board's live channel ---------- */
+const VOICE = (() => {
+  const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
+  let stream = null; const lis = new Map(), out = new Map();
+  const host = document.createElement('div'); host.style.display = 'none'; document.body.appendChild(host);
+  const btn = document.createElement('button'); btn.id = 'vcBtn'; btn.type = 'button'; btn.hidden = true; btn.title = 'مايك';
+  btn.innerHTML = '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+  const canSpeak = () => !!((cloud && cloud.admin) || (LINK && LK.speak));
+  const mid = () => LIVE.me.id;
+  const send = (ev, p) => LIVE.send(ev, Object.assign({ from: mid() }, p));
+  function wake() { host.querySelectorAll('audio').forEach(a => a.play().catch(() => { })); }
+  addEventListener('pointerdown', wake, { passive: true });
+  function closeL(id) { const x = lis.get(id); if (!x) return; try { x.pc.close(); } catch { } x.a && x.a.remove(); lis.delete(id); }
+  function closeS(id) { const x = out.get(id); if (!x) return; try { x.pc.close(); } catch { } out.delete(id); }
+  async function flush(x) { while (x.q.length) { try { await x.pc.addIceCandidate(x.q.shift()); } catch { } } }
+  async function listen(sp) {
+    closeL(sp);
+    const pc = new RTCPeerConnection(ICE), a = document.createElement('audio'); a.autoplay = true; a.playsInline = true; host.appendChild(a);
+    const x = { pc, a, q: [], rd: false }; lis.set(sp, x);
+    pc.addTransceiver('audio', { direction: 'recvonly' });
+    pc.ontrack = e => { a.srcObject = e.streams[0]; a.play().catch(() => toast('اضغط في أي مكان عشان تسمع الصوت')); };
+    pc.onicecandidate = e => { if (e.candidate) send('vice', { to: sp, role: 'l', cand: e.candidate }); };
+    pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') closeL(sp); };
+    await pc.setLocalDescription(await pc.createOffer());
+    send('voffer', { to: sp, sdp: pc.localDescription });
+  }
+  async function serve(lid, sdp) {
+    if (!stream) return; closeS(lid);
+    const pc = new RTCPeerConnection(ICE), x = { pc, q: [] }; out.set(lid, x);
+    pc.onicecandidate = e => { if (e.candidate) send('vice', { to: lid, role: 's', cand: e.candidate }); };
+    pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') closeS(lid); };
+    await pc.setRemoteDescription(sdp); await flush(x);
+    stream.getTracks().forEach(t => pc.addTrack(t, stream));
+    pc.getSenders().forEach(sn => { try { const pr = sn.getParameters(); if (pr.encodings && pr.encodings[0]) { pr.encodings[0].maxBitrate = 96000; sn.setParameters(pr).catch(() => { }); } } catch { } });
+    await pc.setLocalDescription(await pc.createAnswer());
+    send('vanswer', { to: lid, sdp: pc.localDescription });
+  }
+  async function mic(on) {
+    if (on) {
+      if (stream) return;
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1, sampleRate: 48000 } }); }
+      catch { toast('مش قادر أفتح المايك، اسمح بالإذن'); return; }
+      send('vspeak', { on: true });
+    } else {
+      if (!stream) return; stream.getTracks().forEach(t => t.stop()); stream = null;
+      out.forEach((_, k) => closeS(k)); send('vspeak', { on: false });
+    }
+    paint();
+  }
+  function paint() { btn.hidden = !canSpeak(); btn.classList.toggle('on', !!stream); btn.title = stream ? 'اقفل المايك' : 'افتح المايك'; if (!btn.parentNode) { const t = $('#topRight'); if (t) t.appendChild(btn); } if (!canSpeak() && stream) mic(false); }
+  btn.onclick = () => mic(!stream);
+  setInterval(paint, 2000);
+  return {
+    paint, mic, active: () => !!stream,
+    hello() { if (stream) setTimeout(() => send('vspeak', { on: true }), 400); },
+    gone(id) { closeL(id); closeS(id); },
+    async on(ev, p) {
+      try {
+        if (ev === 'vspeak') { if (p.on) await listen(p.from); else closeL(p.from); return; }
+        if (p.to && p.to !== mid()) return;
+        if (ev === 'voffer') await serve(p.from, p.sdp);
+        else if (ev === 'vanswer') { const x = lis.get(p.from); if (x) { await x.pc.setRemoteDescription(p.sdp); x.rd = true; await flush(x); } }
+        else if (ev === 'vice') { const x = p.role === 's' ? lis.get(p.from) : out.get(p.from); if (!x) return; if (x.pc.remoteDescription) { try { await x.pc.addIceCandidate(p.cand); } catch { } } else x.q.push(p.cand); }
+      } catch { }
+    }
+  };
+})();
 let lkBusy = false;
 async function lkWhoPoll() {
   if (!cloud || !cloud.admin || !cur || document.hidden || lkBusy) return;
@@ -1477,12 +1548,12 @@ async function lkWhoPoll() {
     const l = await (await cloud.fetch('rpc/admin_space_link_guests', { method: 'POST', body: JSON.stringify({ p_board: cur.id }) })).json();
     if (!Array.isArray(l) || !l.length) { lkWho.hidden = true; return; }
     lkWho.hidden = false;
-    lkWho.innerHTML = l.map(g => `<span class="lkChip${g.can_edit ? ' on' : ''}">${esc(g.name)}${g.is_admin ? '' : `<button data-t="${g.token}" data-g="${g.gid}" data-on="${g.can_edit ? 0 : 1}" title="تعديل"><svg viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>`}</span>`).join('');
+    lkWho.innerHTML = l.map(g => `<span class="lkChip">${esc(g.name)}${g.is_admin ? '' : `<button class="${g.can_edit ? 'on' : ''}" data-t="${g.token}" data-g="${g.gid}" data-on="${g.can_edit ? 0 : 1}" title="تعديل"><svg viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button><button class="${g.can_speak ? 'on' : ''}" data-v="1" data-t="${g.token}" data-g="${g.gid}" data-on="${g.can_speak ? 0 : 1}" title="مايك"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>`}</span>`).join('');
   } catch { } finally { lkBusy = false; }
 }
 lkWho.addEventListener('click', async e => {
   const b = e.target.closest('button[data-g]'); if (!b) return;
-  try { await cloud.fetch('rpc/admin_space_link_grant', { method: 'POST', body: JSON.stringify({ p_token: b.dataset.t, p_gid: b.dataset.g, p_on: b.dataset.on === '1' }) }); LIVE.poke(); lkWhoPoll(); } catch (er) { toast('فشل: ' + er.message); }
+  try { await cloud.fetch(b.dataset.v ? 'rpc/admin_space_link_voice' : 'rpc/admin_space_link_grant', { method: 'POST', body: JSON.stringify({ p_token: b.dataset.t, p_gid: b.dataset.g, p_on: b.dataset.on === '1' }) }); LIVE.poke(); lkWhoPoll(); } catch (er) { toast('فشل: ' + er.message); }
 });
 setInterval(lkWhoPoll, 4000);
 
