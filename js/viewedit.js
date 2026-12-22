@@ -406,7 +406,7 @@
       if (P.st === 'idle') { pIn(); pToast('بدأت الجلسة تلقائي ⏱'); }
     } catch (e) { }
   }
-  function pIn() { P = { st: 'run', startAt: Date.now(), acc: 0, since: Date.now(), next: HOUR, alertAt: 0, split: false, live: true }; pSave(); pPaint(); liveStart(); setTimeout(function () { try { VE.flagsAuto(); } catch (e) { } }, 600); }
+  function pIn() { P = { st: 'run', startAt: Date.now(), acc: 0, since: Date.now(), next: HOUR, alertAt: 0, split: false, live: true }; pSave(); pPaint(); liveStart(); }
   async function livePause(on) { /* pause/resume lives on the shared session_live row, so the admin Open tab and the app count the same minutes */
     try {
       var rows = await api('session_live?select=id,paused_at,paused_s&trainee_id=eq.' + ID + '&status=eq.running&order=id.desc&limit=1'), r = rows && rows[0]; if (!r) return; var now = new Date();
@@ -1040,12 +1040,12 @@
         + '<p style="font-size:12px;margin:8px 0">اللي عملناه النهارده. علّم على اللي هتسأله فيه، وعدّل الكلام لو عايز.</p>'
         + (rows.length ? rows.map(function (r, i) { return '<div style="display:flex;gap:8px;align-items:center;border-bottom:1px solid #e5e7eb;padding:8px 0"><input type="checkbox" data-c="' + i + '"' + (r.on ? ' checked' : '') + ' style="width:22px;height:22px"><input data-t="' + i + '" dir="auto" value="' + esc(r.t).replace(/"/g, '&quot;') + '" style="flex:1;min-width:0;padding:8px;border:1px solid #e5e7eb;border-radius:8px;font:inherit"></div>'; }).join('') : '<p style="font-size:13px;margin:10px 0">مفيش حاجة متسجّلة النهارده. ضيف من تحت.</p>')
  + sugHtml()
-        + '<div style="margin-top:12px;border:1px solid #fde68a;background:#fffbeb;border-radius:12px;padding:8px 10px"><b style="font-size:13px">⚠ خد بالك</b><div data-fl></div></div>'
+        + ''
         + '<div style="display:flex;gap:8px;margin-top:12px"><input data-add list="thVEsug" dir="auto" placeholder="ضيف حاجة بإيدك…" style="flex:1;min-width:0;padding:10px;border:1px solid #f59e0b;border-radius:10px;font:inherit"><button data-addb style="border:0;border-radius:10px;background:#f59e0b;padding:0 16px;font:800 16px inherit">＋</button></div>'
         + '<div style="margin-top:14px;border-top:1px solid #e5e7eb;padding-top:10px"><b style="font-size:13px">🗒 هنعمل إيه الجلسة الجاية؟</b><input data-pt list="thVEsug" dir="auto" value="' + esc(ptxt).replace(/"/g, '&quot;') + '" placeholder="اكتب خطتك (أو سجّل صوت)…" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #e5e7eb;border-radius:10px;font:inherit">' + micHtml('p', pv) + '</div>'
         + '<button data-ok style="width:100%;margin-top:12px;padding:12px;border:0;border-radius:12px;background:#7c3aed;color:#fff;font:800 14px inherit">💾 حفظ للجلسة الجاية</button><p data-m style="font-size:12px;margin:6px 0 0">' + (msg || '') + '</p>';
       box.querySelector('[data-x]').onclick = function () { d.remove(); };
-      flagsRender(box.querySelector('[data-fl]'));
+      var _fe = box.querySelector('[data-fl]'); if (_fe) flagsRender(_fe);
       box.querySelectorAll('[data-c]').forEach(function (c) { c.onchange = function () { rows[+c.dataset.c].on = c.checked; }; });
       box.querySelectorAll('[data-t]').forEach(function (c) { c.oninput = function () { rows[+c.dataset.t].t = c.value; }; });
       box.querySelector('[data-pt]').oninput = function () { ptxt = this.value; };
@@ -1424,8 +1424,6 @@
     mk('thVEcpb', '🧭 Compass', '#b45309', compassEditor);
     mk('thVEvt', '📊 Vitals', '#be185d', vitals);
     mk('thVErv', '📚 Revision', '#7c3aed', VE.revReview);
-    mk('thVErq', '📌 المطلوب', '#0f766e', VE.reqHub);
-    mk('thVEfl', '⚠ خد بالك', '#f59e0b', VE.flags);
     mk('thVEus', '🔥 Usage', '#dc2626', VE.usage);
     mk('thVEmx', '🔀 Shuffle', '#2563eb', function () { VE.mixer('shuffle'); });
     mk('thVEcr', '✨ Create', '#9333ea', function () { VE.mixer('create'); });

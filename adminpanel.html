@@ -1922,15 +1922,13 @@ async function swReview(id){
    +'<label class="hint" style="display:block;margin-top:8px">العنوان الفرعي</label><input class="in" dir="auto" id="swv_u" value="'+esc(x.sub_title||'')+'">'
    +'<label class="hint" style="display:block;margin-top:10px">Metrics (من 10)</label><div class="g2" id="swv_mt">'+[['attendance','Attendance',10],['attitude','Attitude',''],['soft_skills','Soft skills',''],['performance','Performance','']].map(f=>'<div><label class="hint">'+f[1]+'</label><input class="in" type="number" min="0" max="10" step="0.5" data-mt="'+f[0]+'" value="'+f[2]+'"></div>').join('')+'</div>'
    +'<label class="hint" style="display:block;margin-top:10px">اللي حصل في الجلسة (log ليك بس، مش بيتبعت للطالب)</label><div id="swv_c"></div><button class="btn ghost" data-swv="add" style="height:34px;margin-top:4px">+ ضيف خلية</button>'
-   +'<label class="hint" style="display:block;margin-top:12px">⚠ خد بالك · ➡ المرة الجاية (اللي سجّلته أثناء الجلسة)</label><div id="swv_fl"></div>'
    +'<label class="hint" style="display:block;margin-top:12px">📌 يراجع على إيه؟ (بتروح للطالب في البوصلة بعد ما تعتمد، والمراجعة والالتزام بيتحسبوا منها)</label><div id="swv_rv"><div class="hint">جاري تحميل اللي اتضاف النهارده…</div></div><button class="btn ghost" data-swv="radd" style="height:34px;margin-top:4px">+ ضيف خلية (موضوع + محتوى)</button>'
    +'<p class="hint" id="swv_m" role="status"></p><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn ac" data-swv="ok">اعتمد الجلسة</button><button class="btn ghost" data-swv="drop" style="color:#ef4444">امسح الجلسة</button><button class="btn ghost" data-swv="later">بعدين</button></div></div>';
   let cells=(x.summary&&x.summary.cells)||[];
   const cp=()=>{o.querySelector('#swv_c').innerHTML=cells.map((t,k)=>'<div class="row" style="gap:4px;margin:4px 0"><input class="in" dir="auto" data-swc="'+k+'" value="'+esc(t)+'" style="flex:1"><button class="btn ghost" data-swcx="'+k+'" style="height:34px;padding:0 10px">✕</button></div>').join('')||'<div class="hint">مفيش حاجة مسجّلة. ضيف بإيدك.</div>'};
   o.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.swc;if(k!=null)cells[+k]=e.target.value});
   setTimeout(cp,0);
-  let fl=[];
-  const fp=()=>{o.querySelector('#swv_fl').innerHTML=fl.map(f=>'<div class="hint" dir="auto" style="padding:3px 0;border-bottom:1px solid rgba(255,255,255,.08)">'+(f.kind==='next'?'➡ <b>المرة الجاية:</b> ':'⚠ ')+esc(f.note||'(صوت)')+'</div>').join('')||'<div class="hint">مفيش حاجة متسجّلة. بتضيفها من زرار ⚠ جوّه الجلسة.</div>'};
+  let fl=[];const fp=()=>{};
   let rv=[];
   const rp=()=>{o.querySelector('#swv_rv').innerHTML=rv.map((q,k)=>'<div class="row" style="gap:4px;margin:4px 0;align-items:center"><input type="checkbox" data-rvon="'+k+'"'+(q.on?' checked':'')+' style="width:22px;height:22px"><input class="in" dir="auto" data-rvs="'+k+'" value="'+esc(q.subject)+'" placeholder="الموضوع" style="width:92px"><input class="in" dir="auto" data-rvc="'+k+'" value="'+esc(q.content)+'" placeholder="المحتوى" style="flex:1"><button class="btn ghost" data-rvx="'+k+'" style="height:34px;padding:0 10px">✕</button></div>').join('')||'<div class="hint">مفيش حاجة اتضافت النهارده. ضيف بإيدك.</div>'};
   o.addEventListener('input',e=>{const d=e.target.dataset||{};if(d.rvs!=null)rv[+d.rvs].subject=e.target.value;if(d.rvc!=null)rv[+d.rvc].content=e.target.value});
@@ -1939,7 +1937,6 @@ async function swReview(id){
     const dn=await getJ('dandana_items?select=id,text&trainee_id=eq.'+tid+'&sent_on=eq.'+day);(dn||[]).forEach(d=>out.push({on:true,source:'dandana',ref:String(d.id),subject:'دندنة',content:d.text||''}));
     const nt=await getJ('trainee_notes?select=list_key,text&trainee_id=eq.'+tid+'&entry_date=eq.'+day+'&deleted_at=is.null');(nt||[]).forEach(n=>{if(n.list_key==='qol')pl(n.text).split('\n').forEach(l=>{l=l.trim();if(!l)return;const en=(l.split('|')[0]||'').trim();if(en)out.push({on:true,source:'ydict',ref:en,subject:'قاموسك',content:en})});else{const t=pl(n.text).replace(/\s+/g,' ').trim().slice(0,60);if(t)out.push({on:true,source:'resources',ref:null,subject:'الموارد',content:t})}});
     rv=out}catch(e9){rv=[]}rp()})();
-  getJ('trainer_flags?select=id,note,kind&trainee_id=eq.'+r.id+'&done=eq.false&order=id.desc').then(a=>{fl=Array.isArray(a)?a:[];fp()}).catch(()=>fp());setTimeout(fp,0);
   o.onclick=async e=>{
     if(e.target===o||e.target.closest('[data-swv=later]')){o.remove();return}
     const cx=e.target.closest('[data-swcx]');if(cx){cells.splice(+cx.dataset.swcx,1);cp();return}
@@ -1952,14 +1949,6 @@ async function swReview(id){
     if(!st||!en||!day||!(no>=1)){m.textContent='اكتب الرقم والتاريخ والبداية والنهاية';return}
     const mins=mins_(st,en);if(!mins){m.textContent='النهاية لازم تبقى بعد البداية';return}
     if(b.dataset.swv==='ok'){
-      let pend=[];try{pend=await getJ('review_items?trainee_id=eq.'+r.id+'&revision_result=is.null&session_id=neq.'+id+'&session_id=not.is.null&select=id&limit=1')}catch(e9){}
-      if(pend.length){
-        const ov=document.createElement('div');ov.className='ibov';ov.innerHTML='<div><b>متأكد إنك مش عايز تراجع معاه؟</b><p class="hint" style="margin:6px 0 0">لسه في حاجات من المطلوب القديم ما اتقيّمتش (صح/غلط/ما تتحسبش).</p><div class="b"><button class="btn" data-o="rv">افتح المراجعة الأول</button><button class="btn ghost" data-o="go">اعتمد من غير مراجعة</button><button class="btn ghost" data-o="no">إلغاء</button></div></div>';
-        document.body.appendChild(ov);
-        const ch=await new Promise(res=>{ov.onclick=ev=>{const bb=ev.target.closest('[data-o]');if(bb)res(bb.dataset.o);else if(ev.target===ov)res('no')}});ov.remove();
-        if(ch==='no')return; if(ch==='rv'){m.textContent='افتح 📌 المطلوب من شريط أدوات الطالب وراجع، وبعدين ارجع اعتمد.';return}
-      }
-    }
     b.disabled=true;m.textContent='جاري الحفظ…';
     try{const ex=await getJ('daily_supply?select=id&trainee_id=eq.'+r.id+'&supply_date=eq.'+day+'&limit=1'),body={session_number:no,session_title:v('t')||null,sub_title:v('u')||null,start_time:st,end_time:en,total_minutes:mins,parts_count:1,session_type:'mono'};
       if(Array.isArray(ex)&&ex[0])await write('daily_supply?id=eq.'+ex[0].id,'PATCH',body);else await write('daily_supply','POST',Object.assign({trainee_id:r.id,supply_date:day},body));
