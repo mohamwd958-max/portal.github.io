@@ -1514,7 +1514,7 @@ const VOICE = (() => {
     if (on) {
       if (stream) return;
       try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1, sampleRate: 48000 } }); }
-      catch { toast('مش قادر أفتح المايك، اسمح بالإذن'); return; }
+      catch (e) { toast(!navigator.mediaDevices ? 'المايك مش متاح هنا (محتاج اتصال آمن)' : (e && e.name === 'NotAllowedError' ? 'المايك مقفول: اسمح بإذن المايك للتطبيق/المتصفح' : 'مش قادر أفتح المايك: ' + ((e && e.name) || ''))); return; }
       send('vspeak', { on: true });
     } else {
       if (!stream) return; stream.getTracks().forEach(t => t.stop()); stream = null;
