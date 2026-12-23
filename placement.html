@@ -2,6 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>
+/* admin simulation (?preview): nothing is ever sent for real - bookings, uploads and visit tracking are faked */
+(function(){if(!/[?&]preview\b/.test(location.search))return;var of=window.fetch;window.__realFetch=of;
+window.fetch=function(u,o){var url=String(u&&u.url||u);if(o&&/post/i.test(o.method||'')&&/\/rpc\/(submit_placement|pl_track)|storage\/v1\/object\//.test(url))return Promise.resolve(new Response(/submit_placement/.test(url)?'123':'{}',{status:200,headers:{'Content-Type':'application/json'}}));return of.apply(this,arguments)}})();
+</script>
+<script>
 /* اللغة والـtheme بيتورّثوا من الصفحة اللي قبلها (نفس مفاتيح localStorage: lang / theme). لو مفيش: عربي + داكن */
 (function(){var d=document.documentElement,L='ar',T='dark';try{L=localStorage.getItem('lang')||L;T=localStorage.getItem('theme')||T}catch(e){}d.dataset.theme=T;d.lang=L;d.dir=L==='ar'?'rtl':'ltr'})();
 </script>
@@ -3288,6 +3293,19 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
       if (b) b.textContent = p.getAttribute('data-orig'); if (s) s.remove(); if (e) e.remove();
     });
   } catch (e) { }
+})();
+</script>
+<script>
+/* text edits made from the admin panel (Dashboard -> Batches -> Placement page): original html -> new html */
+(function(){
+  var SBU='https://vkfexceitwjmxncwceqb.supabase.co',KEYA='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZrZmV4Y2VpdHdqbXhuY3djZXFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzMzY5MTEsImV4cCI6MjEwNTkxMjkxMX0.6ArXtykrZhdNInphpg_LQTIvULkpwnnlzHA3dKhrNoI';
+  var MAP={},INL={B:1,I:1,EM:1,STRONG:1,SPAN:1,SMALL:1,BR:1,A:1,U:1,S:1,SUB:1,SUP:1,BDI:1,MARK:1,CODE:1};
+  function leaf(e){if(!e||e.nodeType!==1||/^(SCRIPT|STYLE|NOSCRIPT|SVG|TEXTAREA|INPUT|SELECT|HTML|BODY)$/i.test(e.tagName))return false;if(e.closest('svg'))return false;var t=(e.textContent||'').trim();if(!t||t.length>1500)return false;for(var c=e.firstElementChild;c;c=c.nextElementSibling)if(!INL[c.tagName])return false;return true}
+  function clean(h){var t=document.createElement('template');t.innerHTML=h;t.content.querySelectorAll('script,iframe,object,embed,link,style,meta').forEach(function(n){n.remove()});t.content.querySelectorAll('*').forEach(function(n){[].slice.call(n.attributes).forEach(function(a){if(/^on/i.test(a.name)||/^\s*javascript:/i.test(a.value))n.removeAttribute(a.name)})});return t.innerHTML}
+  function apply(map){MAP=map||MAP;var M=Object.assign({},MAP,window.__peExtra||{});if(!Object.keys(M).length&&!document.querySelector('[data-pe-orig]'))return;document.body.querySelectorAll('*').forEach(function(e){if(!leaf(e))return;var o=e.getAttribute('data-pe-orig'),cur=e.innerHTML.trim(),k=o!==null?o:cur;if(!Object.prototype.hasOwnProperty.call(M,k)){if(o!==null){e.innerHTML=o;e.removeAttribute('data-pe-orig')}return}var v=M[k];if(o===null)e.setAttribute('data-pe-orig',cur);if(cur!==v.trim())e.innerHTML=clean(v)})}
+  window.__peApply=apply;window.__peLeaf=leaf;
+  var of=window.__realFetch||window.fetch;
+  of(SBU+'/rest/v1/page_edits?page=eq.placement&select=orig,repl',{headers:{apikey:KEYA}}).then(function(r){return r.ok?r.json():[]}).then(function(rows){var m={};rows.forEach(function(r){m[r.orig]=r.repl});window.__peSaved=m;if(Object.keys(m).length)apply(m);var tm;new MutationObserver(function(){clearTimeout(tm);tm=setTimeout(function(){if(!window.__peBusy)apply()},400)}).observe(document.body,{childList:true,subtree:true})}).catch(function(){});
 })();
 </script>
 </body>

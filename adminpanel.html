@@ -1063,6 +1063,50 @@ async function wsInit2(){try{WS.waves=await getJ('waves?select=*&order=starts_on
 
 
 
+
+/* ===== Placement page editor: the real page opens in a simulation (nothing is saved or sent), click any text to change it ===== */
+const PL={ov:null,ch:{},edit:true,el:null};
+const plCss='[data-pe-hover]{outline:2px dashed #38bdf8!important;outline-offset:2px;cursor:text!important}[data-pe-chg]{outline:2px solid #22c55e!important;outline-offset:2px}[contenteditable=true]{outline:2px solid #f59e0b!important;outline-offset:2px;min-width:20px}';
+function plOpen(){
+  if(PL.ov)return;PL.ch={};PL.edit=true;
+  const o=document.createElement('div');o.id='pl_ov';o.style.cssText='position:fixed;inset:0;z-index:99999;background:#0b1220;display:flex;flex-direction:column';
+  o.innerHTML='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;background:#111c33;color:#fff;font:700 13px Cairo,Inter,sans-serif"><b style="flex:1;min-width:120px">Placement page</b><button class="btn ac" data-pl="mode"></button><button class="btn ac" data-pl="save">💾 حفظ</button><button class="btn ghost" data-pl="clear">🧹 Clear cache &amp; cookies</button><button class="btn ghost" data-pl="reset">↩ مسح كل التعديلات</button><button class="btn ghost" data-pl="close">✕</button><span data-pl="msg" style="flex-basis:100%;opacity:.8;font-weight:600"></span></div><iframe style="flex:1;border:0;width:100%;background:#fff"></iframe>';
+  document.body.append(o);PL.ov=o;PL.fr=o.querySelector('iframe');
+  o.addEventListener('click',plClick);PL.fr.addEventListener('load',plBind);PL.fr.src='placement.html?preview=1&t='+Date.now();plMode();
+}
+const plMsg=m=>{if(PL.ov)PL.ov.querySelector('[data-pl=msg]').textContent=m||''};
+function plMode(){PL.ov.querySelector('[data-pl=mode]').textContent=PL.edit?'👁 عرض زي الطالب':'✏️ رجوع للتعديل';plMsg(PL.edit?'وضع التعديل: دوس على أي كلام أو سعر واكتب. (وضع تجريبي: مفيش حاجة بتتبعت أو بتتسجل)':'وضع العرض: جرّب الصفحة زي الطالب بالظبط (مفيش حاجة بتتسجل فعلًا).')}
+function plBind(){
+  let d;try{d=PL.fr.contentDocument;d.body}catch(e){return}if(!d||!d.body)return;
+  try{Object.defineProperty(PL.fr.contentWindow,'__peExtra',{get:()=>PL.ch,configurable:true})}catch(e){}
+  const st=d.createElement('style');st.textContent=plCss;d.head.append(st);
+  d.addEventListener('mouseover',e=>{if(!PL.edit)return;d.querySelectorAll('[data-pe-hover]').forEach(x=>x.removeAttribute('data-pe-hover'));const t=plLeaf(e.target);if(t&&!t.isContentEditable)t.setAttribute('data-pe-hover','')},true);
+  d.addEventListener('click',e=>{if(!PL.edit)return;const t=plLeaf(e.target);e.preventDefault();e.stopPropagation();if(!t)return;plStart(t)},true);
+  d.addEventListener('keydown',e=>{if(PL.edit&&e.key==='Enter'&&e.target.isContentEditable&&!e.shiftKey){e.preventDefault();e.target.blur()}},true);
+  setTimeout(()=>{try{PL.fr.contentWindow.__peApply&&Object.keys(PL.ch).length&&PL.fr.contentWindow.__peApply()}catch(e){}},1200);
+}
+function plLeaf(t){const w=PL.fr.contentWindow;while(t&&t.nodeType===1&&!w.__peLeaf(t)){t=t.parentElement}return t&&t.nodeType===1&&w.__peLeaf(t)?t:null}
+function plStart(t){
+  if(t.isContentEditable)return;const w=PL.fr.contentWindow;w.__peBusy=true;
+  if(!t.hasAttribute('data-pe-orig'))t.setAttribute('data-pe-orig',t.innerHTML.trim());
+  const orig=t.getAttribute('data-pe-orig');t.removeAttribute('data-pe-hover');t.contentEditable='true';try{w.focus()}catch(e){}t.focus({preventScroll:true});try{const d=t.ownerDocument,r=d.createRange();r.selectNodeContents(t);const sl=w.getSelection();sl.removeAllRanges();sl.addRange(r)}catch(e){}
+  const fin=()=>{t.removeEventListener('blur',fin);t.contentEditable='false';t.removeAttribute('contenteditable');const nv=t.innerHTML.trim();
+    if(nv===orig){delete PL.ch[orig];t.removeAttribute('data-pe-chg')}else{PL.ch[orig]=nv;t.setAttribute('data-pe-chg','')}
+    w.__peBusy=false;plMsg(Object.keys(PL.ch).length?('تعديلات مش محفوظة: '+Object.keys(PL.ch).length+' — دوس حفظ'):'')};
+  t.addEventListener('blur',fin);
+}
+async function plClick(e){
+  const b=e.target.closest('[data-pl]');if(!b)return;const a=b.dataset.pl;
+  if(a==='close'){if(Object.keys(PL.ch).length&&!confirm('فيه تعديلات مش محفوظة. تقفل؟'))return;PL.ov.remove();PL.ov=null;return}
+  if(a==='mode'){PL.edit=!PL.edit;if(PL.fr.contentDocument)PL.fr.contentDocument.querySelectorAll('[data-pe-hover]').forEach(x=>x.removeAttribute('data-pe-hover'));plMode();return}
+  if(a==='clear'){try{const w=PL.fr.contentWindow;['localStorage','sessionStorage'].forEach(k=>{const S=w[k];Object.keys(S).filter(x=>/^thabit_(pl|batch|rd)|^thabit_pl/.test(x)||x==='thabit_pl_sid').forEach(x=>S.removeItem(x))})}catch(x){}PL.fr.src='placement.html?preview=1&t='+Date.now();plMsg('🧹 اتمسحت بيانات التجربة، الصفحة رجعت من الأول');return}
+  if(a==='save'){const k=Object.keys(PL.ch);if(!k.length){plMsg('مفيش تعديلات جديدة');return}
+    try{await sb('page_edits?on_conflict=page,orig',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(k.map(o=>({page:'placement',orig:o,repl:PL.ch[o],updated_at:new Date().toISOString()})))});
+      try{const w=PL.fr.contentWindow;w.__peSaved=Object.assign(w.__peSaved||{},PL.ch)}catch(x){}
+      PL.ch={};PL.fr.contentDocument.querySelectorAll('[data-pe-chg]').forEach(x=>x.removeAttribute('data-pe-chg'));plMsg('✅ اتحفظ وظهر للطلبة')}catch(x){plMsg('❌ '+x.message)}return}
+  if(a==='reset'){if(!confirm('مسح كل التعديلات ورجوع الصفحة للأصل؟'))return;try{await sb('page_edits?page=eq.placement',{method:'DELETE'});PL.ch={};PL.fr.src='placement.html?preview=1&t='+Date.now();plMsg('↩ رجعت للأصل')}catch(x){plMsg('❌ '+x.message)}}
+}
+
 /* ===== Batches of trainees (Dashboard -> Batches) + adding a trainee with a ready login ===== */
 const DW={logins:{},showpw:{},open:{},log:{},logOn:{},waves:null,err:'',msg:'',addTo:null,rename:null,newT:false,cred:null,pend:null,busy:false};
 const dwOf=r=>r&&r.wave_id!=null?r.wave_id:null;
@@ -1077,7 +1121,7 @@ function dwHtml(){
   if(DW.err)return'<div class="pcard">❌ '+esc(DW.err)+'<br><button class="btn ghost" data-dw="retry">حاول تاني</button></div>';
   if(!DW.waves)return'<div class="pcard">جاري التحميل…</div>';
   const un=ST.map((s,i)=>[s,i]).filter(x=>dwOf(x[0][2])==null);
-  let h='<button class="btn ac" data-dw="addwave">+ Add wave</button>'+(DW.msg?'<p class="hint" role="status">'+esc(DW.msg)+'</p>':'');
+  let h='<div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn ghost" data-dw="plpage">📄 Batches · Placement page</button><button class="btn ac" data-dw="addwave">+ Add wave</button></div>'+(DW.msg?'<p class="hint" role="status">'+esc(DW.msg)+'</p>':'');
   const panel=id=>{if(DW.addTo!==id)return'';const free=ST.map((s,i)=>[s,i]).filter(x=>dwOf(x[0][2])==null);
     return'<div class="card" style="margin:8px 0"><h4>اختار المتدربين</h4>'+(free.length?free.map(x=>'<label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="checkbox" data-dwc="'+x[1]+'"><span dir="auto">'+esc(x[0][0])+'</span></label>').join('')+'<input class="in" dir="auto" data-dwcm maxlength="300" placeholder="تعليق (اختياري)" style="margin:8px 0"><div class="row"><button class="btn ac" data-dw="addsel" data-w="'+id+'">إضافة المحدّدين</button><button class="btn ghost" data-dw="cancel">إلغاء</button></div>':'<p class="hint">كل المتدربين متوزّعين على Batches بالفعل. شيل واحد من wave علشان تقدر تضيفه هنا.</p><button class="btn ghost" data-dw="cancel">قفل</button>')+'</div>'};
   const AL={add:'➕ اتضاف',remove:'➖ اتشال',create:'🆕 اتعمل وانضاف',rename:'✏️ تغيير اسم',note:'📝 ملاحظة'};
@@ -1131,6 +1175,7 @@ function dwClick(e){
     if(a==='add'){DW.addTo=+t.dataset.w;DW.msg='';dwPaint();return}
     if(a==='ren'){DW.rename=+t.dataset.w;dwPaint();return}
     if(a==='rensave'){const v=(document.querySelector('[data-dwn]').value||'').trim();if(!v)return;await sb('waves?id=eq.'+t.dataset.w,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({name:v})});await dwLog(+t.dataset.w,'rename',null,'الاسم الجديد: '+v,dwMembers(+t.dataset.w).length,dwMembers(+t.dataset.w).length);DW.rename=null;await dwInit();return}
+    if(a==='plpage'){plOpen();return}
     if(a==='addwave'){const id=Math.max(-1,...(DW.waves||[]).map(w=>w.id))+1;await sb('waves',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({id,name:'Batch '+id,seats:11,visible:false})});DW.msg='اتضافت Batch '+id+' (مش ظاهرة للمتقدمين لحد ما تفعّلها من Updates ← Batch)';await dwInit();return}
     if(a==='addsel'){const ids=[...document.querySelectorAll('[data-dwc]:checked')].map(x=>+x.dataset.dwc);if(!ids.length)return;const cm=(document.querySelector('[data-dwcm]')||{}).value||'';for(const i of ids)await dwSetWave(i,+t.dataset.w,cm.trim());DW.addTo=null;DW.msg='اتضاف '+ids.length+' ✓';dwPaint();return}
     if(a==='rm'){const i=+t.dataset.i;const cm=prompt('تشيل «'+ST[i][0]+'» من الـBatch. تعليق (اختياري):','');if(cm===null)return;await dwSetWave(i,null,cm.trim());dwPaint();return}
