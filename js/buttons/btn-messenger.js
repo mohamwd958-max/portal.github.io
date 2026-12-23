@@ -197,6 +197,7 @@ if (BADGE_ONLY) {
     el.in.addEventListener('input', () => { el.send.hidden = !el.in.value.trim(); mDraftSet(el.in.value); fitIn(); });
     el.in.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && !e.shiftKey && !matchMedia('(pointer:coarse)').matches) { e.preventDefault(); sendMsg(); } });   /* phone keyboard: Enter = a new line (hold = more lines), the send button sends. Computer: Enter sends, Shift+Enter = new line */
     el.send.onclick = sendMsg;
+    try { xMenuInit(); } catch (e) { }
     el.in.addEventListener('paste', mOnPaste);
     /* auto-grow */
     window.fitIn = () => { const mx = Math.round(((window.visualViewport && visualViewport.height) || innerHeight) * 0.4); el.in.style.height = 'auto'; el.in.style.height = Math.min(Math.max(el.in.scrollHeight, 40), mx) + 'px'; el.in.style.overflowY = el.in.scrollHeight > mx ? 'auto' : 'hidden'; };
@@ -835,6 +836,120 @@ body:not(.light-theme) .mgr-lw [class*=msg],body:not(.light-theme) .mgr-lw [clas
     clearInterval(RC.timer);
     if (on) { const tick = () => { const s = (Date.now() - RC.t0) / 1000; el.rec.querySelector('b').textContent = auFmt(s); if (s >= 600) recStop(false); }; tick(); RC.timer = setInterval(tick, 250); }
   }
+  /* ---------- my account + groups + people cards (students only) ---------- */
+  const XA = { en: { acc: 'My account', grp: 'Groups', nm: 'Name', bio: 'About me', save: 'Save', ph: 'Change photo', saved: 'Saved ✓', none: 'No groups yet', closed: 'Closed', pin: 'Pinned', todo: 'Required', mark: 'Done ✓', undo: 'Undo', did: 'Done by', cant: 'Only admins can send here', gclosed: 'This group is closed', orig: 'Original name', def: 'To default', ren: 'Rename (only you see it)', fail: 'Failed, try again', menu: 'Menu', msg: 'Message', trainer: 'Trainer', hint: 'Your name and picture are visible to the group members' },
+    ar: { acc: 'حسابي', grp: 'المجموعات', nm: 'الاسم', bio: 'نبذة عني', save: 'حفظ', ph: 'تغيير الصورة', saved: 'تم الحفظ ✓', none: 'لا توجد مجموعات بعد', closed: 'مقفولة', pin: 'مثبّتة', todo: 'مطلوب', mark: 'تم ✓', undo: 'تراجع', did: 'خلّصوا', cant: 'الإرسال هنا للمشرفين فقط', gclosed: 'المجموعة مقفولة', orig: 'الاسم الأصلي', def: 'To default', ren: 'تغيير الاسم (يظهر لك أنت فقط)', fail: 'حصلت مشكلة، جرّب تاني', menu: 'القائمة', msg: 'اكتب رسالة', trainer: 'المدرّب', hint: 'اسمك وصورتك بيظهروا لأعضاء المجموعة' } };
+  XA.eg = XA.ar;
+  const XT = () => XA[(typeof lang === 'string' && lang) || 'en'] || XA.en;
+  const X = { me: null, panel: null, gtimer: null, g: null };
+  const xUrl = u => /^(data:image\/|https:\/\/)/i.test(u || '') ? u : '';
+  const xAv = (name, url, cls) => { const u = xUrl(url); return `<span class="xav ${cls || ''}"${u ? ` style="background-image:url(&quot;${esc(u)}&quot;)"` : ''}>${u ? '' : esc(String(name || '?').trim().charAt(0).toUpperCase())}</span>`; };
+  const xTm = iso => { try { return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
+  const xRtl = () => ((typeof lang === 'string' && lang) === 'en' ? 'ltr' : 'rtl');
+  const xcss = document.createElement('style'); xcss.textContent = `
+.mgr-xp{position:absolute;inset:0;z-index:30;display:none;flex-direction:column;background:#0f1b21;color:#ece8df}body.light-theme .mgr-xp{background:#f4f6f9;color:#0f172a}
+.mgr-xp.on{display:flex}.mgr-xh{display:flex;align-items:center;gap:10px;padding:10px 12px;background:rgba(148,163,184,.14)}.mgr-xh b{flex:1;font-size:15px}
+.mgr-xb{flex:1;overflow:auto;padding:14px}.xav{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;flex:none;border-radius:50%;background:#2a3942 center/cover no-repeat;color:#8696a0;font-weight:800;font-size:17px;overflow:hidden}.xav.big{width:112px;height:112px;font-size:46px}.xav.sm{width:28px;height:28px;font-size:13px}
+.xrow{display:flex;align-items:center;gap:12px;width:100%;padding:10px 6px;border:0;border-bottom:1px solid rgba(148,163,184,.14);background:transparent;color:inherit;font:inherit;text-align:start;cursor:pointer}.xrow .xt{flex:1;min-width:0}.xrow b{display:block;font-size:14.5px}.xrow small{display:block;opacity:.65;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xmenu{position:absolute;top:48px;inset-inline-end:10px;z-index:40;min-width:160px;background:#1f2c34;color:#ece8df;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);padding:6px;display:none}.xmenu.on{display:block}body.light-theme .xmenu{background:#fff;color:#0f172a}
+.xmenu button{display:flex;gap:10px;align-items:center;width:100%;padding:10px 12px;border:0;background:transparent;color:inherit;font:700 14px Cairo,Inter,sans-serif;border-radius:8px;cursor:pointer;text-align:start}.xmenu button:hover{background:rgba(148,163,184,.18)}
+.xin{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid rgba(148,163,184,.3);background:rgba(148,163,184,.12);color:inherit;font:inherit;font-size:14px;margin:4px 0 12px}
+.xbtn{border:0;border-radius:999px;padding:10px 22px;background:rgb(31,182,255);color:#06283d;font:800 14px Cairo,Inter,sans-serif;cursor:pointer}.xbtn.g{background:rgba(148,163,184,.2);color:inherit}
+.xc{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.xg{direction:ltr;flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px}.xm{display:flex;gap:6px;align-items:flex-end;max-width:92%}.xm.me{align-self:flex-end;flex-direction:row-reverse}
+.xbub{padding:6px 9px;border-radius:10px;background:rgba(148,163,184,.2);font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}.xm.me .xbub{background:#005c4b;color:#e9edef}
+.xbub .xs{display:block;color:#34d399;font-weight:800;font-size:12px}.xbub .xi{display:block;font-size:10.5px;opacity:.6;margin-top:2px}.xbub .xtd{display:block;color:#34d399;font-size:12px;font-weight:800}.xbub .xdn{display:block;font-size:11.5px;opacity:.7;margin-top:4px}
+.xbub button{margin-top:6px;border:0;border-radius:999px;padding:5px 14px;background:#34d399;color:#06283d;font:800 12px Cairo,Inter,sans-serif;cursor:pointer}.xbub button.u{background:rgba(148,163,184,.3);color:inherit}
+.xpin{padding:6px 12px;background:rgba(148,163,184,.18);font-size:13px}.xfoot{padding:12px;text-align:center;opacity:.7;font-size:13px}
+.mgr-comp.xc2{}`;
+  document.head.appendChild(xcss);
+  async function xMe() { if (X.me) return X.me; const r = await rpc('trainee_profile_get', { p_token: tok() }).catch(() => null); if (r && !r.message) X.me = r; return X.me || {}; }
+  function xPanel(title, back) {
+    if (!X.panel) { X.panel = document.createElement('div'); X.panel.className = 'mgr-xp'; el.pop.append(X.panel); }
+    X.panel.dir = xRtl(); X.panel.classList.add('on');
+    X.panel.innerHTML = `<div class="mgr-xh"><button type="button" class="mgr-hb" data-xb aria-label="back"><i class="fa-solid fa-arrow-${xRtl() === 'rtl' ? 'right' : 'left'}"></i></button><b dir="auto"></b></div><div class="mgr-xb"></div>`;
+    X.panel.querySelector('b').textContent = title; X.panel.querySelector('[data-xb]').onclick = back || xClose;
+    return X.panel.querySelector('.mgr-xb');
+  }
+  function xClose() { clearInterval(X.gtimer); X.gtimer = null; X.g = null; if (X.panel) X.panel.classList.remove('on'); }
+  /* shrink a picked photo to a 320px square (centre crop) as a jpeg data URL: same format the dashboard uses */
+  function xCrop(file) { return new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { const S = 320, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), k = Math.max(S / im.naturalWidth, S / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; x.fillStyle = '#000'; x.fillRect(0, 0, S, S); x.drawImage(im, (S - w) / 2, (S - h) / 2, w, h); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', 0.85)); }; im.onerror = () => { URL.revokeObjectURL(u); no(); }; im.src = u; }); }
+  async function xAccount() {
+    const t = XT(), body = xPanel(t.acc), me = await xMe(); let pic = me.avatar || '';
+    body.innerHTML = `<div class="xc"><div data-av></div><button type="button" class="xbtn g" data-ph></button><input type="file" accept="image/*" hidden data-f>
+      <div style="width:100%;text-align:start"><label style="font-size:12px;opacity:.7"></label><input class="xin" data-n maxlength="40" dir="auto"><label style="font-size:12px;opacity:.7"></label><textarea class="xin" data-b rows="3" maxlength="200" dir="auto"></textarea></div>
+      <small style="opacity:.6"></small><button type="button" class="xbtn" data-s></button></div>`;
+    const q = s => body.querySelector(s), ls = body.querySelectorAll('label');
+    ls[0].textContent = t.nm; ls[1].textContent = t.bio; q('small').textContent = t.hint; q('[data-ph]').textContent = t.ph; q('[data-s]').textContent = t.save;
+    q('[data-n]').value = me.nickname || me.name || ''; q('[data-b]').value = me.bio || '';
+    const av = () => { q('[data-av]').innerHTML = xAv(me.name, pic, 'big'); }; av();
+    q('[data-ph]').onclick = () => q('[data-f]').click();
+    q('[data-f]').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const url = await xCrop(f); const ok = await rpc('trainee_set_avatar', { p_token: tok(), p_url: url }); if (ok === true) { pic = url; me.avatar = url; av(); itToast(t.saved); } else itToast(t.fail); } catch (er) { itToast(t.fail); } };
+    q('[data-s]').onclick = async () => { const nn = q('[data-n]').value.trim(), r = await rpc('trainee_profile_save', { p_token: tok(), p_nickname: nn === me.name ? '' : nn, p_bio: q('[data-b]').value.trim() }).catch(() => null); if (r && !r.message) { me.nickname = nn; me.bio = q('[data-b]').value.trim(); itToast(t.saved); } else itToast(t.fail); };
+  }
+  /* tap a picture: the picture + the description, the name can be changed (private, only for the one who sees it) */
+  async function xPerson(id) {
+    const t = XT(), ov = document.createElement('div'); ov.className = 'mgr-ov'; ov.style.cssText = 'position:absolute;inset:0;z-index:60;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:20px';
+    ov.onclick = e => { if (e.target === ov) ov.remove(); }; el.pop.append(ov);
+    const p = await rpc('trainee_person', { p_token: tok(), p_id: id || null }).catch(() => null);
+    if (!p || p.message) { ov.remove(); return; }
+    const card = document.createElement('div'); card.className = 'xc'; card.dir = xRtl(); card.style.cssText = 'background:#1f2c34;color:#ece8df;border-radius:18px;padding:22px;max-width:320px;width:100%';
+    const show = () => { card.innerHTML = `${xAv(p.name, p.avatar, 'big')}<b dir="auto" style="font-size:18px;${p.can_rename ? 'cursor:pointer' : ''}" data-nm>${esc(p.name)}${p.can_rename ? ' <i class="fa-solid fa-pen" style="font-size:12px;opacity:.6"></i>' : ''}</b>
+      ${p.alias ? `<small style="opacity:.6">${esc(t.orig)}: ${esc(p.default_name)}</small>` : ''}${p.bio ? `<div dir="auto" style="opacity:.85;font-size:13.5px">${esc(p.bio)}</div>` : ''}`;
+      if (p.can_rename) card.querySelector('[data-nm]').onclick = edit; };
+    const edit = () => { card.innerHTML = `${xAv(p.name, p.avatar, 'big')}<small style="opacity:.7">${esc(t.ren)}</small><input class="xin" dir="auto" maxlength="40" value="${esc(p.name)}"><div><button class="xbtn" data-ok>${esc(t.save)}</button> ${p.alias ? `<button class="xbtn g" data-df>${esc(t.def)}</button>` : ''}</div>`;
+      const inp = card.querySelector('input'), go = async v => { const r = await rpc('trainee_alias_set', { p_token: tok(), p_target: id, p_alias: v }).catch(() => null); if (r && r.message) return itToast(t.fail); const n = await rpc('trainee_person', { p_token: tok(), p_id: id }).catch(() => null); if (n && !n.message) Object.assign(p, n); show(); X.refresh && X.refresh(); };
+      card.querySelector('[data-ok]').onclick = () => { const v = inp.value.trim(); go(v === p.default_name ? '' : v); }; const d = card.querySelector('[data-df]'); if (d) d.onclick = () => go('');
+      inp.focus(); };
+    show(); ov.append(card);
+  }
+  async function xGroups() {
+    const t = XT(), body = xPanel(t.grp); body.style.padding = '4px 10px';
+    const r = await rpc('trainee_groups', { p_token: tok() }).catch(() => null), gs = Array.isArray(r) ? r : [];
+    if (!gs.length) { body.innerHTML = `<div class="xfoot">${esc(t.none)}</div>`; return; }
+    body.innerHTML = gs.map((g, i) => `<button type="button" class="xrow" data-i="${i}">${xAv(g.name, g.avatar)}<span class="xt"><b dir="auto">${esc(g.name)}</b><small dir="auto">${g.closed ? esc(t.closed) : esc((g.last && g.last.body) || '')}</small></span></button>`).join('');
+    body.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => xGroupChat(gs[+b.dataset.i]); });
+  }
+  async function xGroupChat(g) {
+    const t = XT(), body = xPanel(g.name, () => { clearInterval(X.gtimer); X.gtimer = null; xGroups(); });
+    body.style.cssText = 'display:flex;flex-direction:column;padding:0;overflow:hidden';
+    body.innerHTML = `<div class="xpin" data-pin hidden></div><div class="xg" data-l></div><div class="xfoot" data-foot hidden></div><div class="mgr-comp" data-c hidden><textarea class="mgr-in" rows="1" dir="auto"></textarea><button type="button" class="mgr-ic mgr-send"><i class="fa-solid fa-paper-plane"></i></button></div>`;
+    const q = s => body.querySelector(s), can = g.can_send && !g.closed, me = await xMe(); let pics = {}, adminPic = '', first = true, sig = '';
+    q('textarea').placeholder = t.msg;
+    if (can) q('[data-c]').hidden = false; else { q('[data-foot]').hidden = false; q('[data-foot]').textContent = g.closed ? t.gclosed : t.cant; }
+    rpc('trainee_group_people', { p_token: tok(), p_group: g.id }).then(r => { if (r && !r.message) { pics = r.members || {}; adminPic = r.admin || ''; sig = ''; load(); } }).catch(() => { });
+    const send = async () => { const ta = q('textarea'), v = ta.value.trim(); if (!v) return; ta.value = ''; const r = await rpc('trainee_group_send', { p_token: tok(), p_group: g.id, p_kind: 'text', p_body: v }).catch(() => null); if (r && r.message) { itToast(t.fail); ta.value = v; } load(); };
+    q('.mgr-send').onclick = send;
+    q('textarea').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer:coarse)').matches) { e.preventDefault(); send(); } });
+    async function load() {
+      const ms = await rpc('trainee_group_msgs', { p_token: tok(), p_group: g.id, p_after: 0 }).catch(() => null); if (!Array.isArray(ms) || X.panel.querySelector('[data-l]') !== q('[data-l]')) return;
+      const s = JSON.stringify(ms) + JSON.stringify(pics); if (s === sig) return; sig = s;
+      const L = q('[data-l]'), end = first || L.scrollHeight - L.scrollTop - L.clientHeight < 80, pin = ms.filter(m => m.pinned);
+      q('[data-pin]').hidden = !pin.length; if (pin.length) q('[data-pin]').textContent = '📌 ' + pin[pin.length - 1].body;
+      L.innerHTML = ms.map(m => { const done = m.done_by || [], did = done.some(d => d.id === me.id), pic = m.admin ? adminPic : pics[m.sender_id];
+        return `<div class="xm${m.mine ? ' me' : ''}">${m.mine ? '' : `<span data-p="${m.admin ? '' : esc(m.sender_id)}" data-a="${m.admin ? 1 : 0}" style="cursor:pointer">${xAv(m.sender, pic, 'sm')}</span>`}<div class="xbub" dir="auto">${m.mine ? '' : `<span class="xs">${esc(m.sender)}</span>`}${m.todo ? `<span class="xtd">✅ ${esc(t.todo)}</span>` : ''}${esc(m.body)}
+          ${m.todo ? `${done.length ? `<span class="xdn">${esc(t.did)}: ${done.map(d => esc(d.name) + ' ' + xTm(d.at)).join(' · ')}</span>` : ''}${m.mine ? '' : `<button type="button" class="${did ? 'u' : ''}" data-td="${m.id}" data-on="${did ? 0 : 1}">${esc(did ? t.undo : t.mark)}</button>`}` : ''}
+          <span class="xi">${m.pinned ? '📌 ' : ''}${xTm(m.at)}</span></div></div>`; }).join('');
+      L.querySelectorAll('[data-p]').forEach(b => { b.onclick = () => xPerson(b.dataset.a === '1' ? null : b.dataset.p); });
+      L.querySelectorAll('[data-td]').forEach(b => { b.onclick = async () => { await rpc('trainee_group_todo_done', { p_token: tok(), p_msg: +b.dataset.td, p_on: b.dataset.on === '1' }).catch(() => null); sig = ''; load(); }; });
+      if (end) L.scrollTop = L.scrollHeight; first = false;
+    }
+    X.refresh = () => { sig = ''; load(); }; load(); clearInterval(X.gtimer); X.gtimer = setInterval(() => { if (!document.hidden) load(); }, 4000);
+  }
+  function xMenuInit() {
+    if (A || VIEW) return; const t = XT(), h = el.pop.querySelector('.mgr-h');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'mgr-hb'; b.setAttribute('aria-label', t.menu); b.innerHTML = '<i class="fa-solid fa-ellipsis-vertical"></i>'; h.insertBefore(b, h.querySelector('[data-x]'));
+    const m = document.createElement('div'); m.className = 'xmenu'; m.innerHTML = `<button type="button" data-a><i class="fa-regular fa-user"></i><span></span></button><button type="button" data-g><i class="fa-solid fa-user-group"></i><span></span></button>`;
+    el.pop.append(m); const lab = () => { const t2 = XT(); m.querySelectorAll('span')[0].textContent = t2.acc; m.querySelectorAll('span')[1].textContent = t2.grp; m.dir = xRtl(); }; lab();
+    b.onclick = e => { e.stopPropagation(); lab(); m.classList.toggle('on'); };
+    el.pop.addEventListener('click', e => { if (!e.target.closest('.xmenu')) m.classList.remove('on'); });
+    m.querySelector('[data-a]').onclick = () => { m.classList.remove('on'); xAccount(); };
+    m.querySelector('[data-g]').onclick = () => { m.classList.remove('on'); xGroups(); };
+    /* the trainer's picture: in the list, in the chat header (tap = the picture card) */
+    rpc('trainee_person', { p_token: tok(), p_id: null }).then(p => { if (p && !p.message && xUrl(p.avatar)) { el.pop.classList.add('hasTp'); el.pop.style.setProperty('--tp', `url("${xUrl(p.avatar)}")`); } }).catch(() => { });
+    el.pop.querySelector('.mgr-ch .mgr-hav').addEventListener('click', () => xPerson(null));
+  }
+  { const s = document.createElement('style'); s.textContent = '.hasTp .mgr-logo{background:var(--tp) center/cover no-repeat !important}'; document.head.appendChild(s); }
   function openMessenger(quote) { build(); M.nested = quote !== undefined; if (quote !== undefined) M.view = 'chat'; setMode('open'); if (quote !== undefined) setQuote(quote); }   /* Reply goes straight into the chat with the quote */
   window.thMessenger = {
     open: openMessenger, dock: () => leave(), close: () => askClose(),
