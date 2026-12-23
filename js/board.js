@@ -38,7 +38,7 @@ const LS = {
 };
 
 /* ---------- state ---------- */
-const S = { tool: 'select', shape: 'rect', color: 'auto', width: 5, sticky: STICKY[0], touchDraw: false, space: false, erMode: 'part', erSize: 36, penOpen: true };
+const S = { tool: 'select', shape: 'rect', color: 'auto', width: 5, sticky: STICKY[0], touchDraw: true, space: false, erMode: 'part', erSize: 36, penOpen: true };
 let cam = { x: innerWidth / 2, y: innerHeight / 2, z: 1 };
 let objs = [], imgs = {}, imgCache = {};
 let sel = null, undo = [], redo = [], editing = null, placing = null;
@@ -754,14 +754,21 @@ function dupSel() {
 
 /* top bars */
 $('#btnTheme').onclick = () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
-$('#btnFull').onclick = () => document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen?.().catch(() => {});
+{ const fb = $('#btnFull'), FULL_SVG = fb.innerHTML, X_SVG = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'; let XP = false;
+  /* inside a page that can expand it (the student's dashboard): the button fills the whole page, and becomes an X to come back */
+  fb.onclick = () => {
+    if (document.body.classList.contains('canx')) { XP = !XP; try { parent.postMessage({ type: 'thabit-board-expand', on: XP }, '*'); } catch { } fb.innerHTML = XP ? X_SVG : FULL_SVG; fb.title = XP ? 'إغلاق' : 'توسيع'; return; }
+    document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen?.().catch(() => {});
+  };
+  addEventListener('message', e => { if (e.data && e.data.type === 'thabit-board-ok') { document.body.classList.add('canx'); fb.title = 'توسيع'; } if (e.data && e.data.type === 'thabit-board-closed') { XP = false; fb.innerHTML = FULL_SVG; fb.title = 'توسيع'; } });
+  if (window.parent !== window) { try { parent.postMessage({ type: 'thabit-board-hello' }, '*'); } catch { } } }
 $('#btnUndo').onclick = doUndo;
 $('#btnRedo').onclick = doRedo;
 $('#btnZoomIn').onclick = () => zoomAt(innerWidth / 2, innerHeight / 2, cam.z * 1.25);
 $('#btnZoomOut').onclick = () => zoomAt(innerWidth / 2, innerHeight / 2, cam.z / 1.25);
 $('#zoomPct').onclick = () => zoomAt(innerWidth / 2, innerHeight / 2, 1);
 $('#btnFit').onclick = fit;
-$('#btnTouch').onclick = e => { S.touchDraw = !S.touchDraw; e.currentTarget.classList.toggle('on', S.touchDraw); toast(S.touchDraw ? 'الإصبع يرسم ويحرّك' : 'الإصبع يحرّك اللوحة فقط'); };
+if ($('#btnTouch')) $('#btnTouch').onclick = e => { S.touchDraw = !S.touchDraw; e.currentTarget.classList.toggle('on', S.touchDraw); toast(S.touchDraw ? 'الإصبع يرسم ويحرّك' : 'الإصبع يحرّك اللوحة فقط'); };
 $('#btnImage').onclick = () => togglePop($('#imgPop'), $('#btnImage'));
 document.querySelectorAll('[data-img]').forEach(b => b.addEventListener('click', () => {
   $('#imgPop').hidden = true;
@@ -998,10 +1005,13 @@ async function enterCloud(api) {
       await api.fetch('space_boards?on_conflict=id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ id: main.id, name: main.name, kind: main.kind, data: seed || {} }) });
       list.unshift(main);
     }
+    { const w0 = new URLSearchParams(location.search).get('b'), mt = /^([0-9a-f-]{36})~main$/i.exec(w0 || '');
+      if (api.admin && mt && !list.some(b => b.id === w0)) { try { await api.fetch('rpc/admin_space_trainee_board', { method: 'POST', body: JSON.stringify({ p_trainee_id: mt[1] }) }); list.unshift({ id: w0, name: 'Space', kind: 'main', trainee_id: mt[1], updated: Date.now() }); } catch { } } }
     if (!list.length) { status('saved', ''); toast('لا يوجد سبيس بعد'); return; }
     boards = list.sort((a, b) => (b.id === MID) - (a.id === MID));
     const want2 = new URLSearchParams(location.search).get('b');
-    let first = boards.some(b => b.id === want2) ? want2 : boards[0].id;
+    let first = boards.some(b => b.id === want2) ? want2 : (/~main$/.test(want2 || '') ? null : boards[0].id);
+    if (!first) { toast('مساحة الطالب لسه متعملتش'); status('offline', 'مفيش مساحة'); return; }
     if (api.pickTrainee) {
       const sb = boards.find(b => b.trainee_id === api.pickTrainee);
       if (sb) first = sb.id; else toast('الطالب ده لسه معملش مساحة');
@@ -1405,7 +1415,7 @@ function lkPaint() {
 }
 function lkApply(quiet) {
   RO = !LK.can; document.body.classList.toggle('view', RO);
-  $('#title').readOnly = true; sel = null; setTool(RO ? 'hand' : 'select');
+  $('#title').readOnly = true; sel = null; setTool(RO ? 'hand' : 'pen');
   const k = $('#kindTag'); k.hidden = !RO; k.textContent = 'عرض فقط';
   status('saved', RO ? 'عرض فقط' : 'تم الحفظ'); renderProps(); draw();
   if (!quiet) toast(LK.can ? 'تقدر تعدّل دلوقتي ✎' : 'التعديل اتقفل، عرض بس');
@@ -1572,12 +1582,12 @@ if (!LINK) setTheme(NATIVE_LIGHT() ? 'light' : LS.get('thabit_theme', 'light'));
 if (!boards.length && !STUDENT) newBoard();
 resize();
 const want = params.get('b');
-if (LINK) { setTool('select'); linkBoot(); } else if (NATIVE) { setTool('select'); nativeBoot(); } else if (STUDENT) { setTool('select'); enterCloud(studentApi()); } else {
+if (LINK) { setTool('pen'); linkBoot(); } else if (NATIVE) { setTool('pen'); nativeBoot(); } else if (STUDENT) { setTool('pen'); enterCloud(studentApi()); } else {
 if (want && !boards.some(b => b.id === want) && !params.has('admin') && !hasAdminSession()) {
   if (viewMode) { $('#goneTxt').textContent = 'اللوحة غير موجودة على هذا الجهاز'; $('#gone').hidden = false; }
   else boards.unshift({ id: want, name: 'لوحة بدون اسم', updated: Date.now() });
 }
 openBoard(boards.some(b => b.id === want) ? want : boards[0].id);
-setTool('select');
+setTool('pen');
 }
 })();

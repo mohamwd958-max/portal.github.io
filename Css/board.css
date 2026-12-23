@@ -90,7 +90,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 /* modes */
 body.view .edit-only{display:none!important}
 body:not(.view) .view-only{display:none!important}
-body.stu #btnShare,body.stu #btnFull{display:none!important}
+body.stu #btnShare{display:none!important}body.stu:not(.canx) #btnFull{display:none!important}.t[data-tool=hand],#btnTouch{display:none!important}
 
 /* phones: smaller tools, the bar scrolls if it does not fit */
 @media (max-width:640px){
