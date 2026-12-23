@@ -637,12 +637,15 @@ function edit(o) {
     delete o._new; dirty(); draw(); renderProps();
   };
   ta.addEventListener('input', () => { o.text = ta.value; place(); });
-  ta.addEventListener('blur', done);
   ta.addEventListener('keydown', e => {
     e.stopPropagation();
     if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); ta.blur(); }
   });
-  $('#editLayer').appendChild(ta); place(); ta.focus(); editing = { ta, o };
+  $('#editLayer').appendChild(ta); place(); editing = { ta, o };
+  /* بنأجّل الـfocus وربط الـblur شوية: على التاتش/الويب-فيو، نفس لمسة الإنشاء بتكمل تطلق
+     click/pointerup تانية ممكن تسحب الفوكس برّه الـtextarea فورًا فتتقفل وتتمسح قبل ما
+     المستخدم يكتب حرف واحد. */
+  setTimeout(() => { if (ta.isConnected) { ta.focus(); ta.addEventListener('blur', done); } }, 60);
 }
 function closeEditor() { if (editing) editing.ta.blur(); }
 
