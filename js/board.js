@@ -143,6 +143,8 @@ function fitSize(o) {
 }
 function growText(o) { /* نص بدون fit: الارتفاع بيزيد مع الكتابة */
   mctx.font = `500 ${o.fs}px ${FONT}`;
+  /* like a whiteboard: a text made by a tap is as wide as what is typed and grows sideways with it; the first new line (or pulling the handle) fixes the width, then it only grows downwards */
+  if (o.auto) { if (/\n/.test(o.text || '')) o.auto = false; else o.w = Math.max(o.fs * 1.2, mctx.measureText(o.text || '').width + o.fs * .6) + 12; }
   o.h = Math.max(o.fs * 1.35 + 12, wrapLines(mctx, o.text, o.w - 12).length * o.fs * 1.35 + 12);
 }
 
@@ -379,15 +381,7 @@ cv.addEventListener('wheel', e => {
   else { cam.x -= e.deltaX; cam.y -= e.deltaY; draw(); dirty(true); }
 }, { passive: false });
 
-S.wheelZoom = LS.get('thabit_wheel', 'zoom') !== 'pan';
-(function () {
-  const zb = $('#zoomBar'), out = $('#btnZoomOut'); if (!zb || !out) return;
-  const b = document.createElement('button'); b.className = 'ib'; b.id = 'btnWheel';
-  b.innerHTML = '<svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/></svg>';
-  const sync = () => { b.classList.toggle('on', S.wheelZoom); b.title = S.wheelZoom ? 'العجلة: تكبير / تصغير (اضغط لتحريك اللوحة بها)' : 'العجلة: تحريك اللوحة (اضغط للتكبير بها)'; };
-  b.onclick = () => { S.wheelZoom = !S.wheelZoom; LS.set('thabit_wheel', S.wheelZoom ? 'zoom' : 'pan'); sync(); toast(S.wheelZoom ? 'عجلة الماوس بتكبّر وتصغّر' : 'عجلة الماوس بتحرّك اللوحة'); };
-  sync(); zb.insertBefore(b, out);
-})();
+S.wheelZoom = true;
 
 /* ---------- pointer gestures ---------- */
 const ptrs = new Map();
@@ -552,6 +546,7 @@ cv.addEventListener('pointermove', e => {
       const nb = resizeBox({ ...bounds(g.orig) }, g.h, w, 14 / cam.z);
       setBox(o, nb);
       if (o.t === 't' && !o.fit) { o.fit = true; delete o.fs; }
+      o.auto = false;
     }
     draw();
   }
@@ -591,7 +586,7 @@ function createBox(gg, click) {
   let o;
   checkpoint();
   if (isText) {
-    if (click) { const fs = 26 * f; o = { id: uid(), t: 't', x: gg.x0, y: gg.y0, w: 320 * f, h: fs * 1.35 + 12, text: '', color: S.color, fit: false, fs, _new: true }; }
+    if (click) { const fs = 26 * f; o = { id: uid(), t: 't', x: gg.x0, y: gg.y0, w: fs * 1.8 + 12, h: fs * 1.35 + 12, text: '', color: S.color, fit: false, fs, auto: true, _new: true }; }
     else o = { id: uid(), t: 't', ...gg.rect, text: '', color: S.color, fit: true, _new: true };
   } else {
     const r = click ? { x: gg.x0 - 100 * f, y: gg.y0 - 100 * f, w: 200 * f, h: 200 * f } : gg.rect;
@@ -636,10 +631,10 @@ function edit(o) {
     }
     delete o._new; dirty(); draw(); renderProps();
   };
-  ta.addEventListener('input', () => { o.text = ta.value; place(); });
+  ta.addEventListener('input', () => { o.text = ta.value; place(); if (cloud) dirty(); });   /* others watch it being typed, letter by letter */
   ta.addEventListener('keydown', e => {
     e.stopPropagation();
-    if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); ta.blur(); }
+    if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); ta._f = 1; ta.blur(); }
   });
   $('#editLayer').appendChild(ta); place(); editing = { ta, o };
   /* بنأجّل الـfocus وربط الـblur شوية: على التاتش/الويب-فيو، نفس لمسة الإنشاء بتكمل تطلق
@@ -647,7 +642,9 @@ function edit(o) {
      المستخدم يكتب حرف واحد. */
   setTimeout(() => { if (ta.isConnected) { ta.focus(); ta.addEventListener('blur', done); } }, 60);
 }
-function closeEditor() { if (editing) editing.ta.blur(); }
+let PENDING_FOCUS = null;
+cv.addEventListener('click', () => { const t = PENDING_FOCUS; PENDING_FOCUS = null; if (t && t.isConnected) t.focus(); });   /* focusing inside the tap's own click makes the phone keyboard open */
+function closeEditor() { if (editing) { editing.ta._f = 1; editing.ta.blur(); } }
 
 /* ---------- tools & flyouts ---------- */
 function setTool(t) {
@@ -756,19 +753,24 @@ function dupSel() {
 }
 
 /* top bars */
-$('#btnTheme').onclick = () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
+if ($('#btnTheme')) $('#btnTheme').onclick = () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
 { const fb = $('#btnFull'), FULL_SVG = fb.innerHTML, X_SVG = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'; let XP = false;
   /* inside a page that can expand it (the student's dashboard): the button fills the whole page, and becomes an X to come back */
   fb.onclick = () => {
     if (document.body.classList.contains('canx')) { XP = !XP; try { parent.postMessage({ type: 'thabit-board-expand', on: XP }, '*'); } catch { } fb.innerHTML = XP ? X_SVG : FULL_SVG; fb.title = XP ? 'إغلاق' : 'توسيع'; return; }
     document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen?.().catch(() => {});
   };
+  if (window.parent === window && matchMedia('(pointer:coarse)').matches) fb.hidden = true, fb.style.display = 'none';
   addEventListener('message', e => { if (e.data && e.data.type === 'thabit-board-ok') { document.body.classList.add('canx'); fb.title = 'توسيع'; } if (e.data && e.data.type === 'thabit-board-closed') { XP = false; fb.innerHTML = FULL_SVG; fb.title = 'توسيع'; } });
   if (window.parent !== window) { try { parent.postMessage({ type: 'thabit-board-hello' }, '*'); } catch { } } }
 $('#btnUndo').onclick = doUndo;
 $('#btnRedo').onclick = doRedo;
-$('#btnZoomIn').onclick = () => zoomAt(innerWidth / 2, innerHeight / 2, cam.z * 1.25);
-$('#btnZoomOut').onclick = () => zoomAt(innerWidth / 2, innerHeight / 2, cam.z / 1.25);
+/* zoom pulley: pull it up = zoom in, pull it down = zoom out (like pulling a rope) */
+{ const zw = $('#zoomWheel'); let dr = null;
+  zw.addEventListener('pointerdown', e => { dr = { id: e.pointerId, y: e.clientY, off: 0 }; zw.setPointerCapture(e.pointerId); zw.classList.add('on'); e.preventDefault(); e.stopPropagation(); });
+  zw.addEventListener('pointermove', e => { if (!dr || dr.id !== e.pointerId) return; const dy = e.clientY - dr.y; dr.y = e.clientY; dr.off += dy; zw.style.setProperty('--o', (dr.off % 8) + 'px'); zoomAt(innerWidth / 2, innerHeight / 2, cam.z * Math.exp(-dy * 0.012)); });
+  const up = e => { if (!dr || dr.id !== e.pointerId) return; dr = null; zw.classList.remove('on'); zw.style.setProperty('--o', '0px'); status('saved', 'تم الحفظ'); const st = $('#status'); st.classList.add('flash'); setTimeout(() => st.classList.remove('flash'), 1600); };
+  zw.addEventListener('pointerup', up); zw.addEventListener('pointercancel', up); }
 $('#zoomPct').onclick = () => zoomAt(innerWidth / 2, innerHeight / 2, 1);
 $('#btnFit').onclick = fit;
 if ($('#btnTouch')) $('#btnTouch').onclick = e => { S.touchDraw = !S.touchDraw; e.currentTarget.classList.toggle('on', S.touchDraw); toast(S.touchDraw ? 'الإصبع يرسم ويحرّك' : 'الإصبع يحرّك اللوحة فقط'); };
@@ -1151,6 +1153,7 @@ shareP.addEventListener('click', e => {
   const id = e.target.closest('button')?.id;
   if (id === 'lkNew') { makeLink(); return; }
   if (id === 'lkCopy') { navigator.clipboard?.writeText($('#shLink').value).then(() => toast('تم نسخ الرابط'), () => { $('#shLink').select(); toast('انسخه يدوياً'); }); return; }
+  if (id === 'lkCopyO') { navigator.clipboard?.writeText($('#shOwn').value).then(() => toast('تم نسخ رابطك'), () => { $('#shOwn').select(); toast('انسخه يدوياً'); }); return; }
   if (id === 'lkWa') { window.open('https://wa.me/?text=' + encodeURIComponent($('#shLink').value), '_blank'); return; }
   if (id === 'shCopy') navigator.clipboard?.writeText($('#shLink').value).then(() => toast('تم نسخ الرابط'), () => { $('#shLink').select(); toast('انسخه يدوياً'); });
   else if (id === 'shPng') exportPng();
@@ -1274,6 +1277,7 @@ const SPUI = (() => {
 })();
 
 /* ---------- live: everyone in the same space sees changes and each other's pointer right away ---------- */
+let LIVE_ADM = 0;
 const LIVE = (() => {
   const SB = 'vkfexceitwjmxncwceqb.supabase.co';
   const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZrZmV4Y2VpdHdqbXhuY3djZXFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAzMzY5MTEsImV4cCI6MjEwNTkxMjkxMX0.6ArXtykrZhdNInphpg_LQTIvULkpwnnlzHA3dKhrNoI';
@@ -1310,14 +1314,15 @@ const LIVE = (() => {
   let needImg = 0;
   function onMsg(ev, p) {
     if (p.from === me.id) return;
+    if (ev === 'adm') { LIVE_ADM = Date.now(); return; }   /* the trainer is inside this board: students then get the mic button too */
     if (ev[0] === 'v' && ev !== 'v') { VOICE.on(ev, p); return; }
-    if (ev === 'pt') { const x = peerEl(p); x.w = { x: p.x, y: p.y }; placeAll(); return; }
+    if (ev === 'pt') return;   /* no moving dots for anybody: they only distract */
     if (ev === 'hello') { if (cur && cur.id === boardId) push(true); VOICE.hello(); return; }
     if (ev === 'rights' && STUDENT && cloud) { refreshRights(); return; }
     if (ev === 'rights' && LINK) { LK.hello && LK.hello(); return; }
     if (ev === 'bye') { VOICE.gone(p.from); const x = peers.get(p.from); if (x) { x.el.remove(); peers.delete(p.from); } return; }
     if (ev === 'objs' && cur && cur.id === boardId && Array.isArray(p.objs)) {
-      if (g && g.k) { setTimeout(() => onMsg(ev, p), 250); return; }   /* finish my own stroke first */
+      if ((g && g.k) || editing) { setTimeout(() => onMsg(ev, p), 250); return; }   /* finish my own stroke first */
       if (p.at && p.at < lastPush) return;
       objs = p.objs; Object.assign(imgs, p.imgs || {});
       if (objs.some(o => o.t === 'i' && !imgs[o.ref])) { clearTimeout(needImg); needImg = setTimeout(() => { if (cur) openBoard(cur.id); }, 1800); }
@@ -1342,10 +1347,10 @@ const LIVE = (() => {
     clearTimeout(pushT); if (now || Date.now() - lastPush > 120) go(); else pushT = setTimeout(go, 120);
   }
   addEventListener('pointermove', e => {
-    if (!topic) return; const t = Date.now(); if (t - ptT < 45) return; ptT = t;
-    const w = toWorld(e.clientX, e.clientY); send('pt', { from: me.id, x: w.x, y: w.y, name: me.name, color: me.color });
+    return;
   }, { passive: true });
   addEventListener('pagehide', () => send('bye', { from: me.id }));
+  setInterval(() => { if (topic && cloud && cloud.admin) send('adm', { from: me.id }); }, 4000);
   const loop = () => { placeAll(); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
   return {
     me,
@@ -1361,7 +1366,7 @@ const LIVE = (() => {
         else if (!k && !b._lr) { b._lr = 1; setTimeout(() => { if (boardId === b.id) { boardId = null; LIVE.join(b); } }, 2500); }   /* a brand-new space: its row is still being saved */
       } catch { }
     },
-    send, me,
+    send, me, adminHere: () => Date.now() - LIVE_ADM < 12000,
     push: () => push(false),
     poke: () => send('rights', { from: me.id })
   };
@@ -1469,6 +1474,11 @@ async function linkBoot() {
   let info = null; try { info = await lkRpc('space_link_info', { p_link: LINK }); } catch { }
   if (!info || !info.board || info.closed) { lkPen.hidden = true; $('#goneTxt').textContent = info && info.closed ? 'الرابط ده اتقفل أو خلصت مدته' : 'الرابط ده مش شغّال'; $('#gone').hidden = false; return; }
   LK.board = info.board; LK.locked = !!info.locked; lkPaint();
+  /* the trainer's own link (…#k=key): full editing from any device without logging in */
+  try {
+    const sk = 'thabit_ok_' + LINK; let key = ((location.hash || '').match(/k=([a-f0-9]+)/) || [])[1] || localStorage.getItem(sk);
+    if (key) { const ok = await lkRpc('space_link_owner_claim', { p_link: LINK, p_gid: LK.gid, p_key: key }); if (ok === true) { localStorage.setItem(sk, key); history.replaceState(null, '', location.pathname + location.search); } else localStorage.removeItem(sk); }
+  } catch { }
   await lkHello();
   await enterCloud(linkApi());
   lkApply(true); setInterval(lkHello, 5000);
@@ -1479,21 +1489,35 @@ async function makeLink() {
     toast('جارٍ إنشاء الرابط…'); saveNow(); await flush();
     const t = await (await cloud.fetch('rpc/admin_space_link_create', { method: 'POST', body: JSON.stringify({ p_board: cur.id }) })).json();
     if (typeof t !== 'string') throw new Error((t && t.message) || 'failed');
-    $('#shLink').value = location.origin + location.pathname + '?l=' + t; $('#lkOut').hidden = false; toast('الرابط جاهز');
+    $('#shLink').value = location.origin + location.pathname + '?l=' + t; $('#lkOut').hidden = false;
+    try { const k = await (await cloud.fetch('rpc/admin_space_link_key', { method: 'POST', body: JSON.stringify({ p_token: t }) })).json(); if (typeof k === 'string') $('#shOwn').value = $('#shLink').value + '#k=' + k; } catch { }
+    toast('الرابط جاهز');
   } catch (e) { toast('تعذّر إنشاء الرابط: ' + e.message); }
 }
 function renderLinkShare() {
-  shareP.innerHTML = '<b>مشاركة</b><small>الرابط عرض فقط للكل. القلم الصغير فوق يمين بيطلب login، وإنت بتديهم إذن التعديل من تحت.</small><button class="pill dark" id="lkNew">إنشاء رابط جديد</button><div id="lkOut" hidden><input id="shLink" readonly dir="ltr"><div class="lkRow"><button class="pill dark" id="lkCopy">نسخ</button><button class="pill" id="lkWa">واتساب</button></div></div><hr><button class="pill" id="shPng">حفظ كصورة</button><button class="pill" id="shExp">تصدير ملف</button><button class="pill" id="shImp">استيراد ملف</button>';
+  shareP.innerHTML = '<b>مشاركة</b><small>الرابط عرض فقط للكل. القلم الصغير فوق يمين بيطلب login، وإنت بتديهم إذن التعديل من تحت.</small><button class="pill dark" id="lkNew">إنشاء رابط جديد</button><div id="lkOut" hidden><input id="shLink" readonly dir="ltr"><div class="lkRow"><button class="pill dark" id="lkCopy">نسخ</button><button class="pill" id="lkWa">واتساب</button></div><small>رابطك إنت (تعديل كامل من أي جهاز من غير login) — ما تبعتوش لحد:</small><input id="shOwn" readonly dir="ltr"><div class="lkRow"><button class="pill dark" id="lkCopyO">نسخ رابطي</button></div></div><hr><button class="pill" id="shPng">حفظ كصورة</button><button class="pill" id="shExp">تصدير ملف</button><button class="pill" id="shImp">استيراد ملف</button>';
 }
 const lkWho = document.createElement('div'); lkWho.id = 'lkWho'; lkWho.hidden = true; document.body.appendChild(lkWho);
 /* ---------- voice: WebRTC mesh, signalling over the board's live channel ---------- */
 const VOICE = (() => {
-  const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
+  const STUN = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }];
+  /* TURN relay (Metered) so voice also works across mobile networks / strict wifi; the key stays on the server (edge function turn-creds) */
+  let iceP = null;
+  const iceServers = () => iceP || (iceP = (async () => {
+    try {
+      let st = null; try { st = ((location.hash || '').match(/vt=([A-Za-z0-9]+)/) || [])[1] || localStorage.getItem('thabit_trainee_token'); } catch { }
+      const jwt = (cloud && cloud.admin && cloud.token) ? cloud.token() : null;
+      const r = await fetch(LKSB + '/functions/v1/turn-creds', { method: 'POST', headers: { apikey: LKKEY, Authorization: 'Bearer ' + (jwt || LKKEY), 'Content-Type': 'application/json' }, body: JSON.stringify({ link: LINK || undefined, st: st || undefined }) });
+      const j = r.ok ? await r.json() : null;
+      if (j && Array.isArray(j.iceServers) && j.iceServers.length) return j.iceServers.concat(STUN.slice(0, 1));
+    } catch { }
+    return STUN;
+  })());
   let stream = null; const lis = new Map(), out = new Map();
   const host = document.createElement('div'); host.style.display = 'none'; document.body.appendChild(host);
   const btn = document.createElement('button'); btn.id = 'vcBtn'; btn.type = 'button'; btn.hidden = true; btn.title = 'مايك';
   btn.innerHTML = '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
-  const canSpeak = () => !!((cloud && cloud.admin) || (LINK && LK.speak));
+  const canSpeak = () => !!((cloud && cloud.admin) || (LINK && LK.speak) || (STUDENT && LIVE.adminHere()));
   const mid = () => LIVE.me.id;
   const send = (ev, p) => LIVE.send(ev, Object.assign({ from: mid() }, p));
   function wake() { host.querySelectorAll('audio').forEach(a => a.play().catch(() => { })); }
@@ -1503,7 +1527,7 @@ const VOICE = (() => {
   async function flush(x) { while (x.q.length) { try { await x.pc.addIceCandidate(x.q.shift()); } catch { } } }
   async function listen(sp) {
     closeL(sp);
-    const pc = new RTCPeerConnection(ICE), a = document.createElement('audio'); a.autoplay = true; a.playsInline = true; host.appendChild(a);
+    const pc = new RTCPeerConnection({ iceServers: await iceServers() }), a = document.createElement('audio'); a.autoplay = true; a.playsInline = true; host.appendChild(a);
     const x = { pc, a, q: [], rd: false }; lis.set(sp, x);
     pc.addTransceiver('audio', { direction: 'recvonly' });
     pc.ontrack = e => { a.srcObject = e.streams[0]; a.play().catch(() => toast('اضغط في أي مكان عشان تسمع الصوت')); };
@@ -1514,7 +1538,7 @@ const VOICE = (() => {
   }
   async function serve(lid, sdp) {
     if (!stream) return; closeS(lid);
-    const pc = new RTCPeerConnection(ICE), x = { pc, q: [] }; out.set(lid, x);
+    const pc = new RTCPeerConnection({ iceServers: await iceServers() }), x = { pc, q: [] }; out.set(lid, x);
     pc.onicecandidate = e => { if (e.candidate) send('vice', { to: lid, role: 's', cand: e.candidate }); };
     pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') closeS(lid); };
     await pc.setRemoteDescription(sdp); await flush(x);

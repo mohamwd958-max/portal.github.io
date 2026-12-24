@@ -30,9 +30,8 @@
 
 <!-- top right -->
 <div class="panel" id="topRight">
-  <button class="ib" id="btnTheme" title="فاتح / غامق"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
   <button class="ib" id="btnFull" title="ملء الشاشة"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
-  <button class="pill dark edit-only" id="btnShare"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg><span>مشاركة</span></button>
+  <button class="ib edit-only" id="btnShare" title="مشاركة الرابط"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button>
   <button class="pill view-only" id="btnExportV"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg><span>صورة</span></button>
 </div>
 
@@ -84,9 +83,8 @@
 
 <!-- bottom right: zoom -->
 <div class="panel" id="zoomBar">
-  <button class="ib" id="btnZoomOut" title="تصغير"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
   <button class="pill ghost" id="zoomPct" title="رجوع 100%">100%</button>
-  <button class="ib" id="btnZoomIn" title="تكبير"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+  <div id="zoomWheel" title="اسحب لفوق: تكبير · لتحت: تصغير"><i></i></div>
   <button class="ib" id="btnFit" title="اعرض كل المحتوى (Shift+1)"><svg viewBox="0 0 24 24"><path d="M3 9V5a2 2 0 0 1 2-2h4M21 9V5a2 2 0 0 0-2-2h-4M3 15v4a2 2 0 0 0 2 2h4M21 15v4a2 2 0 0 1-2 2h-4"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg></button>
 </div>
 
