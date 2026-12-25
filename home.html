@@ -679,7 +679,6 @@ html body.th-member:not(#zz):not(#zy):not(#zq):not(#zp)>*:not(#thApp):not(#thld)
       if (data.failed) return notice(box, T('الخريطة ما اتحمّلتش', 'The map did not load'), T('اتأكد من النت وجرّب تاني. لو فضلت كده بلّغ مدربك.', 'Check your connection and try again. If it stays like this, tell your trainer.'), function () { load().then(function () { if (box.isConnected) show(box); }); });
       if (data.placed === false) return notice(box, T('خريطتك لسه بتتجهّز', 'Your map is being prepared'), T('مدربك لسه ما حددش مستواك على البرنامج. في أقرب وقت هتلاقي بوصلتك وخريطة تقدمك هنا، وتقدر تستخدمها.', 'Your trainer has not set your level in the app yet. Your compass and progress map will appear here soon.'));
       draw(box); box.appendChild(el('div', 'tp-ver', VER));
-      if (window.thCompassTasks) window.thCompassTasks(box);
     } catch (e) { notice(box, T('حصلت مشكلة في عرض الخريطة', 'Something went wrong showing the map'), String(e && e.message || e), function () { show(box); }); }
   }
   function draw(box) {
@@ -796,7 +795,7 @@ html body.th-member:not(#zz):not(#zy):not(#zq):not(#zp)>*:not(#thApp):not(#thld)
       '.tr-tt{margin-top:2px;font-size:.88rem;line-height:1.6}.tr-sub{font-size:.76rem;opacity:.65}',
       '.tr-ch{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tr-ch i{font-style:normal;font-size:.74rem;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.09);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.tr-more{width:100%;margin:4px 0 12px;padding:9px;border:1px dashed rgba(255,255,255,.2);border-radius:14px;background:transparent;color:inherit;font:700 .8rem Inter,Cairo,sans-serif;opacity:.7;cursor:pointer}',
-      '.tr-old{display:none}.tr-old.open{display:block}',
+      '.tr-s.fold .tr-bd{display:none}.tr-s.fold{padding-top:12px;padding-bottom:12px;opacity:.75}.tr-ch2{opacity:.55;font-size:.8rem;transition:transform .2s}.tr-s.fold .tr-ch2{transform:rotate(90deg)}.tr-s:not(.fold){border-color:rgba(34,197,94,.45);background:rgba(255,255,255,.07)}',
       '.tr-pop{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:22px;box-sizing:border-box;backdrop-filter:blur(4px)}',
       '.tr-card{width:min(420px,100%);max-height:70vh;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;background:#141416;color:#ece8df;border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:20px 18px 18px;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:trUp .25s cubic-bezier(.22,1,.36,1)}',
       '@keyframes trUp{from{transform:translateY(40px);opacity:0}}',
@@ -864,21 +863,16 @@ html body.th-member:not(#zz):not(#zy):not(#zq):not(#zp)>*:not(#thApp):not(#thld)
     if (!list.length) return;
     var sec = el('div', 'tr');
     sec.appendChild(el('h3', '', T('خط السير', 'Route')));
-    var oldBox = el('div', 'tr-old');
     list.forEach(function (sx, i) {
-      var cd = el('div', 'tr-s');
+      var cd = el('div', 'tr-s' + (i === 0 ? '' : ' fold'));
       var hd = el('div', 'tr-hd'); hd.appendChild(el('b', '', day(sx.day)));
       var pb = el('button', 'tr-pin'); pb.type = 'button'; pb.title = T('تثبيت على الشاشة', 'Pin on screen'); pb.innerHTML = PINSVG;
-      pb.onclick = function (e) { e.stopPropagation(); pinDay(sx); }; hd.appendChild(pb); cd.appendChild(hd);
-      cd.appendChild(dayBody(sx, false).frag);
-      cd.onclick = function () { routePop(sx, box); };
-      if (i < 5) sec.appendChild(cd); else oldBox.appendChild(cd);
+      pb.onclick = function (e) { e.stopPropagation(); pinDay(sx); }; hd.appendChild(pb);
+      var ch = el('span', 'tr-ch2', '▾'); hd.appendChild(ch); cd.appendChild(hd);
+      var bd = el('div', 'tr-bd'); bd.appendChild(dayBody(sx, false).frag); cd.appendChild(bd);
+      cd.onclick = function () { cd.classList.toggle('fold'); };
+      sec.appendChild(cd);
     });
-    if (list.length > 5) {
-      var m = el('button', 'tr-more', T('أقدم ▾ (' + (list.length - 5) + ')', 'Older ▾ (' + (list.length - 5) + ')')); m.type = 'button';
-      m.onclick = function () { var o = oldBox.classList.toggle('open'); m.textContent = o ? T('إخفاء ▴', 'Hide ▴') : T('أقدم ▾ (' + (list.length - 5) + ')', 'Older ▾ (' + (list.length - 5) + ')'); };
-      sec.appendChild(m); sec.appendChild(oldBox);
-    }
     box.appendChild(sec);
   }
   function drawNew(box) {
@@ -929,12 +923,11 @@ html body.th-member:not(#zz):not(#zy):not(#zq):not(#zp)>*:not(#thApp):not(#thld)
     ['read', 'write', 'listen'].forEach(function (k) { l.appendChild(bucket(k, 'in')); });
     ['role', 'pron', 'arrange'].forEach(function (k) { r.appendChild(bucket(k, 'out')); });
     g.appendChild(l); g.appendChild(r); w.appendChild(g); box.appendChild(w);
-    if (window.thCompassTasks) { try { window.thCompassTasks(box); } catch (x) { } }
   }
   function paintAll(box) {
     return Promise.all([load(), loadRoute()]).then(function () {
       if (!box.isConnected) return;
-      drawNew(box);
+      if (ROUTE && ROUTE.view === 'new') drawNew(box); else show(box);
       appendRoute(box);
     });
   }
