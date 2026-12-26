@@ -38,7 +38,7 @@ const LS = {
 };
 
 /* ---------- state ---------- */
-const S = { tool: 'select', shape: 'rect', color: 'auto', width: 5, sticky: STICKY[0], touchDraw: true, space: false, erMode: 'part', erSize: 36, penOpen: true };
+const S = { tool: 'select', shape: 'rect', color: 'auto', width: 5, sticky: STICKY[0], touchDraw: true, space: false, erMode: 'part', erSize: 36, penOpen: false, grid: (() => { try { return localStorage.getItem('thabit_grid') || ''; } catch { return ''; } })() };
 let cam = { x: innerWidth / 2, y: innerHeight / 2, z: 1 };
 let objs = [], imgs = {}, imgCache = {};
 let sel = null, undo = [], redo = [], editing = null, placing = null;
@@ -54,7 +54,8 @@ if (STUDENT) document.body.classList.add('stu');
 if (viewMode) body.classList.add('view');
 if (LINK) { body.classList.add('view', 'lk'); root.dataset.theme = 'light'; }
 let RO = false;   /* a shared space the student can only look at */
-const canEdit = () => !viewMode && !RO;
+let EYE = false;
+const canEdit = () => !viewMode && !RO && !EYE;
 
 /* ---------- theme / toast / status ---------- */
 const ink = () => root.dataset.theme === 'dark' ? '#f3f3f6' : '#1a1a1f';
@@ -317,10 +318,23 @@ function drawSelection(o) {
     ctx.beginPath(); ctx.arc(d.x, d.y, 3, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
   }
 }
+function drawGrid() {
+  let step = 40 * cam.z; while (step < 14) step *= 5;
+  const W = cv.width / (devicePixelRatio || 1), H = cv.height / (devicePixelRatio || 1);
+  ctx.save(); ctx.strokeStyle = S.grid; ctx.lineWidth = 1;
+  ctx.globalAlpha = S.grid === '#ffffff' || S.grid === '#000000' ? .16 : .22;
+  ctx.beginPath();
+  for (let x = ((cam.x % step) + step) % step; x < W; x += step) { ctx.moveTo(Math.round(x) + .5, 0); ctx.lineTo(Math.round(x) + .5, H); }
+  for (let y = ((cam.y % step) + step) % step; y < H; y += step) { ctx.moveTo(0, Math.round(y) + .5); ctx.lineTo(W, Math.round(y) + .5); }
+  ctx.stroke(); ctx.restore();
+}
 function render() {
   raf = 0;
   const dpr = devicePixelRatio || 1;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(dpr * cam.z, 0, 0, dpr * cam.z, dpr * cam.x, dpr * cam.y);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (S.grid) drawGrid();
   ctx.setTransform(dpr * cam.z, 0, 0, dpr * cam.z, dpr * cam.x, dpr * cam.y);
   for (const o of objs) drawObj(ctx, o);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1118,7 +1132,7 @@ function renderBoards() {
   if (cloud && cloud.admin) {
     const names = cloud.names || {}, mine = boards.filter(b => !b.trainee_id && b.kind !== 'shared'), sh = boards.filter(b => b.kind === 'shared'), st = boards.filter(b => b.trainee_id);
     const by = {}; st.forEach(b => { const n = names[b.trainee_id] || 'طالب'; (by[n] = by[n] || []).push(b); });
-    boardsP.innerHTML = '<b>مساحاتي</b>' + mine.map(row).join('') + '<button class="pill dark" id="newBoardBtn">+ لوحة جديدة</button>'
+    boardsP.innerHTML = (innerWidth <= 640 && cur ? '<div style="font-weight:800;padding:2px 4px 8px;border-bottom:1px solid var(--line,#ddd);margin-bottom:8px">' + esc(cur.name || 'لوحة') + '</div>' : '') + '<b>مساحاتي</b>' + mine.map(row).join('') + '<button class="pill dark" id="newBoardBtn">+ لوحة جديدة</button>'
       + '<b style="display:block;margin-top:12px">المساحات المشتركة</b>' + sh.map(row).join('') + '<button class="pill dark" id="newSharedBtn">+ مساحة مشتركة</button>'
       + '<b style="display:block;margin-top:12px">مساحات الطلاب</b>' + (Object.keys(by).sort().map(n => `<div style="opacity:.7;font-size:12px;margin:8px 4px 2px">${esc(n)}</div>` + by[n].map(row).join('')).join('') || '<div style="opacity:.6;font-size:12px;padding:6px">لسه مفيش طالب عمل مساحة</div>');
     return;
@@ -1628,21 +1642,48 @@ const VOICE = (() => {
   };
 })();
 let lkBusy = false;
+let whoOpen = false;
 async function lkWhoPoll() {
   if (!cloud || !cloud.admin || !cur || document.hidden || lkBusy) return;
   lkBusy = true;
   try {
     const l = await (await cloud.fetch('rpc/admin_space_link_guests', { method: 'POST', body: JSON.stringify({ p_board: cur.id }) })).json();
-    if (!Array.isArray(l) || !l.length) { lkWho.hidden = true; return; }
+    const g2 = Array.isArray(l) ? l.filter(g => !g.is_admin) : [];
+    if (!g2.length) { lkWho.hidden = true; whoOpen = false; return; }
     lkWho.hidden = false;
-    lkWho.innerHTML = l.map(g => `<span class="lkChip">${esc(g.name)}${g.is_admin ? '' : `<button class="${g.can_edit ? 'on' : ''}" data-t="${g.token}" data-g="${g.gid}" data-on="${g.can_edit ? 0 : 1}" title="تعديل"><svg viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button><button class="${g.can_speak ? 'on' : ''}" data-v="1" data-t="${g.token}" data-g="${g.gid}" data-on="${g.can_speak ? 0 : 1}" title="مايك"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>`}</span>`).join('');
+    const ico = { e: '<svg viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>', m: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>', k: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>' };
+    lkWho.innerHTML = `<button class="whoBtn" data-who="1"><i></i>${g2.length} متصل</button>` + (whoOpen ? '<div class="whoList">' + g2.map(g => `<div class="whoRow"><span>${esc(g.name)}</span>`
+      + `<button class="${g.can_edit ? 'on' : ''}" data-t="${g.token}" data-g="${g.gid}" data-on="${g.can_edit ? 0 : 1}" title="تعديل">${ico.e}</button>`
+      + `<button class="${g.can_speak ? 'on' : ''}" data-v="1" data-t="${g.token}" data-g="${g.gid}" data-on="${g.can_speak ? 0 : 1}" title="مايك">${ico.m}</button>`
+      + `<button class="kick" data-kick="1" data-t="${g.token}" data-g="${g.gid}" title="طرد">${ico.k}</button></div>`).join('') + '</div>' : '');
   } catch { } finally { lkBusy = false; }
 }
 lkWho.addEventListener('click', async e => {
+  if (e.target.closest('[data-who]')) { whoOpen = !whoOpen; lkWhoPoll(); return; }
   const b = e.target.closest('button[data-g]'); if (!b) return;
-  try { await cloud.fetch(b.dataset.v ? 'rpc/admin_space_link_voice' : 'rpc/admin_space_link_grant', { method: 'POST', body: JSON.stringify({ p_token: b.dataset.t, p_gid: b.dataset.g, p_on: b.dataset.on === '1' }) }); LIVE.poke(); lkWhoPoll(); } catch (er) { toast('فشل: ' + er.message); }
+  try {
+    if (b.dataset.kick) { if (!confirm('تطرد الشخص ده؟')) return; await cloud.fetch('rpc/admin_space_link_kick', { method: 'POST', body: JSON.stringify({ p_token: b.dataset.t, p_gid: b.dataset.g }) }); }
+    else await cloud.fetch(b.dataset.v ? 'rpc/admin_space_link_voice' : 'rpc/admin_space_link_grant', { method: 'POST', body: JSON.stringify({ p_token: b.dataset.t, p_gid: b.dataset.g, p_on: b.dataset.on === '1' }) });
+    LIVE.poke(); lkWhoPoll();
+  } catch (er) { toast('فشل: ' + er.message); }
 });
 setInterval(lkWhoPoll, 4000);
+
+
+/* ---------- grid / eye / zoom buttons / presence ---------- */
+$('#btnGrid').onclick = () => { const p = $('#gridPop'); const show = p.hidden; document.querySelectorAll('.pop').forEach(x => x.hidden = true); p.hidden = !show; if (!show) return;
+  p.querySelectorAll('.gdot').forEach(b => b.classList.toggle('on', b.dataset.g === S.grid));
+  if (innerWidth > 720) { const r = $('#btnGrid').getBoundingClientRect(); p.style.left = r.right + 10 + 'px'; p.style.top = r.top + r.height / 2 + 'px'; p.style.transform = 'translateY(-50%)'; } else { p.style.left = '54px'; p.style.top = ''; p.style.transform = ''; } };
+$('#gridPop').addEventListener('click', e => { const b = e.target.closest('.gdot'); if (!b) return; S.grid = b.dataset.g; try { localStorage.setItem('thabit_grid', S.grid); } catch { } $('#gridPop').hidden = true; draw(); });
+{ let prev = 'pen';
+  $('#btnView').onclick = () => {
+    EYE = !EYE; body.classList.toggle('eye', EYE); $('#btnView').classList.toggle('on', EYE);
+    document.querySelectorAll('.pop,.sheet').forEach(x => x.hidden = true);
+    if (EYE) { prev = S.tool; sel = null; setTool('hand'); } else { setTool(RO ? 'hand' : (prev === 'hand' ? 'pen' : prev || 'pen')); }
+    draw();
+  }; }
+$('#zmMinus').onclick = () => zoomAt(innerWidth / 2, innerHeight / 2, cam.z / 1.25);
+$('#zmPlus').onclick = () => zoomAt(innerWidth / 2, innerHeight / 2, cam.z * 1.25);
 
 /* ---------- init ---------- */
 addEventListener('resize', resize);

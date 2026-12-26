@@ -45,7 +45,8 @@
   <button class="ib t edit-only" data-tool="sticky" title="ستيكي نوت (S)"><svg viewBox="0 0 24 24"><path d="M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z"/><path d="M15 3v6h6"/></svg></button>
   <button class="ib t edit-only" id="btnShapes" data-tool="shape" title="أشكال (R / O / A / L)"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><circle cx="17" cy="7" r="4"/><path d="M12 14l5 7H7z"/></svg></button>
   <button class="ib edit-only" id="btnImage" title="صورة / لقطة شاشة (أو Paste)"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg></button>
-  <i class="sep edit-only"></i>
+  <i class="sep"></i>
+  <button class="ib" id="btnGrid" title="شبكة (Grid)"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18"/></svg></button>
   <button class="ib edit-only" id="btnTouch" title="اللمس بالإصبع: يرسم / يحرّك فقط"><svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-5.9-2.4L3.4 16a2 2 0 0 1 3.2-2.4L8 15"/></svg></button>
 </div>
 <div class="panel col edit-only" id="undoBar">
@@ -59,6 +60,14 @@
   <button class="ib" data-shape="ellipse" title="دائرة (O)"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9" ry="7"/></svg></button>
   <button class="ib" data-shape="arrow" title="سهم (A)"><svg viewBox="0 0 24 24"><path d="M5 19 19 5M9 5h10v10"/></svg></button>
   <button class="ib" data-shape="line" title="خط (L)"><svg viewBox="0 0 24 24"><path d="M5 19 19 5"/></svg></button>
+</div>
+
+<div class="panel pop" id="gridPop" hidden>
+  <button class="gdot" data-g="" title="من غير شبكة"><i style="background:transparent;border:2px dashed #999"></i></button>
+  <button class="gdot" data-g="#ffffff" title="أبيض"><i style="background:#fff;border:1px solid #bbb"></i></button>
+  <button class="gdot" data-g="#000000" title="أسود"><i style="background:#000"></i></button>
+  <button class="gdot" data-g="#2563eb" title="أزرق"><i style="background:#2563eb"></i></button>
+  <button class="gdot" data-g="#dc2626" title="أحمر"><i style="background:#dc2626"></i></button>
 </div>
 
 <!-- pen / eraser flyout -->
@@ -84,9 +93,12 @@
 
 <!-- bottom right: zoom -->
 <div class="panel" id="zoomBar">
+  <button class="ib" id="zmMinus" title="تصغير"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
   <button class="pill ghost" id="zoomPct" title="رجوع 100%">100%</button>
+  <button class="ib" id="zmPlus" title="تكبير"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
   <div id="zoomWheel" title="اسحب لفوق: تكبير · لتحت: تصغير"><i></i></div>
   <button class="ib" id="btnFit" title="اعرض كل المحتوى (Shift+1)"><svg viewBox="0 0 24 24"><path d="M3 9V5a2 2 0 0 1 2-2h4M21 9V5a2 2 0 0 0-2-2h-4M3 15v4a2 2 0 0 0 2 2h4M21 15v4a2 2 0 0 1-2 2h-4"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg></button>
+  <button class="ib" id="btnView" title="وضع العرض فقط (اضغط تاني للرجوع)"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
 </div>
 
 <!-- boards list -->
@@ -111,7 +123,7 @@
 <div id="toast" hidden></div>
 <input type="file" id="fileIn" accept="image/*" multiple hidden>
 
-<script src="js/board.js?v=20261227b"></script>
-<script src="js/boardadmin.js?v=20261227b"></script>
+<script src="js/board.js?v=20261227c"></script>
+<script src="js/boardadmin.js?v=20261227c"></script>
   
 </html>

@@ -127,3 +127,26 @@ body.lk #btnTheme,body.lk #btnShare,body.lk #btnBoards{display:none!important}
 #vcBtn{width:22px;height:22px;border:0;border-radius:50%;background:transparent;padding:3px;opacity:.28;cursor:pointer;color:#111}
 #vcBtn svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #vcBtn[hidden]{display:none}#vcBtn.on{opacity:1;background:#16a34a;color:#fff}
+
+/* grid / eye / zoom / presence */
+.gdot{width:34px;height:34px;border:0;border-radius:10px;background:transparent;display:grid;place-items:center;cursor:pointer}
+.gdot i{width:20px;height:20px;border-radius:50%;display:block}
+.gdot.on{background:var(--acc2)}
+#gridPop{display:flex;gap:2px;padding:5px}
+@media (pointer:fine){#zoomWheel{display:none!important}}
+@media (pointer:coarse){#zmMinus,#zmPlus{display:none!important}}
+body.eye .panel:not(#zoomBar),body.eye #lkWho,body.eye #lkPen,body.eye .spCur,body.eye #followBtn,body.eye #vcBtn{display:none!important}
+body.eye #zoomBar>*:not(#btnView){display:none!important}
+body.eye #zoomBar{background:var(--panel)}
+#btnView.on{background:var(--acc2);color:var(--acc)}
+@media (max-width:640px){#title,#kindTag{display:none!important}#topLeft{padding:3px}}
+#lkWho{left:auto!important;right:10px;top:calc(68px + env(safe-area-inset-top));bottom:auto!important;display:block!important;max-width:none!important}
+#lkWho .whoBtn{display:flex;align-items:center;gap:6px;margin-left:auto;background:var(--panel,#fff);color:var(--ink,#111);border:1px solid var(--line,#e4e4e7);border-radius:20px;padding:5px 11px;font:700 12px Cairo,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer}
+#lkWho .whoBtn i{width:8px;height:8px;border-radius:50%;background:#16a34a}
+#lkWho .whoList{margin-top:6px;background:var(--panel,#fff);color:var(--ink,#111);border:1px solid var(--line,#e4e4e7);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:6px;min-width:210px}
+#lkWho .whoRow{display:flex;align-items:center;gap:6px;padding:5px 4px;font:600 13px Cairo,sans-serif}
+#lkWho .whoRow span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lkWho .whoRow button{width:28px;height:28px;border:0;border-radius:50%;padding:5px;background:rgba(128,128,128,.15);color:inherit;cursor:pointer}
+#lkWho .whoRow button svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#lkWho .whoRow button.on{background:#16a34a;color:#fff}
+#lkWho .whoRow button.kick{background:#fee2e2;color:#b91c1c}
