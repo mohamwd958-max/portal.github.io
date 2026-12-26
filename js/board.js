@@ -1132,9 +1132,10 @@ function renderBoards() {
   if (cloud && cloud.admin) {
     const names = cloud.names || {}, mine = boards.filter(b => !b.trainee_id && b.kind !== 'shared'), sh = boards.filter(b => b.kind === 'shared'), st = boards.filter(b => b.trainee_id);
     const by = {}; st.forEach(b => { const n = names[b.trainee_id] || 'طالب'; (by[n] = by[n] || []).push(b); });
+    const have = new Set(st.map(b => b.trainee_id)); const none = Object.keys(names).filter(t => !have.has(t)).sort((a, b) => String(names[a]).localeCompare(String(names[b])));
     boardsP.innerHTML = (innerWidth <= 640 && cur ? '<div style="font-weight:800;padding:2px 4px 8px;border-bottom:1px solid var(--line,#ddd);margin-bottom:8px">' + esc(cur.name || 'لوحة') + '</div>' : '') + '<b>مساحاتي</b>' + mine.map(row).join('') + '<button class="pill dark" id="newBoardBtn">+ لوحة جديدة</button>'
       + '<b style="display:block;margin-top:12px">المساحات المشتركة</b>' + sh.map(row).join('') + '<button class="pill dark" id="newSharedBtn">+ مساحة مشتركة</button>'
-      + '<b style="display:block;margin-top:12px">مساحات الطلاب</b>' + (Object.keys(by).sort().map(n => `<div style="opacity:.7;font-size:12px;margin:8px 4px 2px">${esc(n)}</div>` + by[n].map(row).join('')).join('') || '<div style="opacity:.6;font-size:12px;padding:6px">لسه مفيش طالب عمل مساحة</div>');
+      + '<b style="display:block;margin-top:12px">مساحات الطلاب</b>' + (Object.keys(by).sort().map(n => `<div style="opacity:.7;font-size:12px;margin:8px 4px 2px">${esc(n)}</div>` + by[n].map(row).join('')).join('') + (none.length ? '<div style="opacity:.7;font-size:12px;margin:10px 4px 2px">لسه من غير مساحة (دوس تفتحله)</div>' + none.map(t => `<div class="row" data-tid="${t}"><span class="grow">${esc(names[t])}</span><small style="opacity:.55">+ فتح</small></div>`).join('') : '') || '<div style="opacity:.6;font-size:12px;padding:6px">لسه مفيش طلاب</div>');
     return;
   }
   boardsP.innerHTML = '<b>لوحاتي</b>' + boards.map(row).join('') + '<button class="pill dark" id="newBoardBtn">+ لوحة جديدة</button>';
@@ -1185,6 +1186,11 @@ boardsP.addEventListener('click', e => {
     b.kind = 'shared'; openBoard(b.id).then(() => { saveNow(); setTimeout(membersPanel, 600); }); boardsP.hidden = true; return;
   }
   if (e.target.closest('#newBoardBtn')) { saveNow(); openBoard(newBoard().id).then(() => { if (cloud) saveNow(); }); boardsP.hidden = true; return; }
+  const tr = e.target.closest('[data-tid]');
+  if (tr) { const t = tr.dataset.tid; boardsP.hidden = true; toast('جارٍ فتح مساحة الطالب…');
+    (async () => { try { await cloud.fetch('rpc/admin_space_trainee_board', { method: 'POST', body: JSON.stringify({ p_trainee_id: t }) });
+      const id = t + '~main'; if (!boards.some(b => b.id === id)) boards.push({ id, name: 'Space', kind: 'main', trainee_id: t, updated: Date.now() });
+      await openBoard(id); } catch (er) { toast('تعذّر فتح المساحة: ' + er.message); } })(); return; }
   const row = e.target.closest('[data-id]'); if (row) { openBoard(row.dataset.id); boardsP.hidden = true; }
 });
 $('#btnBoards').onclick = () => { shareP.hidden = true; renderBoards(); boardsP.hidden = !boardsP.hidden; };
@@ -1481,8 +1487,35 @@ function linkApi() {
   };
 }
 const lkPen = document.createElement('button');
+function adminLoginUI() {
+  const o = document.createElement('div'); o.className = 'lkOv';
+  o.innerHTML = '<form class="lkCard"><b>فتح كل مساحاتي (أدمن)</b><input id="alE" dir="ltr" placeholder="Email" autocomplete="username" required><input id="alP" type="password" dir="ltr" placeholder="Password" autocomplete="current-password" required><input id="alC" dir="ltr" inputmode="numeric" placeholder="كود التحقق (لو مفعّل)" autocomplete="one-time-code" maxlength="6"><div class="lkErr"></div><div class="lkRow"><button type="button" data-x>إلغاء</button><button type="submit" class="go">دخول</button></div></form>';
+  document.body.appendChild(o);
+  const err = o.querySelector('.lkErr'); o.querySelector('[data-x]').onclick = () => o.remove();
+  o.querySelector('form').onsubmit = async e => {
+    e.preventDefault(); err.textContent = '';
+    const em = o.querySelector('#alE').value.trim(), pw = o.querySelector('#alP').value, code = o.querySelector('#alC').value.trim();
+    const H = { apikey: LKKEY, 'Content-Type': 'application/json' };
+    try {
+      let r = await fetch(`${LKSB}/auth/v1/token?grant_type=password`, { method: 'POST', headers: H, body: JSON.stringify({ email: em.includes('@') ? em : em + '@thabit.com', password: pw }) });
+      let g = await r.json(); if (!r.ok || !g.access_token) { err.textContent = 'بيانات غلط'; return; }
+      const u = await (await fetch(`${LKSB}/auth/v1/user`, { headers: Object.assign({}, H, { Authorization: 'Bearer ' + g.access_token }) })).json();
+      const f = ((u && u.factors) || []).find(x => x.factor_type === 'totp' && x.status === 'verified');
+      if (f) {
+        if (!/^\d{6}$/.test(code)) { err.textContent = 'اكتب كود التحقق (6 أرقام)'; return; }
+        const h2 = Object.assign({}, H, { Authorization: 'Bearer ' + g.access_token });
+        const c = await (await fetch(`${LKSB}/auth/v1/factors/${f.id}/challenge`, { method: 'POST', headers: h2, body: '{}' })).json();
+        const v = await fetch(`${LKSB}/auth/v1/factors/${f.id}/verify`, { method: 'POST', headers: h2, body: JSON.stringify({ challenge_id: c.id, code }) });
+        g = await v.json(); if (!v.ok || !g.access_token) { err.textContent = 'الكود غلط'; return; }
+      }
+      localStorage.setItem('thabit_admin_session', JSON.stringify({ access_token: g.access_token, refresh_token: g.refresh_token, expires_at: g.expires_at || Math.floor(Date.now() / 1000) + (g.expires_in || 3600) }));
+      location.replace(location.pathname + '?b=' + encodeURIComponent(LK.board || '') + '&admin');
+    } catch { err.textContent = 'تعذّر الاتصال'; }
+  };
+}
 function lkPaint() {
   lkPen.hidden = LK.locked && !LK.can;
+  if (LK.admin && !$('#lkFull')) { const b = document.createElement('button'); b.id = 'lkFull'; b.type = 'button'; b.className = 'ib'; b.title = 'فتح كل مساحاتي'; b.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>'; b.onclick = adminLoginUI; $('#topLeft').prepend(b); }
   lkPen.classList.toggle('on', LK.can);
   lkPen.title = LK.can ? 'التعديل مفعّل' : 'تعديل';
 }
@@ -1498,7 +1531,7 @@ async function lkHello() {
     const r = await lkRpc('space_link_hello', { p_link: LINK, p_gid: LK.gid });
     if (r && r.closed) { lkPen.hidden = true; $('#goneTxt').textContent = 'الرابط ده اتقفل أو خلصت مدته'; $('#gone').hidden = false; return; }
     if (!r || !r.ok) return;
-    const was = LK.can, wasS = LK.speak; LK.name = r.name; LK.locked = !!r.locked; LK.can = !!r.can_edit; LK.speak = !!r.can_speak;
+    const was = LK.can, wasS = LK.speak; LK.admin = !!r.is_admin; LK.name = r.name; LK.locked = !!r.locked; LK.can = !!r.can_edit; LK.speak = !!r.can_speak;
     if (LK.speak && !wasS) toast('تقدر تتكلم دلوقتي 🎙');
     VOICE.paint();
     lkPaint(); if (was !== LK.can && cur) lkApply();
