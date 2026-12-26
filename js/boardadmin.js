@@ -12,7 +12,7 @@
   const EMBED = !!document.getElementById('adminModalOverlay');
   /* ?student معناها: فتح مباشر بتوكن مؤقت لمساحة المتدرب نفسه (مثلاً من لينك مشاركة) —
      مينفعش نحمّل لوحة الأدمن فوقها حتى لو فيه جلسة أدمن قديمة متخزّنة في نفس المتصفح/الويب-فيو. */
-  if (!EMBED && (Q.has('student') || !Q.has('admin') && !hasSession())) return;
+  if (!EMBED && (Q.has('student') || Q.has('l') || /[#&]t=.+[#&]?/.test(location.hash) && /[#&]u=/.test(location.hash) || !Q.has('admin') && !hasSession())) return;
   let frame = null;
   const TB = () => (frame ? frame.contentWindow.ThabitBoard : window.ThabitBoard);
   if (!EMBED && !window.ThabitBoard) { console.error('[board-admin] board.js لازم يتحمّل الأول'); return; }
