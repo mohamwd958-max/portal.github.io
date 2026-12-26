@@ -1175,7 +1175,7 @@ boardsP.addEventListener('click', e => {
 });
 $('#btnBoards').onclick = () => { shareP.hidden = true; renderBoards(); boardsP.hidden = !boardsP.hidden; };
 function renderShare() {
-  if (cloud && cloud.admin && cur) { renderLinkShare(); return; }
+  if (cloud && cloud.admin && cur) { renderLinkShare(); makeLink(); return; }
   const link = location.origin + location.pathname + '?b=' + cur.id + '&mode=view';
   shareP.innerHTML = `<b>مشاركة</b><small>${cloud ? 'اللوحة محفوظة في السحابة. روابط الجلسات المشتركة جاية في المرحلة 3' : 'الرابط بيفتح على نفس الجهاز لحد ما نربط السيرفر'}</small><input id="shLink" readonly dir="ltr" value="${esc(link)}"><button class="pill dark" id="shCopy">نسخ الرابط</button><hr><button class="pill" id="shPng">حفظ كصورة</button><button class="pill" id="shExp">تصدير ملف</button><button class="pill" id="shImp">استيراد ملف</button>`;
 }
@@ -1516,16 +1516,15 @@ async function linkBoot() {
 /* admin side: create the link, send it, and see who is inside (pencil per person) */
 async function makeLink() {
   try {
-    toast('جارٍ إنشاء الرابط…'); saveNow(); await flush();
-    const t = await (await cloud.fetch('rpc/admin_space_link_create', { method: 'POST', body: JSON.stringify({ p_board: cur.id }) })).json();
-    if (typeof t !== 'string') throw new Error((t && t.message) || 'failed');
-    $('#shLink').value = location.origin + location.pathname + '?l=' + t; $('#lkOut').hidden = false;
-    try { const k = await (await cloud.fetch('rpc/admin_space_link_key', { method: 'POST', body: JSON.stringify({ p_token: t }) })).json(); if (typeof k === 'string') $('#shOwn').value = $('#shLink').value + '#k=' + k; } catch { }
-    toast('الرابط جاهز');
+    saveNow(); await flush();
+    const r = await (await cloud.fetch('rpc/admin_space_board_share', { method: 'POST', body: JSON.stringify({ p_board: cur.id }) })).json();
+    if (!r || typeof r.view !== 'string') throw new Error((r && r.message) || 'failed');
+    $('#shLink').value = location.origin + location.pathname + '?l=' + r.view; $('#lkOut').hidden = false;
+    $('#shOwn').value = $('#shLink').value + '#k=' + r.owner;
   } catch (e) { toast('تعذّر إنشاء الرابط: ' + e.message); }
 }
 function renderLinkShare() {
-  shareP.innerHTML = '<b>مشاركة</b><small>الرابط عرض فقط للكل. القلم الصغير فوق يمين بيطلب login، وإنت بتديهم إذن التعديل من تحت.</small><button class="pill dark" id="lkNew">إنشاء رابط جديد</button><div id="lkOut" hidden><input id="shLink" readonly dir="ltr"><div class="lkRow"><button class="pill dark" id="lkCopy">نسخ</button><button class="pill" id="lkWa">واتساب</button></div><small>رابطك إنت (تعديل كامل من أي جهاز من غير login) — ما تبعتوش لحد:</small><input id="shOwn" readonly dir="ltr"><div class="lkRow"><button class="pill dark" id="lkCopyO">نسخ رابطي</button></div></div><hr><button class="pill" id="shPng">حفظ كصورة</button><button class="pill" id="shExp">تصدير ملف</button><button class="pill" id="shImp">استيراد ملف</button>';
+  shareP.innerHTML = '<b>مشاركة</b><small>رابط <b>عرض فقط</b> (ثابت): للطالب أو أي حد، والتعديل بالقلم وlogin أو بإذنك من تحت.</small><div id="lkOut" hidden><input id="shLink" readonly dir="ltr"><div class="lkRow"><button class="pill dark" id="lkCopy">نسخ</button><button class="pill" id="lkWa">واتساب</button></div><small><b>تعديل كامل</b>: رابطك الشخصي، من أي جهاز من غير login. ما تبعتوش لحد:</small><input id="shOwn" readonly dir="ltr"><div class="lkRow"><button class="pill dark" id="lkCopyO">نسخ رابط التعديل</button></div></div><hr><button class="pill" id="shPng">حفظ كصورة</button><button class="pill" id="shExp">تصدير ملف</button><button class="pill" id="shImp">استيراد ملف</button>';
 }
 const lkWho = document.createElement('div'); lkWho.id = 'lkWho'; lkWho.hidden = true; document.body.appendChild(lkWho);
 /* ---------- voice: WebRTC mesh, signalling over the board's live channel ---------- */
