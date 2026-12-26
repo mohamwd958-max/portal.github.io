@@ -774,16 +774,46 @@ $('#btnRedo').onclick = doRedo;
 $('#zoomPct').onclick = () => zoomAt(innerWidth / 2, innerHeight / 2, 1);
 $('#btnFit').onclick = fit;
 if ($('#btnTouch')) $('#btnTouch').onclick = e => { S.touchDraw = !S.touchDraw; e.currentTarget.classList.toggle('on', S.touchDraw); toast(S.touchDraw ? 'الإصبع يرسم ويحرّك' : 'الإصبع يحرّك اللوحة فقط'); };
-$('#btnImage').onclick = () => togglePop($('#imgPop'), $('#btnImage'));
+$('#btnImage').onclick = () => { scrShow(); togglePop($('#imgPop'), $('#btnImage')); };
 document.querySelectorAll('[data-img]').forEach(b => b.addEventListener('click', () => {
   $('#imgPop').hidden = true;
   const k = b.dataset.img;
-  k === 'file' ? $('#fileIn').click() : startScreenshot(k);
+  k === 'file' ? $('#fileIn').click() : k === 'scr' ? scratchPicker() : startScreenshot(k);
 }));
 $('#fileIn').onchange = e => { [...e.target.files].forEach(f => addImage(f)); e.target.value = ''; };
 $('#btnExportV').onclick = exportPng;
 
 /* ---------- images & screenshots ---------- */
+function addFromSrc(src) {
+  const im = new Image(); im.crossOrigin = 'anonymous';
+  im.onload = () => {
+    const { ref, c } = packImage(im, im.naturalWidth, im.naturalHeight, 'image/png');
+    const w = Math.min(c.width, 500 / cam.z), h = w * c.height / c.width, p = toWorld(innerWidth / 2, innerHeight / 2);
+    checkpoint(); const o = { id: uid(), t: 'i', ref, x: p.x - w / 2, y: p.y - h / 2, w, h };
+    objs.push(o); setTool('select'); sel = o; dirty(); draw(); renderProps();
+  };
+  im.onerror = () => toast('تعذّر تحميل الصورة');
+  im.src = src;
+}
+/* "خربشات" = the images saved on the trainer's own board (admin-main) */
+async function scratchPicker() {
+  if (!cloud || !cloud.admin) { toast('خربشات متاحة للأدمن بس'); return; }
+  toast('جارٍ تحميل خربشاتك…');
+  let list = [];
+  try {
+    const r = await (await cloud.fetch('space_boards?select=data&id=eq.' + encodeURIComponent(CLOUD_MAIN))).json();
+    const d = r && r[0] && r[0].data || {}; list = Object.values(d.imgs || {}).filter(Boolean);
+  } catch (e) { toast('تعذّر تحميل خربشات'); return; }
+  if (!list.length) { toast('مفيش صور في خربشاتك لسه'); return; }
+  const o = document.createElement('div'); o.className = 'lkOv';
+  o.innerHTML = '<div class="lkCard" style="max-width:420px;max-height:80vh;overflow:auto"><b>اختار صورة من خربشات</b><div class="scrGrid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px"></div><button class="pill" data-x>إغلاق</button></div>';
+  document.body.appendChild(o);
+  const g = o.querySelector('.scrGrid');
+  list.forEach(src => { const i = document.createElement('img'); i.src = src; i.style.cssText = 'width:100%;aspect-ratio:1;object-fit:contain;background:#f3f5f4;border-radius:10px;cursor:pointer'; i.onclick = () => { o.remove(); addFromSrc(src); }; g.appendChild(i); });
+  o.querySelector('[data-x]').onclick = () => o.remove(); o.onclick = e => { if (e.target === o) o.remove(); };
+}
+function scrShow() { const b = $('#scrBtn'); if (b) b.hidden = !(cloud && cloud.admin); }
+
 function packImage(src, w, h, mime, max = CFG.maxImg) {
   const k = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas');
   c.width = Math.round(w * k); c.height = Math.round(h * k);
