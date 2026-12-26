@@ -1430,6 +1430,27 @@ async function nativeBoot() {
   if (tid) api.pickTrainee = tid;
   await enterCloud(api);
 }
+/* a plain board.html opened where the admin is already signed in (same browser): use that session */
+async function sessionBoot() {
+  const SK = 'thabit_admin_session';
+  let tok = '';
+  const refresh = async () => {
+    const x = JSON.parse(localStorage.getItem(SK) || 'null');
+    if (x && x.access_token && x.expires_at && x.expires_at * 1000 - Date.now() > 120000) { tok = x.access_token; return; }
+    const r = await fetch(`${LKSB}/auth/v1/token?grant_type=refresh_token`, { method: 'POST', headers: { apikey: LKKEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: x.refresh_token }) });
+    const g = await r.json(); if (!r.ok || !g.access_token) throw new Error('session');
+    tok = g.access_token;
+    localStorage.setItem(SK, JSON.stringify(Object.assign({}, x, { access_token: g.access_token, refresh_token: g.refresh_token || x.refresh_token, expires_at: g.expires_at || Math.floor(Date.now() / 1000) + (g.expires_in || 3600) })));
+  };
+  try { await refresh(); } catch { toast('جلسة الأدمن خلصت، سجّل دخول من لوحة الأدمن'); return; }
+  setInterval(() => refresh().catch(() => { }), 5 * 60 * 1000);
+  const api = {
+    admin: true, names: {}, url: LKSB, key: LKKEY, token: () => tok, mainName: () => 'Space',
+    fetch: (p, o = {}) => fetch(`${LKSB}/rest/v1/${p}`, Object.assign({}, o, { headers: Object.assign({ apikey: LKKEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, o.headers || {}) }))
+  };
+  try { const r = await (await api.fetch('trainee_credentials?select=trainee_id,who')).json(); (r || []).forEach(x => { if (x.trainee_id) api.names[x.trainee_id] = x.who; }); } catch { }
+  await enterCloud(api);
+}
 function linkApi() {
   const res = v => ({ ok: true, json: async () => v });
   return {
@@ -1638,7 +1659,7 @@ if (!LINK) setTheme(NATIVE_LIGHT() ? 'light' : LS.get('thabit_theme', 'light'));
 if (!boards.length && !STUDENT) newBoard();
 resize();
 const want = params.get('b');
-if (LINK) { setTool('pen'); linkBoot(); } else if (NATIVE) { setTool('pen'); nativeBoot(); } else if (STUDENT) { setTool('pen'); enterCloud(studentApi()); } else {
+if (LINK) { setTool('pen'); linkBoot(); } else if (NATIVE) { setTool('pen'); nativeBoot(); } else if (STUDENT) { setTool('pen'); enterCloud(studentApi()); } else if (hasAdminSession()) { setTool('pen'); sessionBoot(); } else {
 if (want && !boards.some(b => b.id === want) && !params.has('admin') && !hasAdminSession()) {
   if (viewMode) { $('#goneTxt').textContent = 'اللوحة غير موجودة على هذا الجهاز'; $('#gone').hidden = false; }
   else boards.unshift({ id: want, name: 'لوحة بدون اسم', updated: Date.now() });
