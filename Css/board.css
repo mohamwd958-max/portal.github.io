@@ -104,7 +104,13 @@ body.stu #btnShare{display:none!important}body.stu:not(.canx) #btnFull{display:n
   #status{top:auto;bottom:calc(16px + env(safe-area-inset-bottom));left:50%}
   #propBar{bottom:calc(64px + env(safe-area-inset-bottom));left:calc(50% + 24px);max-width:calc(100vw - 70px)}
   #shapePop,#imgPop,#penPop{left:54px}
+  /* تحديد (السهم): بياخد مساحة من البار على الموبايل بلاش، يتحط لوحده عايم تحت على اليمين */
+  #toolbar [data-tool="select"]{position:fixed;left:auto;right:calc(10px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));top:auto;z-index:40;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
 }
+
+/* بث (Broadcast): المتفرّج ماسك مكانه بس، مفيش أي زرار أو تفاعل خالص غير اللي الأدمن بيعمله */
+body.bclock #cv{pointer-events:none}
+body.bclock #follPill,body.bclock #toolbar,body.bclock #undoBar,body.bclock #zoomBar,body.bclock #propBar,body.bclock #kbBar,body.bclock #lkWho,body.bclock #status{display:none!important}
 
 /* share link: pen, login, who's inside */
 body.lk #btnTheme,body.lk #btnShare,body.lk #btnBoards{display:none!important}

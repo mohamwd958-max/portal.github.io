@@ -1486,8 +1486,8 @@ const LIVE = (() => {
     }
     if (ev === 'view') {
       if (cloud && cloud.admin) return;
-      if (!p.on) { FOLLOW.on = false; FOLLOW.free = false; follPaint(); return; }
-      FOLLOW.on = true; FOLLOW.last = p; follPaint(); if (!FOLLOW.free) followApply(p); return;
+      if (!p.on) { FOLLOW.on = false; document.body.classList.remove('bclock'); follPaint(); return; }
+      FOLLOW.on = true; FOLLOW.last = p; document.body.classList.add('bclock'); follPaint(); followApply(p); return;
     }
     if (ev === 'hello') { if (cur && cur.id === boardId) { push(true); if (FOLLOW.mine) view(true); } VOICE.hello(); return; }
     if (ev === 'rights' && STUDENT && cloud) { refreshRights(); return; }
@@ -2007,7 +2007,7 @@ function follPaint() {
 }
 { const fb = $('#btnFollow');
   fb.onclick = () => { FOLLOW.mine = !FOLLOW.mine; fb.classList.toggle('grn', FOLLOW.mine); LIVE.view(FOLLOW.mine); toast(FOLLOW.mine ? 'الكل بيتابعك دلوقتي' : 'وقفت البث'); };
-  setInterval(() => { fb.hidden = !(cloud && cloud.admin && cur); }, 1500);
+  setInterval(() => { fb.hidden = !((cloud && cloud.admin && cur) || (LINK && LK.admin && LK.can && cur)); }, 1500);
   const _render = render; render = function () { _render(); if (FOLLOW.mine) { clearTimeout(follT); follT = setTimeout(() => LIVE.view(true), 70); } };
 }
 
