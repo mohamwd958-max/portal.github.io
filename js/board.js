@@ -725,6 +725,13 @@ function edit(o) {
     delete o._new; dirty(); draw(); renderProps();
   };
   ta.addEventListener('input', () => { o.text = ta.value; place(); centerTyping(); if (cloud) dirty(); });   /* others watch it being typed, letter by letter */
+  /* pressing the empty margin just inside the border = grab the box (move), not caret placement */
+  ta.addEventListener('pointerdown', e => {
+    const r = ta.getBoundingClientRect(), m = Math.min(10, r.width / 4, r.height / 4);
+    if (e.clientX > r.left + m && e.clientX < r.right - m && e.clientY > r.top + m && e.clientY < r.bottom - m) return;
+    e.preventDefault(); e.stopPropagation(); ta._f = 1; ta.blur();
+    cv.dispatchEvent(new PointerEvent('pointerdown', { pointerId: e.pointerId, pointerType: e.pointerType, clientX: e.clientX, clientY: e.clientY, button: e.button, buttons: e.buttons, isPrimary: true, bubbles: true }));
+  });
   ta.addEventListener('keydown', e => {
     e.stopPropagation();
     if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); ta._f = 1; ta.blur(); }
