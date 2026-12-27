@@ -43,3 +43,10 @@ Fix plan: stream stroke points every ~50ms (`stroke` event by object id), send p
 
 ## F. Later (not now)
 Laser pointer + spotlight (dim layer with a bright spot ~1–2 words wide), rich per-letter text, shapes as live objects (connectors from mid-edge handles, text inside, border style/opacity/radius).
+
+## STATUS (2026-12-27)
+Done & pushed: A (column width/eye), B (one-tap text bar under text, typing bar above keyboard with B/I/U/S/size/colour, camera 80%, handles smaller, border while editing),
+C (free-form dotted lasso, live highlight, move/delete all), D (per-object `ops` events, `sk` live stroke streaming, full snapshot only on hello + every 10s if changed),
+E (follow mode: admin button `#btnFollow`, `view` event, viewers camera-locked with pill "بتتابع الأدمن · حر").
+Not verifiable from the sandbox (Supabase realtime is blocked): D and E need a real two-device test. Per-letter text formatting intentionally NOT built (owner: not wanted on phone).
+Left: laser/spotlight (F), live shapes (F).

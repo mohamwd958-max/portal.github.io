@@ -423,8 +423,9 @@ function fit() {
   const pad = 90, z = clamp(Math.min((innerWidth - pad * 2) / Math.max(b.w, 1), (innerHeight - pad * 2) / Math.max(b.h, 1)), CFG.minZoom, 2);
   cam.z = z; cam.x = innerWidth / 2 - (b.x + b.w / 2) * z; cam.y = innerHeight / 2 - (b.y + b.h / 2) * z; draw(); dirty(true);
 }
+const camLocked = () => FOLLOW.on && !FOLLOW.free && !(cloud && cloud.admin);
 cv.addEventListener('wheel', e => {
-  e.preventDefault(); closeEditor();
+  e.preventDefault(); if (camLocked()) return; closeEditor();
   const mouseWheel = e.deltaX === 0 && Math.abs(e.deltaY) >= 50 && Number.isInteger(e.deltaY);
   /* وضع "العجلة تكبّر/تصغّر" (الافتراضي) أو "العجلة تحرّك": زرار صغير جنب أزرار التكبير */
   if (e.ctrlKey || e.metaKey || (S.wheelZoom ? e.deltaX === 0 : mouseWheel)) zoomAt(e.clientX, e.clientY, cam.z * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015)));
@@ -442,6 +443,7 @@ function cancelGesture() {
   g = null; draw();
 }
 function startPinch() {
+  if (camLocked()) return;
   const [a, b] = [...ptrs.values()];
   pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, cam: { ...cam } };
 }
@@ -467,13 +469,13 @@ cv.addEventListener('pointerdown', e => {
   cv.setPointerCapture(e.pointerId);
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (placing && e.button === 0) { placeShot(e.clientX, e.clientY); return; }
-  if (ptrs.size === 2) { cancelGesture(); startPinch(); return; }
+  if (ptrs.size === 2) { cancelGesture(); if (!camLocked()) startPinch(); return; }
   if (ptrs.size > 2) return;
   const touch = e.pointerType === 'touch';
   const w = toWorld(e.clientX, e.clientY);
   const tool = S.tool;
   const pan = e.button === 1 || e.button === 2 || tool === 'hand' || S.space || !canEdit() || (touch && !S.touchDraw);
-  const startPan = () => { g = { k: 'pan', id: e.pointerId, sx: e.clientX, sy: e.clientY, cx: cam.x, cy: cam.y }; body.dataset.panning = '1'; };
+  const startPan = () => { if (camLocked()) return; g = { k: 'pan', id: e.pointerId, sx: e.clientX, sy: e.clientY, cx: cam.x, cy: cam.y }; body.dataset.panning = '1'; };
   if (pan) { startPan(); return; }
   if (e.button !== 0 && e.pointerType === 'mouse') return;
   const tol = 8 / cam.z;
@@ -593,7 +595,7 @@ cv.addEventListener('pointermove', e => {
   else if (g.k === 'draw') {
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
     for (const ev of (evs.length ? evs : [e])) { const p = toWorld(ev.clientX, ev.clientY); g.o.pts.push([p.x, p.y]); }
-    draw();
+    LIVE.stroke(g.o); draw();
   }
   else if (g.k === 'shape') {
     g.o.x2 = w.x; g.o.y2 = w.y;
@@ -1095,7 +1097,7 @@ async function pump() {
       for (const o of j.objs) if (!cloud.noUpload && o.t === 'i' && j.imgs[o.ref] && j.imgs[o.ref].startsWith('data:')) {
         try {
           const url = await uploadImg(id, o.ref, j.imgs[o.ref]);
-          j.imgs[o.ref] = url; if (cur === j.b && imgs[o.ref]) imgs[o.ref] = url;   /* الصورة بقت لينك مش base64 */
+          j.imgs[o.ref] = url; if (cur === j.b && imgs[o.ref]) { imgs[o.ref] = url; LIVE.push(); }   /* الصورة بقت لينك مش base64 */
         } catch (e) { toast('تعذّر رفع صورة (هتتحفظ جوه اللوحة): ' + e.message); }
       }
       const b = j.b;
@@ -1444,7 +1446,30 @@ const LIVE = (() => {
     if (ev === 'adm') { LIVE_ADM = Date.now(); return; }   /* the trainer is inside this board: students then get the mic button too */
     if (ev[0] === 'v' && ev !== 'v') { VOICE.on(ev, p); return; }
     if (ev === 'pt') return;   /* no moving dots for anybody: they only distract */
-    if (ev === 'hello') { if (cur && cur.id === boardId) push(true); VOICE.hello(); return; }
+    if (ev === 'sk' && cur && cur.id === boardId) {
+      let o = objs.find(x => x.id === p.id);
+      if (!o) { o = { id: p.id, t: 's', pts: [], color: (p.meta && p.meta.color) || 'auto', w: (p.meta && p.meta.w) || 4, hl: !!(p.meta && p.meta.hl), _r: 1 }; objs.push(o); }
+      if (o._r) { o.pts.length = Math.min(o.pts.length, p.i); o.pts.push(...p.pts); draw(); }
+      return;
+    }
+    if (ev === 'ops' && cur && cur.id === boardId && Array.isArray(p.upd)) {
+      const m = new Map(objs.map(o => [o.id, o])), mine = (editing && editing.o.id) || (g && g.o && g.o.id);
+      for (const u of p.upd) if (u.id !== mine) m.set(u.id, u);
+      for (const id of (p.del || [])) if (id !== mine) m.delete(id);
+      const out = []; for (const id of (p.ids || [])) if (m.has(id)) { out.push(m.get(id)); m.delete(id); }
+      m.forEach(o => out.push(o));
+      Object.assign(imgs, p.imgs || {}); objs = out;
+      if ((p.ids || []).some(id => !m.has(id) && !out.some(o => o.id === id))) { send('hello', { from: me.id }); }
+      if (sel) sel = objs.find(o => o.id === sel.id) || null;
+      if (objs.some(o => o.t === 'i' && !imgs[o.ref])) { clearTimeout(needImg); needImg = setTimeout(() => { if (cur) openBoard(cur.id); }, 1800); }
+      draw(); return;
+    }
+    if (ev === 'view') {
+      if (cloud && cloud.admin) return;
+      if (!p.on) { FOLLOW.on = false; FOLLOW.free = false; follPaint(); return; }
+      FOLLOW.on = true; FOLLOW.last = p; follPaint(); if (!FOLLOW.free) followApply(p); return;
+    }
+    if (ev === 'hello') { if (cur && cur.id === boardId) { push(true); if (FOLLOW.mine) view(true); } VOICE.hello(); return; }
     if (ev === 'rights' && STUDENT && cloud) { refreshRights(); return; }
     if (ev === 'rights' && LINK) { LK.hello && LK.hello(); return; }
     if (ev === 'bye') { VOICE.gone(p.from); const x = peers.get(p.from); if (x) { x.el.remove(); peers.delete(p.from); } return; }
@@ -1464,14 +1489,47 @@ const LIVE = (() => {
       if (r.kind !== cur.kind) { cur.kind = r.kind; await openBoard(cur.id); toast(r.kind === 'shared-edit' ? 'تقدر تعدّل دلوقتي ✎' : 'التعديل اتقفل، عرض بس'); }
     } catch { }
   }
+  /* ---- instant sync: per-object ops + live strokes (the whole board is sent only to newcomers / as a safety net) ---- */
+  const lastSig = new Map(); let lastFull = 0, fullDirty = false;
+  const sigOf = o => {
+    const p = o.pts; return [o.t, o.x, o.y, o.w, o.h, o.x1, o.y1, o.x2, o.y2, o.text, o.color, o.fs, o.fit, o.b, o.i, o.u, o.s, o.lock, o.ref, o.k, o.from && o.from.id, o.to && o.to.id,
+      p ? p.length + ':' + p[0][0] + ':' + p[0][1] + ':' + p[p.length - 1][0] + ':' + p[p.length - 1][1] : '', o.t === 'i' ? (imgs[o.ref] || '').slice(0, 5) : ''].join('|');
+  };
+  const clean = (k, v) => k[0] === '_' ? undefined : v;
+  const imgUrls = list => { const u = {}; list.forEach(o => { if (o.t === 'i' && imgs[o.ref]) { const s = imgs[o.ref]; if (/^https?:/.test(s) || s.length < 600000) u[o.ref] = s; } }); return u; };
+  function pushFull() {
+    if (!topic || RO) return; lastPush = Date.now(); lastFull = lastPush; fullDirty = false;
+    lastSig.clear(); objs.forEach(o => lastSig.set(o.id, sigOf(o)));
+    send('objs', { from: me.id, at: lastPush, objs: JSON.parse(snap()), imgs: imgUrls(objs) });
+  }
+  function pushOps() {
+    if (!topic || RO) return; lastPush = Date.now();
+    const upd = [], seen = new Set(), del = [];
+    for (const o of objs) { seen.add(o.id); const s = sigOf(o); if (lastSig.get(o.id) !== s) { lastSig.set(o.id, s); upd.push(o); } }
+    lastSig.forEach((_, id) => { if (!seen.has(id)) { del.push(id); lastSig.delete(id); } });
+    if (!upd.length && !del.length) return;
+    fullDirty = true;
+    send('ops', { from: me.id, at: lastPush, upd: JSON.parse(JSON.stringify(upd, clean)), del, ids: objs.map(o => o.id), imgs: imgUrls(upd) });
+  }
   function push(now) {
     if (!topic || RO) return;
-    const go = () => {
-      lastPush = Date.now(); const urls = {};
-      objs.forEach(o => { if (o.t === 'i' && imgs[o.ref] && /^https?:/.test(imgs[o.ref])) urls[o.ref] = imgs[o.ref]; });
-      send('objs', { from: me.id, at: lastPush, objs: JSON.parse(snap()), imgs: urls });
-    };
-    clearTimeout(pushT); if (now || Date.now() - lastPush > 120) go(); else pushT = setTimeout(go, 120);
+    if (now === true) { pushFull(); return; }
+    clearTimeout(pushT);
+    const wait = 40 - (Date.now() - lastPush);
+    if (wait <= 0) pushOps(); else pushT = setTimeout(pushOps, wait);
+  }
+  setInterval(() => { if (topic && fullDirty && Date.now() - lastFull > 10000 && !(g && g.k) && !editing) pushFull(); }, 5000);
+  const sk = new Map();
+  function stroke(o) {
+    if (!topic || RO) return; let s = sk.get(o.id); const t = Date.now();
+    if (!s) { s = { n: 0, t: 0 }; sk.set(o.id, s); if (sk.size > 20) sk.delete(sk.keys().next().value); }
+    if (t - s.t < 40 && s.n) return; s.t = t;
+    const pts = o.pts.slice(s.n); if (!pts.length) return;
+    send('sk', { from: me.id, id: o.id, i: s.n, pts, meta: s.n ? undefined : { color: o.color, w: o.w, hl: !!o.hl } }); s.n = o.pts.length;
+  }
+  function view(on) {
+    if (!topic) return; const z = cam.z;
+    send('view', { from: me.id, on: !!on, cx: (innerWidth / 2 - cam.x) / z, cy: (innerHeight / 2 - cam.y) / z, z, vw: innerWidth, vh: innerHeight });
   }
   addEventListener('pointermove', e => {
     return;
@@ -1494,7 +1552,7 @@ const LIVE = (() => {
       } catch { }
     },
     send, me, adminHere: () => Date.now() - LIVE_ADM < 12000,
-    push: () => push(false),
+    push: () => push(false), stroke, view,
     poke: () => send('rights', { from: me.id })
   };
 })();
@@ -1907,6 +1965,27 @@ kbBar.addEventListener('click', e => {
   else o[k] = !o[k];
   dirty(); editing.restyle(); paintKb(); centerTyping();
 });
+
+/* ---------- follow mode ("اتبعني"): the admin broadcasts his view, everybody else sees the same area ---------- */
+const FOLLOW = { on: false, free: false, mine: false, last: null };
+function followApply(p) {
+  const wp = p.vw / p.z, hp = p.vh / p.z;   /* world rect the presenter sees */
+  const z = clamp(Math.min(innerWidth / wp, innerHeight / hp), CFG.minZoom, CFG.maxZoom);
+  cam.z = z; cam.x = innerWidth / 2 - p.cx * z; cam.y = innerHeight / 2 - p.cy * z; draw();
+}
+let follT = 0;
+function follPaint() {
+  let pill = $('#follPill');
+  if (!pill) { pill = document.createElement('div'); pill.id = 'follPill'; pill.className = 'panel'; document.body.appendChild(pill); pill.onclick = () => { FOLLOW.free = !FOLLOW.free; if (!FOLLOW.free && FOLLOW.last) followApply(FOLLOW.last); follPaint(); }; }
+  const show = FOLLOW.on && !(cloud && cloud.admin);
+  pill.hidden = !show; if (!show) return;
+  pill.innerHTML = FOLLOW.free ? '<i class="dot off"></i> متابعة الأدمن متوقفة · <b>تابعه</b>' : '<i class="dot"></i> بتتابع الأدمن · <b>حر</b>';
+}
+{ const fb = $('#btnFollow');
+  fb.onclick = () => { FOLLOW.mine = !FOLLOW.mine; fb.classList.toggle('grn', FOLLOW.mine); LIVE.view(FOLLOW.mine); toast(FOLLOW.mine ? 'الكل بيتابعك دلوقتي' : 'وقفت البث'); };
+  setInterval(() => { fb.hidden = !(cloud && cloud.admin && cur); }, 1500);
+  const _render = render; render = function () { _render(); if (FOLLOW.mine) { clearTimeout(follT); follT = setTimeout(() => LIVE.view(true), 70); } };
+}
 
 /* ---------- init ---------- */
 addEventListener('resize', resize);
