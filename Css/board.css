@@ -52,7 +52,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 #topRight{top:calc(10px + env(safe-area-inset-top));right:10px}
 #toolbar{left:10px;top:50%;transform:translateY(-50%)}
 #undoBar{left:10px;bottom:calc(12px + env(safe-area-inset-bottom))}
-#zoomBar{right:10px;bottom:calc(12px + env(safe-area-inset-bottom))}
+#zoomBar{left:10px;right:auto;bottom:calc(124px + env(safe-area-inset-bottom))}
 #propBar{left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100vw - 20px);overflow-x:auto;flex-wrap:nowrap;font:600 12px var(--font)}
 #propBar label{display:flex;align-items:center;gap:6px;white-space:nowrap;padding:0 4px}
 #propBar input[type=range]{width:90px;accent-color:var(--acc)}
@@ -150,3 +150,9 @@ body.eye #zoomBar{background:var(--panel)}
 #lkWho .whoRow button svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #lkWho .whoRow button.on{background:#16a34a;color:#fff}
 #lkWho .whoRow button.kick{background:#fee2e2;color:#b91c1c}
+
+#zoomBar{flex-direction:column;gap:4px}
+#zoomBar .pill{padding:4px 6px;font-size:12px}
+#btnView{border:2px solid #facc15!important;border-radius:10px}
+.ib.red,#btnFull.red{background:#fee2e2!important;color:#dc2626!important}
+@media (max-width:640px){#zoomBar{bottom:calc(104px + env(safe-area-inset-bottom))}}
