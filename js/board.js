@@ -507,7 +507,9 @@ cv.addEventListener('pointerdown', e => {
       if (hh) { g = { k: 'hresize', id: e.pointerId, o: sel, h: hh.id, orig: JSON.parse(JSON.stringify(sel)), did: false }; return; }
     }
     let found = null;
-    for (let i = objs.length - 1; i >= 0; i--) if (hit(objs[i], w.x, w.y, (objs[i].t === 't' || objs[i].t === 'n') ? Math.max(tol, 16 / cam.z) : tol)) { found = objs[i]; break; }
+    /* two passes: first whatever the finger is really ON (topmost), only then the grab-rim around boxes, so a box under another one is not stolen by the top one's rim */
+    for (let i = objs.length - 1; i >= 0 && !found; i--) if (hit(objs[i], w.x, w.y, tol)) found = objs[i];
+    for (let i = objs.length - 1; i >= 0 && !found; i--) if ((objs[i].t === 't' || objs[i].t === 'n') && hit(objs[i], w.x, w.y, 16 / cam.z)) found = objs[i];
     if (msel.length) {
       if (found && msel.includes(found)) { g = { k: 'mmove', id: e.pointerId, list: msel.map(o => ({ o, orig: JSON.parse(JSON.stringify(o)) })), w, did: false }; return; }
       msel = []; renderProps();
