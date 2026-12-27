@@ -186,3 +186,5 @@ body.eye #zoomBar{background:transparent!important;border-color:transparent!impo
 #follPill{top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:6px 12px;border-radius:20px;font:700 12px var(--font);cursor:pointer;white-space:nowrap;z-index:45}
 #follPill .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#16a34a;margin-inline-end:6px}
 #follPill .dot.off{background:#9ca3af}
+
+#kbBar.under{left:50%;right:auto;bottom:auto;transform:translateX(-50%);border-radius:14px;border-width:1px;width:max-content;max-width:calc(100vw - 12px)}

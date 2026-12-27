@@ -306,7 +306,9 @@ let raf = 0;
 function draw() { if (!raf) raf = requestAnimationFrame(render); }
 function drawSelection(o, bare) {
   const b = bounds(o), z = cam.z, X = v => cam.x + v * z, Y = v => cam.y + v * z;
-  ctx.lineWidth = 1.5; ctx.strokeStyle = '#4262ff';
+  const isT = o.t === 't' || o.t === 'n';
+  ctx.lineWidth = 1.5; ctx.strokeStyle = isT && o._edit ? '#8fb0ff' : isT ? '#1d4ed8' : '#4262ff';
+  if (isT && !o._edit) { ctx.save(); ctx.globalAlpha = .22; ctx.lineWidth = 6; ctx.strokeRect(X(b.x) - 4, Y(b.y) - 4, b.w * z + 8, b.h * z + 8); ctx.restore(); ctx.lineWidth = 2; }
   if (BOXED(o)) ctx.strokeRect(X(b.x), Y(b.y), b.w * z, b.h * z);
   else if (o.t === 's') { ctx.setLineDash([5, 4]); ctx.strokeRect(X(b.x) - 4, Y(b.y) - 4, b.w * z + 8, b.h * z + 8); ctx.setLineDash([]); }
   if (bare) return;
@@ -505,7 +507,7 @@ cv.addEventListener('pointerdown', e => {
       if (hh) { g = { k: 'hresize', id: e.pointerId, o: sel, h: hh.id, orig: JSON.parse(JSON.stringify(sel)), did: false }; return; }
     }
     let found = null;
-    for (let i = objs.length - 1; i >= 0; i--) if (hit(objs[i], w.x, w.y, tol)) { found = objs[i]; break; }
+    for (let i = objs.length - 1; i >= 0; i--) if (hit(objs[i], w.x, w.y, (objs[i].t === 't' || objs[i].t === 'n') ? Math.max(tol, 16 / cam.z) : tol)) { found = objs[i]; break; }
     if (msel.length) {
       if (found && msel.includes(found)) { g = { k: 'mmove', id: e.pointerId, list: msel.map(o => ({ o, orig: JSON.parse(JSON.stringify(o)) })), w, did: false }; return; }
       msel = []; renderProps();
@@ -516,7 +518,12 @@ cv.addEventListener('pointerdown', e => {
       if (touch) { const gg = g; setTimeout(() => { if (g === gg && gg.wait) { gg.wait = false; try { navigator.vibrate && navigator.vibrate(25); } catch { } toast('حدّد حوالين الحاجات اللي عايزها'); } }, 380); }
       return;
     }
-    if (found && !found.lock && found.t !== 'c') g = { k: 'move', id: e.pointerId, o: found, orig: JSON.parse(JSON.stringify(found)), w, did: false };
+    if (found && !found.lock && found.t !== 'c') {
+      const q = bounds(found), ins = Math.min(10 / cam.z, q.w / 4, q.h / 4);
+      const inner = (found.t === 't' || found.t === 'n') && w.x > q.x + ins && w.x < q.x + q.w - ins && w.y > q.y + ins && w.y < q.y + q.h - ins;
+      found._mv = true;
+      g = { k: 'move', id: e.pointerId, o: found, orig: JSON.parse(JSON.stringify(found)), w, did: false, inner };
+    }
     else startPan();
   }
 });
@@ -639,13 +646,17 @@ function endPointer(e) {
   if (pinch && ptrs.size < 2) { pinch = null; dirty(true); }
   if (!g || g.id !== e.pointerId) return;
   const gg = g; g = null; delete body.dataset.panning;
+  if (gg && gg.o && gg.o._mv) delete gg.o._mv;
   if (gg.k === 'pan') dirty(true);
   else if (gg.k === 'marq') {
     if (marq && gg.pts.length > 3) { msel = lassoHits(gg.pts); sel = null; } else msel = [];
     marq = null; renderProps(); draw();
   }
   else if (gg.k === 'mmove') { if (gg.did) dirty(); }
-  else if (gg.k === 'move' && !gg.did && isTx(gg.o) && e.type === 'pointerup') focusText(gg.o);
+  else if (gg.k === 'move' && !gg.did && isTx(gg.o) && e.type === 'pointerup') {
+    if (gg.inner && !gg.o.lock) { checkpoint(); sel = gg.o; edit(gg.o); }   /* a plain tap on the text = write in it */
+    else { sel = gg.o; draw(); }                                              /* tap on the rim = ready to move (handles + small bar) */
+  }
   else if (gg.k === 'shape') {
     const o = gg.o;
     if (Math.hypot(o.x2 - o.x1, o.y2 - o.y1) * cam.z < 4) { objs = objs.filter(x => x !== o); undo.pop(); syncUndo(); }
@@ -1932,8 +1943,10 @@ function areaH() { return (vv ? vv.height : innerHeight) - (kbBar.hidden ? 0 : k
 function centerTyping() {
   if (!editing) return; const o = editing.o, z = cam.z, H = areaH(), top = vv ? vv.offsetTop : 0;
   cam.x = innerWidth / 2 - (o.x + o.w / 2) * z;
-  cam.y = o.h * z < H * .8 ? top + H / 2 - (o.y + o.h / 2) * z : top + H * .92 - (o.y + o.h) * z;
+  const under = kbBar.classList.contains('under');
+  cam.y = o.h * z < H * .7 ? top + H * (under ? .38 : .5) - (o.y + o.h / 2) * z : top + H * (under ? .62 : .92) - (o.y + o.h) * z;
   editing.place(); draw();
+  if (under) { const b = bounds(o); kbBar.style.top = Math.min((vv ? vv.height : innerHeight) - kbBar.offsetHeight - 6, cam.y + (b.y + b.h) * z + 12) + 'px'; }
 }
 function paintKb() {
   const o = tgt(); if (!o) return;
@@ -1945,11 +1958,13 @@ function paintKb() {
     + f('u', 'خط تحت', '<u>U</u>', o.u ? 'on' : '') + f('s', 'خط في النص', '<s>S</s>', o.s ? 'on' : '')
     + '<i class="sep"></i>' + f('copy', 'نسخ', ico('copy')) + f('del', 'حذف', ico('del')) + f('ok', 'تم', ico('ok'), 'okb');
 }
-function layoutKb() { kbBar.style.bottom = kbHeight() + 'px'; if (!txCol.hidden && editing) placeCol(kbBar.querySelector('[data-k="col"]'), true); centerTyping(); }
+function layoutKb() {
+  if (kbBar.classList.contains('under') && editing) { const b = bounds(editing.o); kbBar.style.bottom = 'auto'; kbBar.style.top = Math.min((vv ? vv.height : innerHeight) - kbBar.offsetHeight - 6, cam.y + (b.y + b.h) * cam.z + 12) + 'px'; }
+  else { kbBar.style.top = 'auto'; kbBar.style.bottom = kbHeight() + 'px'; } if (!txCol.hidden && editing) placeCol(kbBar.querySelector('[data-k="col"]'), true); centerTyping(); }
 function typeMode(on, o) {
   document.body.classList.toggle('typing', on); kbBar.hidden = !on; txBar.hidden = true;
   if (!on) { txCol.hidden = true; return; }
-  paintKb(); cam.z = Math.max(cam.z, .8); layoutKb(); setTimeout(layoutKb, 250); setTimeout(layoutKb, 600);
+  kbBar.classList.toggle('under', !!(o && !o._new)); paintKb(); cam.z = Math.max(cam.z, .8); layoutKb(); setTimeout(layoutKb, 250); setTimeout(layoutKb, 600);
 }
 if (vv) { vv.addEventListener('resize', () => { if (editing) layoutKb(); }); vv.addEventListener('scroll', () => { if (editing) layoutKb(); }); }
 kbBar.addEventListener('pointerdown', e => { if (!e.target.closest('[data-k="col"]')) e.preventDefault(); });
