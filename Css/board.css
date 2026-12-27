@@ -136,7 +136,6 @@ body.lk #btnTheme,body.lk #btnShare,body.lk #btnBoards{display:none!important}
 @media (pointer:fine){#zoomWheel{display:none!important}}
 @media (pointer:coarse){#zmMinus,#zmPlus{display:none!important}}
 body.eye .panel:not(#zoomBar),body.eye #lkWho,body.eye #lkPen,body.eye .spCur,body.eye #followBtn,body.eye #vcBtn{display:none!important}
-body.eye #zoomBar>*:not(#btnView){display:none!important}
 body.eye #zoomBar{background:var(--panel)}
 #btnView.on{background:var(--acc2);color:var(--acc)}
 @media (max-width:640px){#title,#kindTag{display:none!important}#topLeft{padding:3px}}
@@ -156,3 +155,29 @@ body.eye #zoomBar{background:var(--panel)}
 #btnView{border:2px solid #facc15!important;border-radius:10px}
 .ib.red,#btnFull.red{background:#fee2e2!important;color:#dc2626!important}
 @media (max-width:640px){#zoomBar{bottom:calc(104px + env(safe-area-inset-bottom))}}
+
+/* text options */
+#txBar,#kbBar,#txCol{z-index:40}
+#txBar{padding:3px;gap:2px;border-radius:14px}
+#txBar .ib{width:34px;height:34px}
+#txCol{flex-direction:column;align-items:stretch;gap:8px;padding:8px;max-width:calc(100vw - 12px)}
+#txCol .crow{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#txCol .cdot{width:28px;height:28px;border:2px solid transparent;border-radius:50%;padding:2px;background:transparent;cursor:pointer}
+#txCol .cdot.on{border-color:var(--acc)}
+#txCol .cdot i{display:block;width:100%;height:100%;border-radius:50%;border:1px solid rgba(128,128,128,.35)}
+#txCol .spec{height:26px;min-width:210px;border-radius:13px;touch-action:none;border:1px solid rgba(128,128,128,.35);background:linear-gradient(90deg,#fff 0,#fff 4%,#f00 4%,#ff0 20%,#0f0 36%,#0ff 52%,#00f 68%,#f0f 84%,#f00 96%,#111 96%)}
+.rb{display:block;width:20px;height:20px;border-radius:50%;background:conic-gradient(#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+#kbBar{left:0;right:0;bottom:0;border-radius:0;border-width:1px 0 0;overflow-x:auto;flex-wrap:nowrap;justify-content:flex-start;padding:4px 8px;gap:2px;-webkit-overflow-scrolling:touch}
+#kbBar .ib{width:40px;height:40px}
+#kbBar .okb{background:var(--acc);color:#fff}
+body.typing #toolbar,body.typing #zoomBar,body.typing #undoBar,body.typing #topRight,body.typing #topLeft,body.typing #propBar,body.typing #lkWho,body.typing #status,body.typing #boardsPanel{display:none!important}
+/* eye: stays in place, everything else just turns invisible */
+#btnView{border:0!important}
+#btnView svg{stroke:#ca8a04!important;stroke-width:2.4}
+body.eye #zoomBar>*:not(#btnView){visibility:hidden!important}
+body.eye #zoomBar{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+#zoomBar .pill{width:38px;padding:0;justify-content:center;font-size:11px}
+#zoomBar{width:50px;box-sizing:border-box}
+#zoomBar>*{max-width:38px;box-sizing:border-box}
+#zoomBar .pill{height:26px}
+@media (min-width:721px){#zoomBar{left:72px;bottom:calc(12px + env(safe-area-inset-bottom))}}

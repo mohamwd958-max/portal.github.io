@@ -137,14 +137,14 @@ function fitSize(o) {
   const hit = fitCache.get(key); if (hit) return hit;
   let lo = 6, hi = hi0;
   for (let i = 0; i < 16; i++) {
-    const mid = (lo + hi) / 2; mctx.font = `500 ${mid}px ${FONT}`;
+    const mid = (lo + hi) / 2; mctx.font = fontOf(o, mid);
     if (wrapLines(mctx, o.text, o.w - 2 * pad).length * mid * 1.35 <= o.h - 2 * pad) lo = mid; else hi = mid;
   }
   if (fitCache.size > 600) fitCache.clear();
   fitCache.set(key, lo); return lo;
 }
 function growText(o) { /* نص بدون fit: الارتفاع بيزيد مع الكتابة */
-  mctx.font = `500 ${o.fs}px ${FONT}`;
+  mctx.font = fontOf(o, o.fs);
   /* like a whiteboard: a text made by a tap is as wide as what is typed and grows sideways with it; the first new line (or pulling the handle) fixes the width, then it only grows downwards */
   if (o.auto) { if (/\n/.test(o.text || '')) o.auto = false; else o.w = Math.max(o.fs * 1.2, mctx.measureText((o.text || '').replace(/\s+$/, '')).width + o.fs * .6) + 12; }
   o.h = Math.max(o.fs * 1.35 + 12, wrapLines(mctx, o.text, o.w - 12).length * o.fs * 1.35 + 12);
@@ -243,13 +243,16 @@ function getImg(ref) {
   if (!im) { im = imgCache[ref] = new Image(); im.crossOrigin = 'anonymous'; im.onload = draw; im.src = imgs[ref] || ''; }
   return im;
 }
+const fontOf = (o, s) => `${o.i ? 'italic ' : ''}${o.b ? 700 : 500} ${s}px ${FONT}`;
 function drawBoxText(c, o, color) {
   const pad = padOf(o), s = fitSize(o);
   c.save(); c.beginPath(); c.rect(o.x, o.y, o.w, o.h); c.clip();
-  c.font = `500 ${s}px ${FONT}`; c.textBaseline = 'top'; c.fillStyle = color;
+  c.font = fontOf(o, s); c.textBaseline = 'top'; c.fillStyle = color; c.strokeStyle = color; c.lineWidth = Math.max(1, s / 14);
   wrapLines(c, o.text, o.w - 2 * pad).forEach((ln, i) => {
     const r = RTL.test(ln); c.direction = r ? 'rtl' : 'ltr'; c.textAlign = r ? 'right' : 'left';
-    c.fillText(ln, r ? o.x + o.w - pad : o.x + pad, o.y + pad + i * s * 1.35);
+    const x = r ? o.x + o.w - pad : o.x + pad, y = o.y + pad + i * s * 1.35;
+    c.fillText(ln, x, y);
+    if (o.u || o.s) { const w = c.measureText(ln).width, x0 = r ? x - w : x; c.beginPath(); if (o.u) { c.moveTo(x0, y + s * 1.12); c.lineTo(x0 + w, y + s * 1.12); } if (o.s) { c.moveTo(x0, y + s * .6); c.lineTo(x0 + w, y + s * .6); } c.stroke(); }
   });
   c.restore();
 }
@@ -301,22 +304,23 @@ function drawObj(c, o) {
 
 let raf = 0;
 function draw() { if (!raf) raf = requestAnimationFrame(render); }
-function drawSelection(o) {
+function drawSelection(o, bare) {
   const b = bounds(o), z = cam.z, X = v => cam.x + v * z, Y = v => cam.y + v * z;
   ctx.lineWidth = 1.5; ctx.strokeStyle = '#4262ff';
   if (BOXED(o)) ctx.strokeRect(X(b.x), Y(b.y), b.w * z, b.h * z);
   else if (o.t === 's') { ctx.setLineDash([5, 4]); ctx.strokeRect(X(b.x) - 4, Y(b.y) - 4, b.w * z + 8, b.h * z + 8); ctx.setLineDash([]); }
+  if (bare) return;
   for (const h of hlist(o)) {
     const x = X(h.x), y = Y(h.y); ctx.fillStyle = '#fff'; ctx.beginPath();
-    if (CORNERS.includes(h.id)) ctx.rect(x - 5.5, y - 5.5, 11, 11);
-    else if (h.id === 'n' || h.id === 's') ctx.roundRect(x - 10, y - 3.5, 20, 7, 3.5);
-    else if (h.id === 'e' || h.id === 'w') ctx.roundRect(x - 3.5, y - 10, 7, 20, 3.5);
-    else ctx.arc(x, y, 6, 0, 7);
+    if (CORNERS.includes(h.id)) ctx.rect(x - 4, y - 4, 8, 8);
+    else if (h.id === 'n' || h.id === 's') ctx.roundRect(x - 7, y - 2.5, 14, 5, 2.5);
+    else if (h.id === 'e' || h.id === 'w') ctx.roundRect(x - 2.5, y - 7, 5, 14, 2.5);
+    else ctx.arc(x, y, 4.5, 0, 7);
     ctx.fill(); ctx.stroke();
   }
   for (const d of dotsOf(o)) {
-    ctx.beginPath(); ctx.arc(d.x, d.y, 8, 0, 7); ctx.fillStyle = '#4262ff'; ctx.fill();
-    ctx.beginPath(); ctx.arc(d.x, d.y, 3, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.beginPath(); ctx.arc(d.x, d.y, 6, 0, 7); ctx.fillStyle = '#4262ff'; ctx.fill();
+    ctx.beginPath(); ctx.arc(d.x, d.y, 2.2, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
   }
 }
 function drawGrid() {
@@ -334,6 +338,30 @@ function drawGrid() {
   lines(minor, soft ? .09 : .13); lines(major, soft ? .2 : .3);
   ctx.restore();
 }
+function drawMulti() {
+  const X = v => cam.x + v * cam.z, Y = v => cam.y + v * cam.z;
+  ctx.save(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#4262ff';
+  if (msel.length) {
+    let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
+    ctx.setLineDash([5, 4]);
+    for (const o of msel) { const q = bounds(o); a = Math.min(a, q.x); b = Math.min(b, q.y); c = Math.max(c, q.x + q.w); d = Math.max(d, q.y + q.h); ctx.strokeRect(X(q.x) - 3, Y(q.y) - 3, q.w * cam.z + 6, q.h * cam.z + 6); }
+    ctx.setLineDash([]); if (!marq) ctx.strokeRect(X(a) - 8, Y(b) - 8, (c - a) * cam.z + 16, (d - b) * cam.z + 16);
+  }
+  if (marq && marq.pts.length > 1) {
+    ctx.setLineDash([2, 6]); ctx.lineCap = 'round'; ctx.lineWidth = 2.5; ctx.fillStyle = 'rgba(66,98,255,.07)';
+    ctx.beginPath(); marq.pts.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.stroke(); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+const inPoly = (pt, poly) => { let c = false; for (let i = 0, k = poly.length - 1; i < poly.length; k = i++) { const a = poly[i], b = poly[k]; if ((a[1] > pt[1]) !== (b[1] > pt[1]) && pt[0] < (b[0] - a[0]) * (pt[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+function lassoHits(pts) {
+  const tol = 6 / cam.z;
+  return objs.filter(o => {
+    if (o.t === 'c') return false; const q = bounds(o);
+    if (pts.some(p => p[0] > q.x - tol && p[0] < q.x + q.w + tol && p[1] > q.y - tol && p[1] < q.y + q.h + tol)) return true;
+    return pts.length > 3 && inPoly([q.x + q.w / 2, q.y + q.h / 2], pts);
+  });
+}
 function render() {
   raf = 0;
   const dpr = devicePixelRatio || 1;
@@ -344,8 +372,9 @@ function render() {
   ctx.setTransform(dpr * cam.z, 0, 0, dpr * cam.z, dpr * cam.x, dpr * cam.y);
   for (const o of objs) drawObj(ctx, o);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (sel && canEdit() && !sel._edit) drawSelection(sel);
+  if (sel && canEdit()) drawSelection(sel, !!sel._edit);
   if (msel.length || marq) drawMulti();
+  renderTx();
   if (g && g.k === 'conn' && g.hover) { /* تلميح: نقط الاتصال على العنصر الهدف */
     for (const sd of Object.keys(SIDES)) {
       const p = sidePt(g.hover, sd); ctx.beginPath(); ctx.arc(cam.x + p.x * cam.z, cam.y + p.y * cam.z, 6, 0, 7);
@@ -481,7 +510,7 @@ cv.addEventListener('pointerdown', e => {
     }
     sel = found; renderProps(); draw();
     if (!found) {
-      g = { k: 'marq', id: e.pointerId, x0: w.x, y0: w.y, sx: e.clientX, sy: e.clientY, cx: cam.x, cy: cam.y, wait: touch };
+      g = { k: 'marq', id: e.pointerId, pts: [[w.x, w.y]], sx: e.clientX, sy: e.clientY, cx: cam.x, cy: cam.y, wait: touch };
       if (touch) { const gg = g; setTimeout(() => { if (g === gg && gg.wait) { gg.wait = false; try { navigator.vibrate && navigator.vibrate(25); } catch { } toast('حدّد حوالين الحاجات اللي عايزها'); } }, 380); }
       return;
     }
@@ -553,7 +582,7 @@ cv.addEventListener('pointermove', e => {
       g = { k: 'pan', id: g.id, sx: g.sx, sy: g.sy, cx: g.cx, cy: g.cy }; body.dataset.panning = '1';
       cam.x = g.cx + e.clientX - g.sx; cam.y = g.cy + e.clientY - g.sy; draw(); return;
     }
-    marq = { x: Math.min(g.x0, w.x), y: Math.min(g.y0, w.y), w: Math.abs(w.x - g.x0), h: Math.abs(w.y - g.y0) }; draw();
+    g.pts.push([w.x, w.y]); marq = { pts: g.pts }; msel = lassoHits(g.pts); draw();
   }
   else if (g.k === 'mmove') {
     const dx = w.x - g.w.x, dy = w.y - g.w.y;
@@ -610,13 +639,11 @@ function endPointer(e) {
   const gg = g; g = null; delete body.dataset.panning;
   if (gg.k === 'pan') dirty(true);
   else if (gg.k === 'marq') {
-    if (marq && marq.w * cam.z > 6 && marq.h * cam.z > 6) {
-      const R = marq; msel = objs.filter(o => { if (o.t === 'c') return false; const q = bounds(o); return q.x < R.x + R.w && q.x + q.w > R.x && q.y < R.y + R.h && q.y + q.h > R.y; });
-      sel = null;
-    }
-    marq = null; renderProps();
+    if (marq && gg.pts.length > 3) { msel = lassoHits(gg.pts); sel = null; } else msel = [];
+    marq = null; renderProps(); draw();
   }
   else if (gg.k === 'mmove') { if (gg.did) dirty(); }
+  else if (gg.k === 'move' && !gg.did && isTx(gg.o) && e.type === 'pointerup') focusText(gg.o);
   else if (gg.k === 'shape') {
     const o = gg.o;
     if (Math.hypot(o.x2 - o.x1, o.y2 - o.y1) * cam.z < 4) { objs = objs.filter(x => x !== o); undo.pop(); syncUndo(); }
@@ -665,30 +692,31 @@ function edit(o) {
   const isN = o.t === 'n', pad = padOf(o), ta = document.createElement('textarea'), st = ta.style;
   ta.dir = 'auto'; ta.spellcheck = false; ta.value = o.text || '';
   o._edit = true; draw();
-  st.fontFamily = FONT; st.lineHeight = '1.35'; st.fontWeight = '500'; st.color = isN ? '#1a1a1f' : col(o.color);
+  const restyle = () => { st.fontWeight = o.b ? '700' : '500'; st.fontStyle = o.i ? 'italic' : 'normal'; st.textDecoration = [o.u ? 'underline' : '', o.s ? 'line-through' : ''].join(' ').trim() || 'none'; st.color = isN ? '#1a1a1f' : col(o.color); st.background = isN ? o.color : 'transparent'; };
+  st.fontFamily = FONT; st.lineHeight = '1.35'; restyle();
   st.whiteSpace = 'pre-wrap'; st.overflow = 'hidden';
   const place = () => {
     if (o.t === 't' && !o.fit) growText(o);
     const z = cam.z;
     st.left = cam.x + o.x * z + 'px'; st.top = cam.y + o.y * z + 'px';
     st.width = o.w * z + 'px'; st.height = o.h * z + 'px'; st.padding = pad * z + 'px';
-    st.fontSize = fitSize(o) * z + 'px'; st.background = isN ? o.color : 'transparent'; st.borderRadius = isN ? '6px' : '4px';
+    st.fontSize = fitSize(o) * z + 'px'; st.borderRadius = isN ? '6px' : '4px'; restyle();
   };
   const done = () => {
     if (!ta.isConnected) return;
-    ta.remove(); editing = null; delete o._edit;
+    ta.remove(); editing = null; delete o._edit; typeMode(false);
     if (!(o.text || '').trim()) {
       objs = objs.filter(x => x !== o); if (sel === o) sel = null;
       if (o._new) { undo.pop(); syncUndo(); }
     }
     delete o._new; dirty(); draw(); renderProps();
   };
-  ta.addEventListener('input', () => { o.text = ta.value; place(); if (cloud) dirty(); });   /* others watch it being typed, letter by letter */
+  ta.addEventListener('input', () => { o.text = ta.value; place(); centerTyping(); if (cloud) dirty(); });   /* others watch it being typed, letter by letter */
   ta.addEventListener('keydown', e => {
     e.stopPropagation();
     if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); ta._f = 1; ta.blur(); }
   });
-  $('#editLayer').appendChild(ta); place(); editing = { ta, o };
+  $('#editLayer').appendChild(ta); editing = { ta, o, place, restyle }; typeMode(true, o); place();
   /* بنأجّل الـfocus وربط الـblur شوية: على التاتش/الويب-فيو، نفس لمسة الإنشاء بتكمل تطلق
      click/pointerup تانية ممكن تسحب الفوكس برّه الـtextarea فورًا فتتقفل وتتمسح قبل ما
      المستخدم يكتب حرف واحد. */
@@ -767,7 +795,7 @@ function renderProps() {
     bar.hidden = false; return;
   }
   const toolShows = ['text', 'sticky', 'shape'].includes(t) || (t === 'eraser' && S.erMode === 'part');
-  if (!canEdit() || (!o && !toolShows)) { bar.hidden = true; return; }
+  if (!canEdit() || (!o && !toolShows) || (o && isTx(o) && t === 'select')) { bar.hidden = true; return; }
   const kind = o ? o.t : t === 'eraser' ? 'er' : t === 'text' ? 't' : t === 'sticky' ? 'n' : 'sh';
   const curCol = o ? o.color : (kind === 'n' ? S.sticky : S.color);
   let h = '';
@@ -1766,6 +1794,119 @@ $('#gridPop').addEventListener('click', e => { const b = e.target.closest('.gdot
   }; }
 $('#zmMinus').onclick = () => zoomAt(innerWidth / 2, innerHeight / 2, cam.z / 1.25);
 $('#zmPlus').onclick = () => zoomAt(innerWidth / 2, innerHeight / 2, cam.z * 1.25);
+
+
+/* ---------- text options: under the text (select) and above the keyboard (typing) ---------- */
+let RECENT = (() => { try { return JSON.parse(localStorage.getItem('thabit_rc') || '[]'); } catch { return []; } })();
+const SVG = {
+  pen: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  del: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
+  ok: '<path d="M5 12l5 5L20 7"/>'
+};
+const ico = (k, extra = '') => `<svg viewBox="0 0 24 24" ${extra}>${SVG[k]}</svg>`;
+const RAINBOW = '<i class="rb"></i>';
+const mkBar = id => { const d = document.createElement('div'); d.id = id; d.className = 'panel'; d.hidden = true; document.body.appendChild(d); return d; };
+const txBar = mkBar('txBar'), txCol = mkBar('txCol'), kbBar = mkBar('kbBar');
+const tgt = () => (editing && editing.o) || sel;
+const isTx = o => o && (o.t === 't' || o.t === 'n');
+function useColor(c) { RECENT = [c, ...RECENT.filter(x => x !== c)].slice(0, 6); try { localStorage.setItem('thabit_rc', JSON.stringify(RECENT)); } catch { } }
+function applyColor(c, final) { const o = tgt(); if (!o) return; o.color = c; if (final) useColor(c); dirty(); draw(); if (editing) editing.restyle(); paintTx(); }
+function paintTx() { renderTx(); if (!txCol.hidden) paintCol(); }
+function paintCol() {
+  const o = tgt(); if (!o) { txCol.hidden = true; return; }
+  const list = o.t === 'n' ? STICKY : COLORS;
+  txCol.innerHTML = (RECENT.length ? '<div class="crow">' + RECENT.map(c => `<button class="cdot" data-c="${c}"><i style="background:${c}"></i></button>`).join('') + '</div>' : '')
+    + (o.t === 'n' ? '' : '<div class="spec" title="اسحب على الألوان"></div>')
+    + '<div class="crow">' + list.map(c => `<button class="cdot ${c === o.color ? 'on' : ''}" data-c="${c}"><i style="background:${c === 'auto' ? ink() : c}"></i></button>`).join('') + '</div>';
+  const spec = txCol.querySelector('.spec');
+  if (spec) {
+    const pick = (e, fin) => { const r = spec.getBoundingClientRect(), t = clamp((e.clientX - r.left) / r.width, 0, 1); applyColor(t > .96 ? '#111111' : t < .04 ? '#ffffff' : `hsl(${Math.round((t - .04) / .92 * 360)},85%,50%)`, fin); };
+    spec.addEventListener('pointerdown', e => { e.preventDefault(); spec.setPointerCapture(e.pointerId); checkpoint(); pick(e, false); spec.onpointermove = ev => pick(ev, false); spec.onpointerup = ev => { pick(ev, true); spec.onpointermove = null; }; });
+  }
+}
+txCol.addEventListener('pointerdown', e => e.preventDefault());
+txCol.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; checkpoint(); applyColor(b.dataset.c, true); });
+function placeCol(anchor, above) {
+  paintCol(); txCol.hidden = false;
+  const r = anchor.getBoundingClientRect(), w = txCol.offsetWidth, h = txCol.offsetHeight;
+  txCol.style.left = clamp(r.left + r.width / 2 - w / 2, 6, innerWidth - w - 6) + 'px';
+  txCol.style.top = (above ? Math.max(6, r.top - h - 8) : Math.min(innerHeight - h - 6, r.bottom + 8)) + 'px';
+}
+function renderTx() {
+  const o = sel;
+  const show = o && isTx(o) && canEdit() && S.tool === 'select' && !editing && !(g && (g.k === 'move' || g.k === 'hresize' || g.k === 'pan'));
+  if (!show) { txBar.hidden = true; if (!editing) txCol.hidden = true; return; }
+  txBar.innerHTML = `<button class="ib" data-a="edit" title="تعديل">${ico('pen')}</button><button class="ib" data-a="col" title="لون">${RAINBOW}</button><button class="ib" data-a="copy" title="نسخ">${ico('copy')}</button><button class="ib" data-a="close" title="إغلاق">${ico('x')}</button><button class="ib" data-a="del" title="حذف">${ico('del')}</button>`;
+  txBar.hidden = false;
+  const b = bounds(o), k = clamp(cam.z, .8, 1.05);
+  let x = cam.x + (b.x + b.w / 2) * cam.z, y = cam.y + (b.y + b.h) * cam.z + 12;
+  txBar.style.transformOrigin = 'top center';
+  if (y + 60 > innerHeight) y = Math.max(70, cam.y + b.y * cam.z - 60);
+  txBar.style.left = clamp(x, 120, innerWidth - 120) + 'px'; txBar.style.top = y + 'px'; txBar.style.transform = `translateX(-50%) scale(${k})`;
+}
+txBar.addEventListener('pointerdown', e => e.preventDefault());
+txBar.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b || !sel) return; const a = b.dataset.a;
+  if (a === 'edit') { checkpoint(); txCol.hidden = true; edit(sel); }
+  else if (a === 'col') { txCol.hidden ? placeCol(b, false) : (txCol.hidden = true); }
+  else if (a === 'copy') dupSel();
+  else if (a === 'close') { sel = null; txCol.hidden = true; draw(); renderProps(); }
+  else if (a === 'del') { txCol.hidden = true; delSel(); }
+});
+/* camera helpers */
+let camAnim = 0;
+function camTo(z, cx, cy, fy) {   /* put world point (cx,cy) at screen (centre, fy*height) with zoom z */
+  const x1 = innerWidth / 2 - cx * z, y1 = innerHeight * fy - cy * z, x0 = cam.x, y0 = cam.y, z0 = cam.z, t0 = performance.now();
+  cancelAnimationFrame(camAnim);
+  const step = t => { const k = Math.min(1, (t - t0) / 220), e = 1 - Math.pow(1 - k, 3); cam.x = x0 + (x1 - x0) * e; cam.y = y0 + (y1 - y0) * e; cam.z = z0 + (z - z0) * e; draw(); if (k < 1) camAnim = requestAnimationFrame(step); else dirty(true); };
+  camAnim = requestAnimationFrame(step);
+}
+function focusText(o) { const b = bounds(o); camTo(Math.max(cam.z, .8), b.x + b.w / 2, b.y + b.h / 2, .4); }
+/* typing mode */
+const vv = window.visualViewport;
+const kbHeight = () => vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0;
+function areaH() { return (vv ? vv.height : innerHeight) - (kbBar.hidden ? 0 : kbBar.offsetHeight + 12); }
+function centerTyping() {
+  if (!editing) return; const o = editing.o, z = cam.z, H = areaH(), top = vv ? vv.offsetTop : 0;
+  cam.x = innerWidth / 2 - (o.x + o.w / 2) * z;
+  cam.y = o.h * z < H * .8 ? top + H / 2 - (o.y + o.h / 2) * z : top + H * .92 - (o.y + o.h) * z;
+  editing.place(); draw();
+}
+function paintKb() {
+  const o = tgt(); if (!o) return;
+  const f = (k, t, txt, cls) => `<button class="ib ${cls || ''}" data-k="${k}" title="${t}">${txt}</button>`;
+  kbBar.innerHTML = f('undo', 'رجوع', ico('undo')) + f('redo', 'تقدّم', ico('redo')) + '<i class="sep"></i>'
+    + f('col', 'لون', RAINBOW)
+    + (o.t === 't' ? f('minus', 'أصغر', ico('minus')) + f('plus', 'أكبر', ico('plus')) : '')
+    + f('b', 'Bold', '<b>B</b>', o.b ? 'on' : '') + f('i', 'Italic', '<i style="font-family:serif">I</i>', o.i ? 'on' : '')
+    + f('u', 'خط تحت', '<u>U</u>', o.u ? 'on' : '') + f('s', 'خط في النص', '<s>S</s>', o.s ? 'on' : '')
+    + '<i class="sep"></i>' + f('copy', 'نسخ', ico('copy')) + f('del', 'حذف', ico('del')) + f('ok', 'تم', ico('ok'), 'okb');
+}
+function layoutKb() { kbBar.style.bottom = kbHeight() + 'px'; if (!txCol.hidden && editing) placeCol(kbBar.querySelector('[data-k="col"]'), true); centerTyping(); }
+function typeMode(on, o) {
+  document.body.classList.toggle('typing', on); kbBar.hidden = !on; txBar.hidden = true;
+  if (!on) { txCol.hidden = true; return; }
+  paintKb(); cam.z = Math.max(cam.z, .8); layoutKb(); setTimeout(layoutKb, 250); setTimeout(layoutKb, 600);
+}
+if (vv) { vv.addEventListener('resize', () => { if (editing) layoutKb(); }); vv.addEventListener('scroll', () => { if (editing) layoutKb(); }); }
+kbBar.addEventListener('pointerdown', e => { if (!e.target.closest('[data-k="col"]')) e.preventDefault(); });
+kbBar.addEventListener('click', e => {
+  const b = e.target.closest('[data-k]'); if (!b || !editing) return; const k = b.dataset.k, o = editing.o;
+  if (k === 'undo') { doUndo(); return; } if (k === 'redo') { doRedo(); return; }
+  if (k === 'col') { txCol.hidden ? placeCol(b, true) : (txCol.hidden = true); return; }
+  if (k === 'ok') { closeEditor(); return; }
+  if (k === 'del') { const x = o; closeEditor(); sel = x; delSel(); return; }
+  if (k === 'copy') { const x = o; closeEditor(); sel = x; dupSel(); return; }
+  checkpoint();
+  if (k === 'plus' || k === 'minus') { const f = k === 'plus' ? 1.12 : 1 / 1.12; if (o.fit) { o.fs = fitSize(o); o.fit = false; } o.fs = clamp(o.fs * f, 6, 400); o.auto = o.auto && !/\n/.test(o.text || ''); growText(o); }
+  else o[k] = !o[k];
+  dirty(); editing.restyle(); paintKb(); centerTyping();
+});
 
 /* ---------- init ---------- */
 addEventListener('resize', resize);
