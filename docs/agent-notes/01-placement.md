@@ -3,7 +3,7 @@
 Status legend: [ ] open  [~] in progress  [x] done
 
 ## Plans / cards
-- [ ] Remove the "ألفا" card. Keep 3 plans: صلنسية (3 days), كروز (4 days), تربو (5 days).
+- [x] Remove the "ألفا" card (done, 3 cards left). Keep 3 plans: صلنسية (3 days), كروز (4 days), تربو (5 days).
 - [ ] Turbo card: background = image the owner sends (waiting for the image). Ask owner if not in the repo.
 - Prices now: 3d 4,500->4,000; 4d 5,750->5,250; 5d 7,000->6,500; discount shown always.
 - [x] Page stays open after day 25 (only final submit blocked) - commit 3339e0a (other agent).
