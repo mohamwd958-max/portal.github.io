@@ -847,7 +847,8 @@ body.pol-open #swipe .stage>.scr:first-child,body.pol-open #trainer-path{display
 .sys-price{text-align:center;margin:0 0 clamp(12px,2.4vh,20px);padding-bottom:clamp(10px,2vh,16px);border-bottom:1px solid rgba(255,255,255,.2)}
 .sys-price b{display:block;font:900 clamp(2.1rem,6vw,3rem)/1.05 var(--font-en);letter-spacing:-.02em}
 .sys-price small{display:block;margin-top:5px;font:800 .85rem var(--font-ar);opacity:.85}
-.sys-price s{display:block;font:700 1.15rem/1.1 var(--font-en);opacity:.42;text-decoration:line-through;text-decoration-thickness:2px;margin-bottom:4px}
+.sys-price s{display:block;font:700 1.15rem/1.1 var(--font-en);opacity:.65;text-decoration:line-through;text-decoration-thickness:2px;margin-bottom:4px;color:#f87171}
+.sys-price[data-orig] b{color:#4ade80}
 .sys-price .sys-promo{display:inline-block;margin-top:9px;padding:3px 11px;border-radius:99px;border:1px solid rgba(255,255,255,.35);font:800 .72rem var(--font-ar);font-style:normal;opacity:.95}
 .sys-back .sys-note{margin:12px 0 0!important;font:800 .8rem/1.5 var(--font-ar);color:#f5b301;text-align:center}
 .sys-lock{pointer-events:auto;cursor:pointer}
@@ -1047,10 +1048,10 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
         </div>
       </div>
     </div>
-    <div class="sys" style="--i:1" tabindex="0" role="button" aria-pressed="false">
+    <div class="sys plan-card" style="--i:1" tabindex="0" role="button" aria-pressed="false">
       <div class="sys-in">
         <div class="sys-face sys-front on">
-          <small class="sys-no">باقة ١</small><h4>صلنسية</h4>
+          <h4>صلنسية</h4>
           <span class="sys-hint">اضغط للتفاصيل</span>
         </div>
         <div class="sys-face sys-back">
@@ -1064,10 +1065,10 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
         </div>
       </div>
     </div>
-    <div class="sys" style="--i:2" tabindex="0" role="button" aria-pressed="false">
+    <div class="sys plan-card" style="--i:2" tabindex="0" role="button" aria-pressed="false">
       <div class="sys-in">
         <div class="sys-face sys-front off">
-          <small class="sys-no">باقة ٢</small><h4>كروز</h4>
+          <h4>كروز</h4>
           <span class="sys-hint">اضغط للتفاصيل</span>
         </div>
         <div class="sys-face sys-back">
@@ -1081,10 +1082,10 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
         </div>
       </div>
     </div>
-    <div class="sys" style="--i:3" tabindex="0" role="button" aria-pressed="false">
+    <div class="sys plan-card" style="--i:3" tabindex="0" role="button" aria-pressed="false">
       <div class="sys-in">
         <div class="sys-face sys-front off">
-          <small class="sys-no">باقة ٣</small><h4>تربو</h4>
+          <h4>تربو</h4>
           <span class="sys-hint">اضغط للتفاصيل</span>
         </div>
         <div class="sys-face sys-back">
@@ -2053,16 +2054,22 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
     });
     c.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); } });
   });
-  /* when the visitor stops at the plans, the first card turns over and back by itself so they know the cards flip */
+  /* when the visitor stops at the plans, each plan card turns over and back by itself, one after the other, so they know the cards flip */
   (function () {
-    var c0 = cards.filter(function (c) { var n = c.querySelector('.sys-no'); return n && /الأولى/.test(n.textContent) && c.closest('#details'); })[0], timer = null, back = null, shown = false, touched = false;
-    if (!c0 || !('IntersectionObserver' in window)) return;
-    cards.forEach(function (c) { c.addEventListener('click', function () { touched = true; clearTimeout(timer); clearTimeout(back); }, true); });
+    var seq = cards.filter(function (c) { return c.classList.contains('plan-card') && c.closest('#details'); });
+    var timer = null, pend = [], shown = false, touched = false;
+    if (!seq.length || !('IntersectionObserver' in window)) return;
+    cards.forEach(function (c) { c.addEventListener('click', function () { touched = true; clearTimeout(timer); pend.forEach(clearTimeout); pend = []; }, true); });
+    function playFrom(i) {
+      if (touched || i >= seq.length) return;
+      setFlip(seq[i], true);
+      pend.push(setTimeout(function () { if (!touched) { setFlip(seq[i], false); pend.push(setTimeout(function () { playFrom(i + 1); }, 320)); } }, 1900));
+    }
     new IntersectionObserver(function (es) {
       es.forEach(function (en) {
         clearTimeout(timer);
         if ((en.intersectionRatio >= 0.6 || en.intersectionRect.height >= innerHeight * 0.5) && !shown && !touched) timer = setTimeout(function () {
-          shown = true; setFlip(c0, true); back = setTimeout(function () { if (!touched) setFlip(c0, false); }, 1900);
+          shown = true; playFrom(0);
         }, 1100);
       });
     }, { threshold: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1] }).observe(wrap);
