@@ -895,7 +895,8 @@ body.pol-open #swipe .stage>.scr:first-child,body.pol-open #trainer-path{display
 .sys-back li{margin-bottom:clamp(8px,1.4vh,12px)}
 .pay-num button{background:#fff;color:#000;border:1px solid #fff;font-weight:800}
 .wa-gap{margin:0 0 clamp(18px,3vh,26px)!important}
-#waves-pub{max-width:656px;margin:0 auto 72px}.wp-h{margin:0 0 12px;font-weight:900;font-size:1.15rem;text-align:center}.wp-g{margin:14px 0 6px;font-weight:800;font-size:.85em;opacity:.7}.wp-c{padding:12px 14px;margin-bottom:8px;border-radius:14px;border:1px solid rgba(148,163,184,.3);background:rgba(148,163,184,.08);line-height:1.7}.wp-c.cur{border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.1)}.wp-c b{font-weight:800}.wp-c small{display:block;opacity:.75}
+#waves-pub{max-width:656px;margin:0 auto 72px}.wp-h{margin:0 0 12px;font-weight:900;font-size:1.15rem;text-align:center}.wp-g{margin:14px 0 6px;font-weight:800;font-size:.85em;opacity:.7}.wp-c{padding:12px 14px;margin-bottom:8px;border-radius:14px;border:1px solid rgba(148,163,184,.3);background:rgba(148,163,184,.08);line-height:1.7}.wp-c.cur{border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.1)}.wp-c b{font-weight:800}.wp-c small{display:block;opacity:.75}.wp-full{color:#f59e0b;opacity:1!important;font-weight:700}
+.wp-wl{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px}.wp-wl input{flex:1 1 140px;min-width:0;padding:9px 11px;border-radius:10px;border:1px solid rgba(148,163,184,.35);background:rgba(255,255,255,.04);color:inherit;font:inherit}.wp-wl button{flex:1 1 100%;padding:10px;border:0;border-radius:10px;background:#34d399;color:#04231a;font-weight:800;cursor:pointer}.wp-wl button:disabled{opacity:.6}
 .wave-pub{margin:0 0 12px;padding:8px 14px;border-radius:999px;font-weight:800;font-size:.9em;background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.4)}
 #wave-mine{font-weight:800}
 #wa-thanks h4{margin-bottom:clamp(16px,3vh,24px)}
@@ -2943,10 +2944,28 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
       var w = a.filter(function (x) { return x.id > 0 && !(x.ends_on && x.ends_on < t); })[0]; if (!w) return;
       function esc(v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
       var seats = w.seats == null ? 11 : w.seats, free = Math.max(seats - (w.taken || 0), 0);
+      var full = !!w.full || free <= 0;
+      var avail = full
+        ? '<small class="wp-full">مفيش مقاعد متاحة دلوقتي — تقدر تسجّل في قائمة الانتظار وهنكلمك أول ما يتوفر مكان.</small>'
+        : '<small>المقاعد المتاحة: ' + free + ' من ' + seats + '</small>';
       l.innerHTML = '<div class="wp-c cur"><b>الدفعة رقم ' + w.id + '</b><small>' + (w.starts_on ? 'تبدأ: ' + waveDate(w.starts_on) : 'موعد البداية لم يُحدَّد بعد') + '</small>'
-        + '<small>المقاعد المتاحة: ' + free + ' من ' + seats + '</small>'
-        + '<small>' + (w.trainer ? 'المدرب: ' + esc(w.trainer) : 'المدرب: لم يُحدَّد بعد، ونبحث عن الأنسب لك') + '</small></div>';
+        + avail
+        + '<small>' + (w.trainer ? 'المدرب: ' + esc(w.trainer) : 'المدرب: لم يُحدَّد بعد، ونبحث عن الأنسب لك') + '</small>'
+        + (full ? '<div class="wp-wl" data-wave="' + w.id + '"><input class="wp-wl-name" placeholder="الاسم" maxlength="120"><input class="wp-wl-phone" placeholder="رقم الموبايل" maxlength="30" inputmode="tel"><button type="button" class="wp-wl-go">سجّلني في قائمة الانتظار</button><small class="wp-wl-msg" hidden></small></div>' : '')
+        + '</div>';
       box.hidden = false;
+      var wrap = l.querySelector('.wp-wl');
+      if (wrap) wrap.querySelector('.wp-wl-go').addEventListener('click', function () {
+        var nameEl = wrap.querySelector('.wp-wl-name'), phoneEl = wrap.querySelector('.wp-wl-phone'), msg = wrap.querySelector('.wp-wl-msg');
+        var name = nameEl.value.trim(), phone = phoneEl.value.trim();
+        if (name.length < 2 || phone.replace(/\D/g, '').length < 8) { msg.hidden = false; msg.textContent = 'اكتب اسمك ورقم موبايلك صح الأول.'; return; }
+        this.disabled = true;
+        rpcPub('pub_waitlist_join', { p_wave: w.id, p_name: name, p_phone: phone, p_sid: (window.__thSid || null) }).then(function (id) {
+          msg.hidden = false;
+          if (id) { wrap.innerHTML = '<small>تمام، إنت رقم <b>#' + id + '</b> في قائمة الانتظار — هنكلمك أول ما يتوفر مكان.</small>'; }
+          else { msg.textContent = 'حصل خطأ، جرّب تاني كمان شوية.'; wrap.querySelector('.wp-wl-go').disabled = false; }
+        });
+      });
     });
   }
   waveSchedule();
