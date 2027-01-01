@@ -420,8 +420,8 @@
   /* build + hook */
   function build() {
     root = document.createElement('div'); root.id = 'plf'; root.className = 'plf';
-    root.innerHTML = '<div class="plf-top"><button type="button" class="plf-ib plf-back" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button><div class="plf-ttl"></div><a class="plf-ib" href="landing.html" aria-label="الرئيسية" title="الرئيسية"><svg viewBox="0 0 24 24"><path d="m3 10.5 9-7.5 9 7.5"/><path d="M5 9v11a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9"/></svg></a></div>' +
-      '<div class="plf-main"><div class="plf-scroll"><div class="plf-in"></div></div><div class="plf-prog"><div class="plf-dots"><div class="plf-pl"></div><div class="plf-dl"></div></div></div></div>';
+    root.innerHTML = '<div class="plf-top"><span class="plf-ib" style="visibility:hidden"></span><div class="plf-ttl"></div><a class="plf-ib" href="landing.html" aria-label="الرئيسية" title="الرئيسية"><svg viewBox="0 0 24 24"><path d="m3 10.5 9-7.5 9 7.5"/><path d="M5 9v11a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9"/></svg></a></div>' +
+      '<div class="plf-main"><div class="plf-scroll"><div class="plf-in"></div></div><div class="plf-prog"><div class="plf-dots"><div class="plf-pl"></div><div class="plf-dl"></div></div></div></div><button type="button" class="plf-ib plf-back" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>';
     document.body.appendChild(root);
     scroller = $('.plf-scroll', root); inner = $('.plf-in', root);
     $('.plf-back', root).addEventListener('click', back);

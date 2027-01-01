@@ -115,3 +115,9 @@ html[data-theme="light"] .plf-plan .ic{background:#1b1b1f}
 .plf-why summary:after{content:"▾";transition:.2s}
 .plf-why:not([open]) summary:after{content:"◂"}
 .plf-why p{margin:10px 0 0;font-size:.9rem;line-height:1.9;opacity:.92}
+
+/* back button: floating, bottom-right (thumb reach) */
+.plf-back{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:6;width:50px;height:50px;background:var(--text);color:var(--bg);border:0;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.plf-back svg{width:22px;height:22px}
+.plf-prog{padding-bottom:84px}
+.plf-scroll{padding-bottom:96px}
