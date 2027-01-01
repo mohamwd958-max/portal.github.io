@@ -1,12 +1,15 @@
 # 02 Batches, seats, wait list, trainer availability
 
-- [ ] Native app (admin): simple editor per batch: total seats + taken seats; available = total - taken (shown live). Currently "4/4 available" is wrong (2 people already joined).
-- [ ] Batch 0 (owner) is full. Batch 1 = trainer Saleh.
-- [ ] Trainer (and admin) can toggle status: available / full, and edit a free-text "available times" note.
-- [ ] When a batch is full (or trainer closes it) new people go to that batch's wait list automatically.
-- [ ] Wait list entries are numbered. Trainee sees only his own number (not other names). Admin sees: who, when entered, preferred trainer, all details.
-- [ ] Save entry time on the entry (for discount eligibility, see 01).
-- [ ] Wait-list profile stores: placement answers from 01 (name, phone, gender, age, study/work, English goals, level, usage, plan, start date preference, trainer choice, tests/payment proof).
-- [ ] Notify trainer when someone joins his batch/wait list.
-- [ ] Upload (admin): rename "upload voices" -> "upload" with two options: Voice, Video. Video = upload to DB or YouTube link (owner has a channel: ask what is needed for YouTube hosting/unlisted links).
-- [ ] Trainer demo media per trainer (shown in placement step 9).
+- [x] Native app (admin): simple editor per batch: seats + joined (taken), force-full toggle, free-text availability note. Done (thabit_app e01cb6e).
+- [x] Root cause of "available seats wrong" found and fixed: `pub_batch_scene` and `wave_list` computed `taken` from `placement_requests.status='accepted'`, but nothing in the whole app ever sets that status (confirmed: 0 rows anywhere have it) — so `taken` was always 0. Both now read `waves.joined` (the number admins already maintain by hand) instead. Done (portal 553ca63 + live SQL fix, same day).
+- [x] Batch 0 (owner) confirmed full (joined 11 >= seats 7) — already excluded from `_open_wave()` by existing `id<>0` rule, so the site was already skipping it; only the taken-count bug above made Batch 1 (Saleh) look more full/empty than it really is. Batch 1 = trainer Saleh, seats 6, joined 2 -> now shows correctly as 4 free.
+- [~] Trainer (and admin) can toggle status: available / full, and edit a free-text "available times" note. Admin side done (force_full + avail_note, editable in the app, e01cb6e). Trainer's OWN self-service toggle (from his own login, not admin) is NOT done — belongs with 03-trainer-page.md, left open there.
+- [x] When a batch is full (taken>=seats or force_full), the placement page now shows a wait-list sign-up (name+phone) instead of "available seats", calling new RPC `pub_waitlist_join`. Done (portal 553ca63).
+- [x] Wait list entries are numbered (their `waitlist.id`, shown back to them as "إنت رقم #X"), tied to a specific wave (not global across batches - re-checked with owner's own wording, "global" meant the admin's combined view/numbering continuity, not one shared queue across all batches). Admin sees name/phone/wave/when/status together with Batches in the native app (same screen, collapsible "قائمة الانتظار" section) - done (thabit_app e01cb6e). New table `public.waitlist` + RPC `pub_waitlist_join(p_wave,p_name,p_phone,p_sid)`, admin-only RLS.
+- [ ] Save entry time on the entry (for discount eligibility, see 01) - `waitlist.created_at` exists and IS saved, but nothing in 01's flow reads it yet to decide discount eligibility (01 isn't built yet). Revisit once 01's data model lands.
+- [ ] Wait-list profile stores only name+phone right now (matches what was possible before 01's full flow exists). Once 01 is built, extend `waitlist` (or link it to `placement_requests`) to carry the full profile (gender, age, study/work, goals, level, usage, plan, start date preference, trainer choice, tests/payment proof). Flagging so whoever builds 01 knows to wire this in, not replace it.
+- [ ] Notify trainer when someone joins his batch/wait list - NOT done. Needs a trainer-facing notification channel, which doesn't really exist yet (ties into 03-trainer-page.md - trainer app barely works). Left open, blocked on 03.
+- [ ] Upload (admin): rename "upload voices" -> "upload" with two options: Voice, Video (DB or YouTube link). NOT started - untouched, unrelated to the seats/waitlist fix above.
+- [ ] Trainer demo media per trainer (shown in placement step 9). NOT started - depends on 01's step 9 existing first.
+
+Note for whoever picks this up next: the OLD `my_placement`/`wave_list` position system (phone -> rank among `placement_requests` rows in a wave, rank<=seats = real seat else queue position) still exists and still works for people who already went through the full submit_placement/payment flow - it was left as-is (not merged into the new `waitlist` table, different purpose: post-submission rank vs pre-submission "no seats, want to wait"). Worth unifying once 01's new flow replaces the old submit path, not before.
