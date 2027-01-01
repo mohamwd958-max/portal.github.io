@@ -244,6 +244,7 @@
       var sd = startDate(1), st = D.start = D.start || {};
       inner.innerHTML = '<h2>جاهز تبدأ من ' + esc(sd.txt) + '؟</h2>' + tx('ده أول يوم شغل في الشهر الجاي، بعد الإجازات الرسمية، لو المدرب متاح.') +
         '<div class="plf-row col"><button class="plf-btn" data-m="yes">أيوه، جاهز</button><button class="plf-btn ghost" data-m="later">محتاج وقت</button><button class="plf-btn ghost" data-m="urgent">مستعجل / مش هقدر أستنى</button></div>' +
+        '<details class="plf-why" open><summary>ليه ' + esc(sd.txt) + '؟</summary><p>إحنا بنستقبل التقديم من أول الشهر لحد يوم 25، وبعد يوم 25 بنوقف التقديم لحد آخر الشهر. ولو قدّمت دلوقتي في ' + MON[cairoToday().month - 1] + '، فالشهر ده خلاص بدأ، فمش ممكن تبدأ فيه. بتبدأ في الشهر اللي عليه الدور: <b>' + MON[(cairoToday().month) % 12] + '</b>.</p><p>والميعاد ده هو <b>أول يوم شغل في الشهر الجاي بعد الإجازات الرسمية</b>، لو المدرب متاح.</p></details>' +
         '<p class="hint">بنفترض إنك هتقدر تبدأ. لو فيه حاجة ممكن تمنعك، كلمنا بدري قبل الميعاد بأسبوع على الأقل.</p><div id="sx"></div>';
       bind('[data-m]', 'click', function (b) {
         st.mode = b.dataset.m; st.date = sd.iso; st.txt = sd.txt; persist();
@@ -261,7 +262,10 @@
   };
   R.trainer = function () {
     inner.innerHTML = '<h2>تحب تبدأ مع أنهي مدرب؟</h2>' + tx('الأخضر فيه أماكن، والأحمر الخفيف مكتمل (تقدر تسجل على قائمة الانتظار بتاعته). لحد هنا مفيش أي بيانات اتحفظت عنك.') + '<div id="tl"><p class="hint">جاري التحميل…</p></div>';
-    rpc('pl_batches').then(function (b) { batches = b || []; draw(batches); }).catch(function () { $('#tl').innerHTML = '<p class="plf-err">مش قادر أحمّل المدربين، جرّب تاني.</p>'; });
+    function fromWaveList(w) { return (w || []).map(function (x) { var seats = +x.seats || 0, taken = +x.taken || 0; return { id: x.id, name: x.name, trainer: x.trainer, seats: seats, taken: taken, available: Math.max(seats - taken, 0), full: !!x.full, q_batch: 0, q_wait: 0, avail_note: x.avail_note || null, demo_img: null, demo_video: null }; }); }
+    function fail(e) { $('#tl').innerHTML = '<p class="plf-err">مش قادر أحمّل المدربين (' + esc(e && e.message || '') + ').</p><div class="plf-row"><button class="plf-btn sm" id="rt">جرّب تاني</button></div>'; $('#rt').addEventListener('click', function () { R.trainer(); }); }
+    function show(b) { try { batches = b || []; draw(batches); } catch (e) { fail(e); } }
+    rpc('pl_batches').then(show).catch(function () { return rpc('wave_list').then(function (w) { show(fromWaveList(w)); }); }).catch(fail);
     function draw(bs) {
       $('#tl').innerHTML = bs.map(function (b) {
         var full = b.full, pos = full ? (b.q_wait + 1) : (b.taken + b.q_batch + 1);

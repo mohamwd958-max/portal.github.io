@@ -108,3 +108,10 @@ html[data-theme="light"] .plf-plan .ic{background:#1b1b1f}
 .plf-fade{animation:plfIn .3s ease}
 @keyframes plfIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (max-width:480px){#plf h2{font-size:1.25rem}.plf-two{grid-template-columns:1fr}}
+
+.plf-why{border:1px solid color-mix(in srgb,#22c55e 55%,transparent);background:color-mix(in srgb,#22c55e 8%,transparent);border-radius:16px;padding:12px 14px;margin:14px 0}
+.plf-why summary{cursor:pointer;font-weight:900;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.plf-why summary::-webkit-details-marker{display:none}
+.plf-why summary:after{content:"▾";transition:.2s}
+.plf-why:not([open]) summary:after{content:"◂"}
+.plf-why p{margin:10px 0 0;font-size:.9rem;line-height:1.9;opacity:.92}
