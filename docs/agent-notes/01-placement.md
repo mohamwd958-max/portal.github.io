@@ -46,3 +46,7 @@ Actual step order: why (multi) -> level (wheel + 6 skills) -> usage (per WEEK) -
 - [ ] Notify trainer when a lead joins his batch (blocked on trainer notification channel).
 - [ ] Test link URLs live in TESTS at top of js/plflow.js (EF SET + 16personalities Arabic) - owner may replace.
 - [ ] Old flow pieces still in placement.html (lock after sending, WhatsApp pop-up) are untouched; wizard is the new main path. Remove once owner approves.
+
+## Rules set by owner 2027-01-01
+- [x] Discount (500 EGP off first month) stays ON for anyone applying up to and including 25 March 2027 (placement.html script + `pl_save` eligibility). Cards say so. Owner may add exceptions for the last days of March later.
+- [x] Applications are closed (final submit only) from the 25th to month end, every month (`o.day >= 25`); page stays open for reading.
