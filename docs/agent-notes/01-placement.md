@@ -32,3 +32,17 @@ Back button = go to previous step inside the page (history), never leave the app
 - [ ] Store timestamp of first booking/entry on his profile: if a discount was active then, he stays eligible even if the discount ended later.
 
 ## Data model (decide + document here when done): where waitlist/placement answers are stored (Supabase).
+
+
+## STATUS 2027-01-01 (Claude, session 01JH3gbr...)
+Built as a separate wizard: `js/plflow.js` + `Css/plflow.css` (overlay `#plf`, opened by the "أنا طالب" / "أنا مدرب" buttons on the intro; the old scroll page stays underneath and is reachable via "شوف التعريف الكامل" inside the wizard). Plans/prices are read from the page's own `.systems .plan-card` DOM (single source of truth; discount auto-disappears from 1 Jan 2027 so the wizard shows real prices 4,500/5,750/7,000).
+Actual step order: why (multi) -> level (wheel + 6 skills) -> usage (per WEEK) -> days -> plan (+others) -> start date -> trainer (batches list) -> me (name/phone mandatory + gender/age/study/work/availability/courses) -> saved (number) -> tests (EF + 16 Personalities, copy/open + upload screenshot) -> pay (500 EGP, 25% refund only, proof upload) -> policies -> done (3-step progress + summary + change plan).
+- [x] Alpha removed; trainer -> apology + WhatsApp; back = in-wizard history; home button; right progress line; welcome-back + "clear session" (pl_forget).
+- [x] Refund text now 25% only everywhere in placement.html (wrap-up message, policies list, WhatsApp text). NOTE: assets/thabit-policies.pdf still has the OLD 25%/50% text - [ ] regenerate PDF.
+- [x] DB (migrations placement_flow_*, pl_*): table `placement_leads` (sid, data jsonb, plan, wave_id, kind batch|wait, first_at, discount_eligible), RPCs pl_batches / pl_save / pl_status / pl_step / pl_forget / pl_link_request / pl_holidays / admin_leads / staff_wave_update. Uses the other agent's `waves.force_full` + `avail_note`; `taken = waves.joined`. A lead that lands on a full batch is ALSO mirrored into the other agent's `waitlist` table (so the native app's wait-list screen shows everyone).
+- [ ] Turbo card background image: owner has not sent it yet.
+- [ ] Trainer demo media (waves.demo_img / demo_video columns exist, no upload UI yet) - see 02.
+- [ ] Native app: show `admin_leads()` (full profile, rank, first_at, discount_eligible) in the wait-list/batches screen - see 02/03.
+- [ ] Notify trainer when a lead joins his batch (blocked on trainer notification channel).
+- [ ] Test link URLs live in TESTS at top of js/plflow.js (EF SET + 16personalities Arabic) - owner may replace.
+- [ ] Old flow pieces still in placement.html (lock after sending, WhatsApp pop-up) are untouched; wizard is the new main path. Remove once owner approves.
