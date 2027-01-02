@@ -50,3 +50,7 @@ Actual step order: why (multi) -> level (wheel + 6 skills) -> usage (per WEEK) -
 ## Rules set by owner 2027-01-01
 - [x] Discount (500 EGP off first month) stays ON for anyone applying up to and including 25 March 2027 (placement.html script + `pl_save` eligibility). Cards say so. Owner may add exceptions for the last days of March later.
 - [x] Applications are closed (final submit only) from the 25th to month end, every month (`o.day >= 25`); page stays open for reading.
+
+## 2027-01-02 old wrap-up section (`#wrapup`) aligned with the wizard
+- [x] The old "يالّا نكمّل على واتساب" button is now "كمّل للخطوة الجاية" and opens the wizard (capture listener in js/plflow.js; the old wa-pop name/phone/payment dialog is no longer reachable from it). The wrap-up message now describes the new order (questions -> plan/trainer/details -> 2 tests -> 500 EGP deposit, 25% refund).
+- [ ] The old `#wa-pop`, `#pl-done`, `thabit_pl_sent` lock code is dead weight now; remove once owner confirms.

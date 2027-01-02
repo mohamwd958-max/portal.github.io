@@ -433,6 +433,9 @@
     if (S_) S_.addEventListener('click', function (e) { if (bypass) { bypass = false; return; } e.stopImmediatePropagation(); e.preventDefault(); cur = null; open('student'); }, true);
     if (T_) T_.addEventListener('click', function (e) { e.stopImmediatePropagation(); e.preventDefault(); cur = null; open('trainer_msg'); }, true);
     rpc('pl_status', { p_sid: sid() }).then(function (s) { if (s) { S = s; if (s.data && !D.name) { D = s.data; D.step = s.step || D.step; persist(); } } }).catch(function () {});
+    /* the old wrap-up button ("continue on WhatsApp") now simply continues inside the wizard */
+    var WB = document.getElementById('wa-btn');
+    if (WB) { WB.addEventListener('click', function (e) { e.stopImmediatePropagation(); e.preventDefault(); if (!cur) cur = null; open('student'); }, true); var sp = WB.querySelector('span'); if (sp) sp.textContent = 'كمّل للخطوة الجاية'; }
     window.ThabitPlacementFlow = { open: open, close: close };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
