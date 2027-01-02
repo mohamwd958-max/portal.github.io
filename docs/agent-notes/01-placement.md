@@ -54,3 +54,7 @@ Actual step order: why (multi) -> level (wheel + 6 skills) -> usage (per WEEK) -
 ## 2027-01-02 old wrap-up section (`#wrapup`) aligned with the wizard
 - [x] The old "يالّا نكمّل على واتساب" button is now "كمّل للخطوة الجاية" and opens the wizard (capture listener in js/plflow.js; the old wa-pop name/phone/payment dialog is no longer reachable from it). The wrap-up message now describes the new order (questions -> plan/trainer/details -> 2 tests -> 500 EGP deposit, 25% refund).
 - [ ] The old `#wa-pop`, `#pl-done`, `thabit_pl_sent` lock code is dead weight now; remove once owner confirms.
+
+## 2027-01-02 old "done/locked" page removed
+- [x] `#pl-done` ("thanks... look again / download policies") is hidden for good, and the lock after sending (`pl-done`/`pl-locked` body classes, `thabit_pl_done` / `thabit_pl_sent` keys) is disabled; stale keys are cleared on load. The page always opens normally from the top; the wizard remembers the data (welcome-back screen: continue / review from the start / clear session).
+- [ ] Dead code still in placement.html (`#pl-done` markup + CSS, `#wa-pop` flow, `sendWa`) - delete when owner confirms.

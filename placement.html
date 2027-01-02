@@ -809,7 +809,7 @@ html[data-theme=light] .wr-list li.ok .wr-c{background:#0b0b0d;color:#fff;border
 html[data-theme="light"] #pol-float{background:rgba(255,255,255,.6)}
 #pol-card{padding-bottom:90px}
 /* الصفحة بعد ما يخلّص ويبعت واتساب */
-#pl-done{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:28px;background:var(--bg);color:var(--text);text-align:center}
+#pl-done{display:none!important;position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:28px;background:var(--bg);color:var(--text);text-align:center}
 #pl-done[hidden]{display:none}
 #pl-done p{max-width:460px;margin:0 0 26px;font-weight:800;line-height:2;font-size:1.15rem}
 #pd-terms{padding:13px 28px;border-radius:999px;border:1.5px solid var(--text);background:transparent;color:var(--text);font:800 1rem var(--font-ar);cursor:pointer}
@@ -2790,7 +2790,7 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
   var fileIn = document.getElementById('wa-file'), prev = document.getElementById('wa-prev'), conf = document.getElementById('wa-conf'), paidBtn = document.getElementById('wa-paid');
   var saved = null, method = '', reqId = null;
   try {                                                  /* لو بعت قبل كده: نكمّل من عند واتساب باسمه */
-    var rec = JSON.parse(localStorage.getItem('thabit_pl_sent') || 'null');
+    var rec = null; /* old 'already sent' lock removed: the page always opens normally, the wizard remembers the data */
     if (rec && rec.reqId) {
       saved = { name: rec.name, phone: rec.phone, conf: rec.conf, img: rec.img }; method = rec.method; reqId = rec.reqId; snap = rec.snap || [];
       confirmed = true; W.classList.add('thx');
@@ -2976,8 +2976,7 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
     if (!saved || !reqId) return;
     opened = true;
     window.open('https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(message()), '_blank');
-    try { localStorage.setItem('thabit_pl_done', String(Date.now())); } catch (e) {}
-    hide(); document.body.classList.add('pl-done'); document.getElementById('pl-done').hidden = false;
+    hide();
   }
   document.getElementById('pd-terms').addEventListener('click', function () { document.getElementById('pol-pdf').click(); });
   document.getElementById('pd-look').addEventListener('click', function () {
@@ -2985,7 +2984,7 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
   });
   /* لو خلّص قبل كده: الرسالة بس (?redo في اللينك بيصفّر الحالة للتجربة) */
   try { if (/[?&]redo\b/.test(location.search)) { localStorage.removeItem('thabit_pl_done'); localStorage.removeItem('thabit_pl_sent'); } } catch (e) {}
-  try { if (localStorage.getItem('thabit_pl_done')) { document.body.classList.add('pl-done'); document.getElementById('pl-done').hidden = false; } } catch (e) {}
+  try { localStorage.removeItem('thabit_pl_done'); localStorage.removeItem('thabit_pl_sent'); } catch (e) {} /* old lock keys: cleared so the page never locks again */
 })();
 </script>
 <script>
@@ -3229,13 +3228,9 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
   document.getElementById('tp-back').addEventListener('click', function () { set(null); var st = document.querySelector('#swipe .stage'); if (st) st.scrollTo({ top: 0, behavior: 'smooth' }); });
   var k0 = null; try { k0 = sessionStorage.getItem(PK); } catch (e) {}
   var forced = false;
-  if (b.classList.contains('pl-done') || (document.getElementById('pl-done') && !document.getElementById('pl-done').hidden)) { k0 = 's'; forced = true; }
-  var sentRec = false; try { sentRec = !!localStorage.getItem('thabit_pl_sent'); } catch (e) {}
-  if (sentRec) { k0 = 's'; forced = true; }
   if (k0 === 't') set('t', false);
   else if (k0 === 's') { if (forced) set('s', false); else goStudent(false); }
-  if (sentRec) b.classList.add('pl-locked');
-  window.thabitPathLock = function () { set('s', false); b.classList.add('pl-locked'); };
+  window.thabitPathLock = function () { set('s', false); };
 })();
 </script>
 <script>
@@ -3257,7 +3252,7 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
 (function () {
   try {
     if (/[?&]open\b/.test(location.search)) sessionStorage.setItem('thabit_pl_open', '1');
-    if (sessionStorage.getItem('thabit_pl_open') || localStorage.getItem('thabit_pl_done') || localStorage.getItem('thabit_pl_sent')) return;
+    if (sessionStorage.getItem('thabit_pl_open')) return;
     var o = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date()).forEach(function (x) { o[x.type] = +x.value; });
     var dim = new Date(o.year, o.month, 0).getDate();
     if (o.day >= 25) { window.THABIT_PL_CLOSED = true; }
@@ -3332,6 +3327,6 @@ body.pl-closed #ctl,body.pl-closed #logo,body.pl-closed #home-btn{z-index:40}
   of(SBU+'/rest/v1/page_edits?page=eq.placement&select=orig,repl',{headers:{apikey:KEYA}}).then(function(r){return r.ok?r.json():[]}).then(function(rows){var m={};rows.forEach(function(r){m[r.orig]=r.repl});window.__peSaved=m;if(Object.keys(m).length)apply(m);var tm;new MutationObserver(function(){clearTimeout(tm);tm=setTimeout(function(){if(!window.__peBusy)apply()},400)}).observe(document.body,{childList:true,subtree:true})}).catch(function(){});
 })();
 </script>
-<script src="js/plflow.js?v=5"></script>
+<script src="js/plflow.js?v=6"></script>
 </body>
 </html>
