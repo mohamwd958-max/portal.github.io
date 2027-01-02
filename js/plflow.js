@@ -262,7 +262,7 @@
   };
   R.trainer = function () {
     inner.innerHTML = '<h2>تحب تبدأ مع أنهي مدرب؟</h2>' + tx('الأخضر فيه أماكن، والأحمر الخفيف مكتمل (تقدر تسجل على قائمة الانتظار بتاعته). لحد هنا مفيش أي بيانات اتحفظت عنك.') + '<div id="tl"><p class="hint">جاري التحميل…</p></div>';
-    function fromWaveList(w) { return (w || []).map(function (x) { var seats = +x.seats || 0, taken = +x.taken || 0; return { id: x.id, name: x.name, trainer: x.trainer, seats: seats, taken: taken, available: Math.max(seats - taken, 0), full: !!x.full, q_batch: 0, q_wait: 0, avail_note: x.avail_note || null, demo_img: null, demo_video: null }; }); }
+    function fromWaveList(w) { return (w || []).map(function (x) { var seats = +x.seats || 0, taken = +x.taken || 0; return { id: x.id, name: x.name, trainer: x.trainer, seats: seats, taken: taken, available: Math.max(seats - taken, 0), full: !!x.full, q_batch: 0, q_wait: 0, avail_note: x.avail_note || null, demo_img: null, demo_video: null, bio: null }; }); }
     function fail(e) { $('#tl').innerHTML = '<p class="plf-err">مش قادر أحمّل المدربين (' + esc(e && e.message || '') + ').</p><div class="plf-row"><button class="plf-btn sm" id="rt">جرّب تاني</button></div>'; $('#rt').addEventListener('click', function () { R.trainer(); }); }
     function show(b) { try { batches = b || []; draw(batches); } catch (e) { fail(e); } }
     rpc('pl_batches').then(show).catch(function () { return rpc('wave_list').then(function (w) { show(fromWaveList(w)); }); }).catch(fail);
@@ -278,7 +278,7 @@
       bind('[data-dm]', 'click', function (b) {
         var x = bs.filter(function (z) { return z.id == b.dataset.dm; })[0], m = document.createElement('div'); m.className = 'plf-modal';
         var media = x.demo_video ? (/youtu/.test(x.demo_video) ? '<iframe allowfullscreen src="' + esc(x.demo_video.replace('watch?v=', 'embed/').replace('youtu.be/', 'www.youtube.com/embed/')) + '"></iframe>' : '<video controls src="' + esc(x.demo_video) + '"></video>') : '<img src="' + esc(x.demo_img || 'assets/default-avatar.jpg') + '" alt="">';
-        m.innerHTML = '<div><h3 style="margin:0 0 10px">' + esc(x.trainer || x.name) + '</h3>' + media + '<p class="hint">الفيديو التعريفي بيتضاف قريبًا إن شاء الله.</p><div class="plf-row"><button class="plf-btn sm" id="mc">إغلاق</button></div></div>';
+        m.innerHTML = '<div><h3 style="margin:0 0 10px">' + esc(x.trainer || x.name) + '</h3>' + media + (x.bio ? '<p style="white-space:pre-wrap;line-height:1.8">' + esc(x.bio) + '</p>' : '') + (x.demo_video || x.bio ? '' : '<p class="hint">التعريف بيتضاف قريبًا إن شاء الله.</p>') + '<div class="plf-row"><button class="plf-btn sm" id="mc">إغلاق</button></div></div>';
         m.addEventListener('click', function (e) { if (e.target === m || e.target.id === 'mc') m.remove(); }); root.appendChild(m);
       });
     }
